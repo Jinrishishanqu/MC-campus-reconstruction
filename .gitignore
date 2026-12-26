@@ -14,6 +14,7 @@
 !/output/pdf/
 /output/pdf/*
 !/output/pdf/手机拍摄卡.pdf
+!/output/pdf/潇湘校区复原阶段报告-公开版.pdf
 
 # 避免误提交相机原片、扫描结果及个人存档
 *.[jJ][pP][gG]
@@ -49,6 +50,22 @@ session.lock
 !/demo/campus-demo.zip
 !/demo/preview.png
 !/采集/手机拍摄卡.png
+
+# 只纳入校区生成的工程、浏览页、渲染图和统计表。影像资料包与运行缓存保留在本地。
+!/output/xiaoxiang/
+/output/xiaoxiang/*
+!/output/xiaoxiang/Xiaoxiang.blend
+!/output/xiaoxiang/Xiaoxiang.glb
+!/output/xiaoxiang/Xiaoxiang.html
+!/output/xiaoxiang/metrics.json
+!/output/xiaoxiang/parameters.csv
+!/output/xiaoxiang/Campus.png
+!/output/xiaoxiang/Plan.png
+!/output/xiaoxiang/Core.png
+!/output/xiaoxiang/Teaching.png
+!/output/xiaoxiang/Library.png
+!/output/xiaoxiang/Museum.png
+!/output/xiaoxiang/Arena.png
 
 # 开发环境及本地配置
 .env

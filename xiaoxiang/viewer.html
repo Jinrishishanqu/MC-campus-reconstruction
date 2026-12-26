@@ -1,0 +1,192 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中南大学 · 潇湘校区 | 三维复原底模</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 "Microsoft YaHei",system-ui,sans-serif;color:#1c3735;background:#e8e9e3;overflow:hidden}
+main{position:fixed;inset:0}canvas{display:block;touch-action:none}
+header,.panel,.help,footer,#loading{position:fixed;z-index:1}
+header{top:26px;left:34px;pointer-events:none}h1{font-weight:600;letter-spacing:1px;font-size:24px;margin:4px 0}
+small{font:600 11px system-ui,sans-serif;color:#49685f;letter-spacing:1.5px}
+nav{display:flex;gap:3px;pointer-events:auto;margin-top:15px;flex-wrap:wrap}
+button{cursor:pointer;padding:8px 14px;border:1px solid transparent;border-radius:7px;background:#ffffffc9;font:inherit;color:inherit}
+button:hover{border-color:#89a7a0}button[aria-pressed=true]{background:#1a564c;color:white}
+button:focus-visible,summary:focus-visible{outline:3px solid #bc8037}
+.panel{right:26px;top:27px;background:#fffffff0;border:1px solid #f8faf8;box-shadow:0 12px 42px #4a543b0c;border-radius:13px;width:245px;padding:16px 18px}
+.panel h2{font-size:16px;line-height:1.5;font-weight:600;margin:5px 0}
+#note{margin:4px 0 10px;color:#53665f;overflow-wrap:anywhere;font-size:13px}
+#detail{color:#357568;font-weight:500;font-size:13px}
+details{border-top:1px solid #e4e9e4;padding-top:10px;margin-top:10px}
+summary{cursor:pointer;color:#35534b}#layers{display:grid;gap:4px;margin-top:10px}label{cursor:pointer;font-size:13px}
+input{accent-color:#205849;vertical-align:middle;margin-right:8px}
+.help{left:34px;bottom:46px;font-size:13px;color:#495e57;background:#ffffffde;padding:9px 14px;border-radius:9px}
+footer{bottom:14px;left:34px;right:22px;font:12px/1.6 system-ui;color:#47625b;display:flex;justify-content:space-between;pointer-events:none}
+a{color:inherit;pointer-events:auto;text-underline-offset:3px}#loading{top:48%;width:100%;text-align:center;pointer-events:none}
+@media(max-width:840px){header{top:10px;left:12px;right:8px}h1{font-size:17px;margin:1px 0}nav{margin-top:7px}button{padding:6px 8px;font-size:12px}.panel{left:12px;top:auto;bottom:45px;right:12px;width:auto;padding:9px 12px;max-height:37vh;overflow:auto}.panel h2{font-size:14px;margin:0}#note{font-size:12px;margin-bottom:4px}#layers{grid-template-columns:repeat(2,1fr)}.help,footer span{display:none}footer{left:12px;font-size:11px;bottom:6px}details{margin-top:6px;padding-top:4px}}
+</style>
+<main></main>
+<header><small>CSU &nbsp; / &nbsp; XIAOXIANG &nbsp; · &nbsp; 01</small><h1>中南大学 · 潇湘校区</h1><nav aria-label="切换视角"></nav></header>
+<section class="panel">
+  <h2 id="name">校园空间底模</h2>
+  <div id="detail">点选建筑，查看建模依据</div>
+  <p id="note">地坪已简化。建筑高度、立面和绿化含估算。室内待建。</p>
+  <details><summary>控制图层</summary><div id="layers"></div></details>
+</section>
+<div id="loading">正在读取本地模型…</div>
+<div class="help">拖动旋转　·　滚轮缩放　·　右键平移　·　双击定位　·　Esc 取消选中</div>
+<footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a><span>潇湘校区（原新校区）　/　公开资料复原　·　非测绘成果</span></footer>
+<script type="importmap">{"imports":{"three":"data:text/javascript;base64,@@THREE@@","orbit":"data:text/javascript;base64,@@ORBIT@@"}}</script>
+<script type="module">
+import * as T from 'three'
+import {OrbitControls} from 'orbit'
+const el=id=>document.getElementById(id)
+const onerror=e=>{el('loading').textContent='三维视图加载失败。请在启用 WebGL 2 的新版本浏览器中打开，或使用同目录的 GLB 文件。';console.error(e)}
+const views={
+  '全校':[ -254,-38,2,2800,-46,51,.52],
+  '教学区':[121,-508,6,840,17,38,.62],
+  '综合楼':[73,-555,9,365,12,29,.62],
+  '图书馆':[322,-499,12,274,-58,22,.7],
+  '体育区':[-586,-6,5,680,35,43,.7],
+  '校史馆':[637,-371,7,161,52,21,.69],
+  '东门':[888,-385,4,314,95,26,.67],
+  '正北俯视':[0,18,0,2150,0,89.99,.96]
+}
+async function load(){
+  const bytes=Uint8Array.from(atob('@@MODEL@@'),c=>c.charCodeAt(0))
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  const buf=await new Response(stream).arrayBuffer(), dv=new DataView(buf)
+  const len=dv.getUint32(12,true), start=28+len
+  const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len)))
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,10,8700)
+  const render=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'})
+  const canvas=render.domElement
+  document.querySelector('main').append(canvas)
+  render.setClearColor(0xe8e9e3);render.setPixelRatio(Math.min(1.7,devicePixelRatio))
+  render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap
+  const sky=new T.HemisphereLight(0xfffefe,0xdbdfdf,1.82)
+  const sun=new T.DirectionalLight(0xfff4df,2.26)
+  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048)
+  sun.shadow.bias=-.00019;sun.shadow.normalBias=.26
+  scene.add(sky,sun,sun.target)
+  const controls=new OrbitControls(cam,canvas)
+  controls.enableDamping=false;controls.minPolarAngle=.00005;controls.maxPolarAngle=Math.PI*.478
+  controls.screenSpacePanning=false;controls.zoomSpeed=1.3;controls.zoomToCursor=true
+  controls.maxZoom=150;controls.minZoom=.04
+  const bylayer=new Map(),selectable=[]
+  const mats=doc.materials.map(m=>{
+    const c=m.pbrMetallicRoughness.baseColorFactor
+    return new T.MeshStandardMaterial({color:new T.Color(...c.slice(0,3)),roughness:.88,side:T.DoubleSide})
+  })
+  function get(idx){
+    const a=doc.accessors[idx],v=doc.bufferViews[a.bufferView]
+    const ArrayType=({5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType]
+    const s=a.type==='VEC3'?3:1
+    return new T.BufferAttribute(new ArrayType(buf,start+(v.byteOffset||0)+(a.byteOffset||0),a.count*s),s)
+  }
+  for(const n of doc.nodes){
+    if(n.mesh==null)continue
+    const g=new T.Group()
+    g.name=n.name;g.userData=n.extras||{}
+    if(n.translation)g.position.fromArray(n.translation)
+    if(n.rotation)g.quaternion.fromArray(n.rotation)
+    if(n.scale)g.scale.fromArray(n.scale)
+    for(const p of doc.meshes[n.mesh].primitives){
+      const geom=new T.BufferGeometry()
+      geom.setAttribute('position',get(p.attributes.POSITION))
+      geom.setAttribute('normal',get(p.attributes.NORMAL))
+      geom.setIndex(get(p.indices))
+      const mesh=new T.Mesh(geom,mats[p.material])
+      mesh.receiveShadow=true
+      mesh.castShadow=!['01','02','07'].includes(g.userData.layer.slice(0,2))
+      g.add(mesh)
+    }
+    const l=g.userData.layer
+    if(!bylayer.has(l))bylayer.set(l,[])
+    bylayer.get(l).push(g)
+    if(['03','04','05','06'].includes(l.slice(0,2))||n.name.includes('东门'))selectable.push(g)
+    scene.add(g)
+  }
+  let scheduled=false,baseWidth=1000,ratio=.6,selected=null
+  function frame(){
+    scheduled=false
+    const size=cam.right*2/cam.zoom, sc=sun.shadow.camera
+    const span=Math.max(130,Math.min(1800,size*.75+110))
+    sun.target.position.copy(controls.target)
+    sun.position.copy(controls.target).add(new T.Vector3(-1280,2050,1430))
+    Object.assign(sc,{left:-span,right:span,bottom:-span,top:span,near:50,far:5500})
+    sc.updateProjectionMatrix()
+    render.render(scene,cam)
+  }
+  function redraw(){if(!scheduled){scheduled=true;requestAnimationFrame(frame)}}
+  function size(){
+    const aspect=innerWidth/innerHeight
+    const w=baseWidth*Math.max(1,aspect*ratio)/2
+    Object.assign(cam,{left:-w,right:w,top:w/aspect,bottom:-w/aspect})
+    cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight)
+    redraw()
+  }
+  const buttons={}
+  function show(name){
+    const [x,y,z,width,az,elev,shape]=views[name]
+    baseWidth=width;ratio=shape
+    const a=az*Math.PI/180,e=elev*Math.PI/180
+    controls.target.set(x,z,-y)
+    cam.position.copy(controls.target).addScaledVector(new T.Vector3(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),3650)
+    cam.zoom=1;cam.lookAt(controls.target);controls.update();size()
+    for(const k in buttons)buttons[k].setAttribute('aria-pressed',k===name)
+    pick(null)
+  }
+  for(const name in views){
+    const b=document.createElement('button')
+    b.textContent=name;b.onclick=()=>show(name);buttons[name]=b
+    document.querySelector('nav').append(b)
+  }
+  for(const key of Array.from(bylayer.keys()).sort()){
+    const label=document.createElement('label'),input=document.createElement('input')
+    input.type='checkbox';input.checked=true
+    input.onchange=()=>{
+      for(const g of bylayer.get(key))g.visible=input.checked
+      if(selected&&!selected.visible)pick(null)
+      redraw()
+    }
+    label.append(input,key.split(' | ')[1]);el('layers').append(label)
+  }
+  function pick(g){
+    if(selected)for(const mesh of selected.children){
+      mesh.material.dispose();mesh.material=mesh.userData.previous
+    }
+    selected=g
+    if(g)for(const mesh of g.children){
+      mesh.userData.previous=mesh.material;mesh.material=mesh.material.clone()
+      mesh.material.emissive.set(0x795224)
+    }
+    const data=g?.userData||{}
+    el('name').textContent=g?.name||'校园空间底模'
+    el('detail').textContent=g?[data.basis,data.height_m?'控制高 '+data.height_m+' m':''].filter(Boolean).join(' · '):'点选建筑，查看建模依据'
+    el('note').textContent=g?[data.notes,data.refs,data.osm].filter(Boolean).join('　'):'地坪已简化。建筑高度、立面和绿化含估算。室内待建。'
+    redraw()
+  }
+  const ray=new T.Raycaster()
+  function hit(e){
+    ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),cam)
+    return ray.intersectObjects(selectable.filter(g=>g.visible),true)[0]?.object.parent
+  }
+  let down=null
+  canvas.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY])
+  canvas.addEventListener('click',e=>{ if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4)pick(hit(e)||null) })
+  canvas.addEventListener('dblclick',e=>{
+    const g=hit(e)
+    if(!g)return
+    const bounds=new T.Box3().setFromObject(g),v=bounds.getCenter(new T.Vector3()),d=bounds.getSize(new T.Vector3())
+    cam.position.add(v.clone().sub(controls.target));controls.target.copy(v)
+    baseWidth=Math.max(d.x,d.z,28)*1.95;ratio=.77;cam.zoom=1
+    for(const k in buttons)buttons[k].setAttribute('aria-pressed',false)
+    controls.update();size();pick(g)
+  })
+  window.onkeydown=e=>{if(e.key==='Escape')pick(null)}
+  window.onresize=size;controls.addEventListener('change',redraw)
+  show('教学区');frame();el('loading').hidden=true
+}
+load().catch(onerror)
+</script>
+<!-- @@LICENSE@@ -->
+</html>

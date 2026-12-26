@@ -1,0 +1,6 @@
+bpy==4.5.3
+mapbox-earcut==2.1.0
+numpy==1.26.4
+pyproj==3.7.2
+shapely==2.2.0
+Pillow==13.0.0

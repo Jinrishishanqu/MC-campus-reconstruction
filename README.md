@@ -2,13 +2,25 @@
 
 在游戏外整理校园影像、设计建筑、生成方块，直接导出能在原版 Minecraft 中游览的世界。第一阶段先让六个校区从空中可辨认、主路能走通，后续逐栋补齐外立面、室内路线和陈设。玩家无需在游戏里手建或使用 WorldEdit。
 
-**当前进度**　已完成从房间配置到双版本存档的离线原型。下图和存档均为虚构测试场景。真实校园影像尚未接入，原版客户端加载与步行验收仍待完成。
+**当前进度**　潇湘校区（原新校区）已有可编辑的三维外观底模 v0.1。校界、路网、水体与楼群可从空中核对。部分楼高和屋顶按公开资料估算。室内复原和真实校区的 Minecraft 转换仍待开展。
+
+[阶段报告](docs/潇湘校区复原阶段报告.md) · [19 页公开版 PDF](output/pdf/潇湘校区复原阶段报告-公开版.pdf) · [模型与重建说明](xiaoxiang/README.md) · [资料与判断](xiaoxiang/资料与判断.md)
+
+![潇湘校区三维底模鸟瞰](output/xiaoxiang/Campus.png)
+
+地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · ODbL 1.0
+
+**查看校园**　克隆或下载并解压仓库后，双击 [Xiaoxiang.html](output/xiaoxiang/Xiaoxiang.html) 离线浏览。用 Blender 编辑 [Xiaoxiang.blend](output/xiaoxiang/Xiaoxiang.blend)，或将 [GLB 模型](output/xiaoxiang/Xiaoxiang.glb) 导入其他软件。查看模型无需安装 Python 或下载参考照片。
+
+## 原版存档生成试验
+
+下图和两份 Java 版存档均为虚构测试场景，用于验证在游戏外生成建筑与替换内饰。原版客户端加载与步行验收仍待完成。
 
 [开发交接与方案取舍](docs/开发交接.md) · [完整实施方案](中南大学原版复原实施方案.md) · [手机拍摄卡](采集/手机拍摄卡.png) · [试用存档](demo/campus-demo.zip)
 
 ![虚构样区的俯视图与教学楼首层平面。两次生成共用建筑骨架，第二次补入教室和阅览室。](demo/preview.png)
 
-## 在新电脑上运行
+## 在新电脑上验证虚构样区
 
 安装 Git 和 Python 3.10 或以上版本。当前原型只用 Python 标准库，不需要显卡驱动开发包、建模软件或第三方 Python 包。在 PowerShell 里运行以下命令。
 
@@ -48,6 +60,7 @@ python -B -X utf8 demo/verify.py --zip build/trial-01.zip
 
 | 文件 | 用途 |
 |---|---|
+| [潇湘校区建模](xiaoxiang/) · [模型输出](output/xiaoxiang/) | 生成代码、地图、公开资料索引、可编辑模型、七张渲染图和建筑参数 |
 | [实施方案](中南大学原版复原实施方案.md) | 六区计划、资料来源、空间建模、部件库、分工及验收 |
 | [开发交接](docs/开发交接.md) | 技术取舍、设备条件、试点安排、数据边界 |
 | [采集目录](采集/) | 可转发拍摄卡、6 张空表和公开资料索引 |

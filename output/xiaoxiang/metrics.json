@@ -1,0 +1,14 @@
+{
+  "site_m2": 1161182.4,
+  "water_m2": 90471.0,
+  "road_features": 139,
+  "bridge_features": 14,
+  "mapped_m": 24191.2,
+  "trees": 2236,
+  "features": 295,
+  "build_features": 53,
+  "objects": 69,
+  "verts": 261720,
+  "triangles": 352852,
+  "source_date": "2026-12-26T18:46:47Z"
+}

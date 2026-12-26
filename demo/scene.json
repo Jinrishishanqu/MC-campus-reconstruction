@@ -1,0 +1,14 @@
+{
+  "description": "虚构样区，用格作单位，楼的位置取北立面入口中心。没有中南大学的实测数据。",
+  "size": [128, 96],
+  "spawn": [64, 64, 7],
+  "buildings": [
+    {"id": "T", "entry": [32, 50], "accent": "bricks",
+     "floors": ["classroom", "classroom", "reading"]},
+    {"id": "R", "entry": [96, 50], "accent": "dark_prismarine",
+     "floors": ["reading", "reading"]}
+  ],
+  "overrides": [
+    {"id": "T", "floor": 1, "room": 1, "use": "reading"}
+  ]
+}

@@ -25,8 +25,8 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False):
             x,y,_=o.location
             if (5<x<113 and -388<y<-340) or (-10<x<162 and -481<y<-463):return True
         return o.get('osm') in names or o.get('parent_osm') in names
-    for o in list(bpy.context.scene.objects):
-        if chosen(o):bpy.data.objects.remove(o,do_unlink=True)
+    old=[o for o in bpy.context.scene.objects if chosen(o)]
+    if old:bpy.data.batch_remove(ids=old)
     ground=Ground()
     if items:buildings.generate(ground,items)
     n0=set(bpy.context.scene.objects)

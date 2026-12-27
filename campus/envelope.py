@@ -121,7 +121,7 @@ def exterior(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
     ident=m.props['osm']
     i=int(ident.split('/')[1])
     front=max(sides,key=lambda t:t[-1]) if sides else None
-    if i in (381465644,381465645,381465648,381465652,381465678,381465654,382796820):
+    if i in (381465644,381465645,381465648,381465652,381465678,381465654):
         front=max(sides,key=lambda t:t[3]*(1+.536*cos(t[2])))
     for edge in sides:
         x,y,a,d=edge
@@ -156,7 +156,7 @@ def exterior(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
                 inner=min(span-.644,2.377)
                 for s in (-1,1):
                     l.block(u+s*(span+inner)*.25,.226,(span-inner)/2,.461,.329,dy-.41,wall)
-                if i not in (382796820,*residence.ENTRANCES):
+                if i not in residence.ENTRANCES:
                     place(m.props['campus'],'vestibule',l.xyz(u,0,m.props['base_m']+elevation),a,
                           (inner/2.28,1.,dy/H),0,'fitting',parent_osm=ident,group=m.group)
                 else:

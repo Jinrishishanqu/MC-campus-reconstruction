@@ -2,6 +2,7 @@
 from math import floor as math_floor, atan2, ceil, cos, hypot, radians, pi, sin
 import random
 import approach
+import forecourt
 import grove
 import waterside
 import skybridge
@@ -138,6 +139,9 @@ def grounds(ground):
     roadside=[]
     for c,i,g,p in NORTH_ROADS:
         if i==382796826:continue
+        if i==970154490:
+            roads.extend([forecourt.parking(),LineString([g.coords[0],g.interpolate(g.length-2.958)]).buffer(2.44,cap_style=2)])
+            continue
         if i==532664599:g=g.difference(waterside.path(waterside.WALKS['YL'][0],6.8))
         w=width(p)
         foot=w<4.51
@@ -149,7 +153,7 @@ def grounds(ground):
         (4.4,[(-884,1654),(-870,1654)]),
         (3.4,[(-942,1977),(-938,1984),(-931,1998),(-931,2008)]),
         (3.2,[(-931,1997),(-947,1997),(-964,1994)]),
-        (4,[(-395,807),(-391,770)]),(4,[(-393,807),(-375,798),(-346,798),(-321,786)]),
+        (4,[(-393,807),(-375,798),(-346,798),(-321,786)]),
         (5,[(-863,1112),(-848,1124),(-849,1142)]),
         (3,[(-1183,1782),(-1190,1833)]),(5,[(-1120,1796),(-1126,1838)]),
         (4,[(-979,1750),(-922,1749),(-919,1723)]),(3.7,[(-1017,1797),(-1017,1835)]),
@@ -181,7 +185,7 @@ def grounds(ground):
                    box(-568,359,-486,374),box(-493,363,-486,370)])
     plazas.extend([GEOM[218455262].buffer(5),lawn.buffer(5),GEOM[153312635].buffer(3),
         approach.gardens(),disk(-848,1123,10.4),box(-959,1630,-869,1682),
-        box(-1163,1806,-1079,1838),box(-444,774,-341,793),
+        box(-1163,1806,-1079,1838),forecourt.paving(),
         box(-529,495,-435,544),box(-394,1014,-367,1047),box(-1141,1957,-1083,1992),
         box(-593,503,-524,556),box(-569,497,-534,513),box(-1113,1618,-1080,1642),
         box(-1044,1806,-1002,1830),box(-882,1831,-847,1852),box(-1108,1383,-1071,1402),
@@ -239,13 +243,14 @@ def grounds(ground):
             a,b=g.interpolate(d-1.6),g.interpolate(d+1.6)
             m.beam((a.x,a.y,ground(a.x,a.y)+.084),(b.x,b.y,ground(b.x,b.y)+.084),.17,'lane',.04)
     m.finish()
+    forecourt.draw(ground)
     games(ground)
     landmarks(ground)
     ascent(flights)
     grove.draw(ground,flights)
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
-    excludes.extend([approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
+    excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
     excludes.extend([g.buffer(2) for g in tr])
     excludes.extend([g.buffer(3.7) for g in SITES.values()])
     excludes.extend([Point(x,y).buffer(6.5) for x,y,a in grove.BIKES])

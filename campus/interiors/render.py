@@ -28,18 +28,31 @@ def lamps():
 def prepare(scene,name):
     hidden=[]
     temp=[]
+    isolated=None
     try:
         if name in CUTS:
             building,level=CUTS[name]
             owner='way/'+str(building)
-            for o in scene.objects:
-                if o.type!='MESH' or o.hide_render or o.name=='Studio floor':continue
-                if (o.get('role')=='inside' and o.get('parent_osm')==owner and
-                        o.get('storey')==level and not o.get('ceiling')):continue
-                hidden.append(o)
-            assert len(hidden)<sum(1 for o in scene.objects if o.type=='MESH' and
-                                  not o.hide_render and o.name!='Studio floor'),name
+            # Changing hide_render on 20,000+ instances invalidates the graph
+            # 20,000+ times. Hide their root layers and link the selected
+            # storey into a temporary, visible collection instead.
+            selected=[o for o in scene.objects if o.type=='MESH' and not o.hide_render and
+                      o.get('role')=='inside' and o.get('parent_osm')==owner and
+                      o.get('storey')==level and not o.get('ceiling')]
+            assert selected,name
+            isolated=bpy.data.collections.new('Section · '+name)
+            for o in selected:isolated.objects.link(o)
+            for c in scene.collection.children:
+                if c.hide_render:continue
+                if all(o.type=='MESH' and o.name!='Studio floor' for o in c.all_objects):
+                    hidden.append(c)
+                else:
+                    hidden.extend(o for o in c.all_objects if o.type=='MESH' and not o.hide_render
+                                  and o.name!='Studio floor' and o not in selected)
+            hidden.extend(o for o in scene.collection.objects if o.type=='MESH' and not o.hide_render
+                          and o.name!='Studio floor' and o not in selected)
             for o in hidden:o.hide_render=True
+            scene.collection.children.link(isolated)
         # Temporary area lights only for the corresponding walkthrough.
         for point,energy,size,color in LIGHTS.get(name,[]):
             light=bpy.data.lights.new(name+' fill','AREA')
@@ -53,6 +66,7 @@ def prepare(scene,name):
             temp.append(obj)
         yield
     finally:
+        if isolated:bpy.data.collections.remove(isolated)
         for o in hidden:o.hide_render=False
         for o in temp:
             lamp=o.data

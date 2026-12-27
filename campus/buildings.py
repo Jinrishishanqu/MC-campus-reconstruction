@@ -73,28 +73,6 @@ def punched(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
     exterior(m,p,n,h,wall,step=step,flat=flat,elevation=elevation)
 
 
-def first(m,e,l):
-    punched(m,e.shape,4,15.15,'pewter',step=3.8)
-    l.hip(0,7.8,106,21.6,15.16,3.04,'ridge')
-    l.hip(0,-26,34,19,15.17,2.65,'ridge')
-    l.block(-.5,17,12.4,7.4,.45,16.45,'wall')
-    l.hip(-.5,17.9,15,10.6,16.42,2.15,'ridge')
-    for z in [1,5,8.69,12.42]:
-        l.block(-.5,20.76,7.8,.27,z,z+2.4,'glass')
-        for dx in range(-4,5):
-            l.block(dx-.5,20.94,.13,.1,z,z+2.45,'tile')
-    for x in np.arange(-46,46,7.6):
-        if abs(x)>8:
-            l.block(x,17.43,.46,.6,.44,15.18,'base')
-    l.block(-.5,22,14,4.96,3.69,4.27,'dark')
-    l.sign('第一教学楼',-.5,24.52,3.98,.51,'light',turn=pi,spacing=1.21)
-    l.block(-.5,20.91,8.1,.58,.64,3.69,'shade')
-    for u in (-5.4,-2.7,2.7,5.4):
-        l.block(u-.5,23.1,.57,.57,.1,3.7,'light')
-    for j in range(5):
-        l.block(-.5,26.66-.6*j,14.1,.62,0,.16+j*.15,'paver')
-
-
 def gym(m,e,l):
     punched(m,e.shape,1,6.9,'tile',step=5.3)
     for x in np.arange(-14,23,2.71):
@@ -207,11 +185,6 @@ def other(m,e,l):
                 m.block(-1404,1865,1.6,19.2,z,z+.68,'coping')
             m.block(-1403,1865,.41,18.8,e.height-4.2,e.height-.46,'inkblue')
             Local(m,-1402.75,1865,pi/2).sign('三一大楼',0,0,e.height-2.33,1.9,'light',spacing=1.35)
-        if e.i in (382796820,382863566):
-            x,y,a,d=max(dirside(e.shape),key=lambda v:v[-1])
-            panel=Local(m,*rot(x,y,a,d/2,-.46),a)
-            panel.block(0,0,9,1.25,3.47,4.61,'inkblue')
-            panel.sign('第三教学楼' if e.i==382796820 else '第二教学楼',0,-.66,4.05,.94,'light')
         if style=='shenghua':
             for u in (-21,21):
                 m.prism(disk(*l.xyz(u,-7,0)[:2],11.6,12),.25,e.height+.63,'light','zinc')
@@ -275,6 +248,7 @@ def yunlu(m,e,l):
 
 
 def generate(ground,entries=ENTRIES):
+    from interiors.college_plan import PLANS
     for e in entries:
         g=e.shape
         group=('10 | 岳麓山建筑' if e.code=='YL' else '11 | 麓南建筑')
@@ -286,13 +260,17 @@ def generate(ground,entries=ENTRIES):
         a={'first':4.7,'heritage':7.2,'office':7.2,'library':8.2,'gate':5.4,
            'gym':9.6,'hall':6.3,'depot':7.43,'shenghua':6.9,'canteen':-132,'yunlu':7.1}.get(e.style)
         if e.i in (218454589,382877670):a=8.1
+        if e.i in PLANS:a=PLANS[e.i].angle
         if a is None:
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
         if e.style not in ('bridge','gate','site','tiered','depot','canteen'):
             m.prism(g,-3.4,.015,'base')
-        if e.style=='depot':
+        if e.i in PLANS:
+            from interiors import first,second,third
+            {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)
+        elif e.style=='depot':
             import approach
             approach.depot(m,e,local,ground)
         elif e.style=='tiered':
@@ -312,7 +290,7 @@ def generate(ground,entries=ENTRIES):
             m.prism(g.buffer(-2),.24,.4,'pool')
             m.prism(ring(g,.45),.3,2.1,'tile')
         else:
-            func={'heritage':historic, 'first':first,'gate':gate,'library':library,
+            func={'heritage':historic, 'gate':gate,'library':library,
                   'southhall':residence.cluster,'foyer':residence.foyer,
                   'gym':gym,'site':marker,'canteen':canteen,'hall':auditorium,
                   'yunlu':yunlu}.get(e.style,other)

@@ -127,24 +127,33 @@ def teaching(l,k):
 
 
 def stack(l,k):
-    r=random.Random(9247+int(k))
-    for x in [-.473,.473]:
-        l.block(x,0,.048,.58,.01,2.15,'bookcase')
-    l.block(0,0,.925,.036,.082,2.111,'walnut')
+    """Double sided shelves. 2026 bid BG-01 and BG-03, nominal m."""
+    levels,seed=k
+    r=random.Random(9247+seed)
+    w,d,h,clear={5:(1.28,.70,2.28,.4),6:(1.,.45,2.,.3)}[levels]
+    for x in [-w/2+.018,w/2-.018]:
+        l.block(x,0,.036,d,0,h,'bookcase')
+        for y in (-d*.286,d*.286):
+            l.block(x,y,.036,.052,.028,h-.021,'greychair')
+    l.block(0,0,w-.052,.026,.057,h-.017,'walnut')
+    l.block(0,0,w,d,.001,.076,'bookcase')
     colors=['seatback','chalkboard','milk','fabric','sky','crimson','tungsten','paleoak','nightglass']
-    for j in range(7):
-        z=.085+j*.337
-        l.block(0,0,.929,.592,z,z+.032,'bookcase')
-        if j==6:continue
-        for s in (-1,1):
-            x=-.441
-            for _ in range(r.randrange(5,10)):
-                w=r.uniform(.053,.156)
-                if x+w>.446:break
-                h=r.uniform(.202,.29)
-                l.block(x+w/2,s*.149,w,.249,z+.032,z+h,r.choice(colors))
-                l.block(x+w/2,s*.277,.78*w,.008,z+.056,z+.078,'milk')
-                x+=w+.011
+    board=.02
+    z0=h-levels*clear-(levels+1)*board
+    for j in range(levels+1):
+        z=z0+j*(clear+board)
+        l.block(0,0,w-.066,d,z,z+board,'bookcase')
+        if j==levels:continue
+        for side in (-1,1):
+            x=-w/2+.046
+            while x<w/2-.089:
+                width=min(w/2-.041-x,r.uniform(.042,.146))
+                b=z+board
+                depth=r.uniform(.71,.88)*d/2
+                high=clear*r.uniform(.567,.913)
+                l.block(x+width/2,side*(depth/2+.016),width-.002,depth,b,b+high,r.choice(colors))
+                l.block(x+width/2,side*(depth+.019),.78*width,.007,b+.042,b+.061,'milk')
+                x+=width+.001
 
 
 LIBRARY.update(audience=('剧场排椅',theatre_row),meal=('餐桌与座椅',cafeteria),

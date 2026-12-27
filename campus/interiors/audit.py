@@ -12,6 +12,8 @@ import shapely as sh
 from model import enu
 from . import dining_plan as dp
 from .cameras import CUTS
+from .college_plan import PLANS,THIRD
+from layout import NORTH
 
 
 class Faces:
@@ -79,6 +81,68 @@ def stair_points(base):
             yield point(10.659+side*1.023,-.47+9.5*(j+.5)/31,.04+(dp.LEVELS[2]-.04)*(j+1)/31)
 
 
+def verify_aisles(g,plan,origin,base,nodes):
+    """Test swept rectangles in plan-local axes, away from stairs.
+
+    A conservative test of triangle bounds against straight horizontal strips
+    catches vertical walls missed by a downward probe. Width 0.60, Z 0.045
+    to 1.95. Declared strips are only the primary route, not every aisle.
+    """
+    main={
+        382786877:[(-48,8.,48,8.),(1.474,8.,1.474,-19.511),(-12.,-19.511,11.77,-19.511)],
+        382863566:[(-47.,0.,47.,0.)],
+        382796820:[(-22.117,0.,22.117,0.)]}
+    entry={382786877:(-.89,20.6,-.89,8.),382863566:(.921,-14.04,.921,0.),
+           382796820:(-.02,-12.82,-.02,0.)}
+    a=plan.angle*np.pi/180
+    rot=np.array([[cos(a),-sin(a),0],[sin(a),cos(a),0],[0,0,1]])
+    mid=np.array([*origin,base])
+    paths=0
+    for level,z in enumerate(plan.levels,1):
+        boxes=[]
+        for i in nodes[level]:
+            for p in g.parts(i):
+                t=((enu(g.world(i,p))-mid)@rot)[p.indices]
+                lo=t.min(axis=1)
+                hi=t.max(axis=1)
+                good=(lo[:,2]<z+1.95)&(hi[:,2]>z+.045)
+                if good.any():boxes.append((i,lo[good,:2],hi[good,:2]))
+        routes=main[plan.owner]+([entry[plan.owner]] if level==1 else [])
+        for x,y,u,v in routes:
+            low=np.minimum([x,y],[u,v])-.3
+            high=np.maximum([x,y],[u,v])+.3
+            for i,p0,p1 in boxes:
+                if not (np.all(p0<high,axis=1)&np.all(p1>low,axis=1)).any():continue
+                raise ValueError(('Check passage',plan.owner,level,(x,y,u,v),g.nodes[i]['name']))
+            paths+=1
+    return paths
+
+
+def equipment_checks(g,props,ids,level,report):
+    # Compare the exported local bounding boxes, in metres. Remove yaw
+    # through the orthogonality of transform columns, retain GLB scale.
+    expected={'shelf':(1.28,.70,2.28) if level==1 else (1.,.45,2.),
+              'periodical':(1.2,.39,1.85),'singleshelf':(.9,.35,2.),
+              'seat407':(.66,.55,.95),'studycarrel':(1.,.6,1.1)}
+    for i in ids:
+        family=props[i].get('family')
+        if family not in expected:continue
+        vertices=np.concatenate([p.positions for p in g.parts(i)])
+        d=np.ptp(vertices,axis=0)*np.linalg.norm(g.linear[i],axis=0)
+        delta=abs(d[[0,2,1]]-expected[family])
+        assert max(delta)<.0012,(family,level,delta,d)
+        report[f'{level}F {family}']+=1
+    if level!=4:return
+    # Each pair of neighbouring 403 seat centres is 0.520 m apart,
+    # with larger gaps across the aisle.
+    seats=[i for i in ids if props[i].get('family')=='seat403']
+    pt=g.offset[seats]
+    distances=np.linalg.norm(pt[:,None,:]-pt[None,:,:],axis=-1)
+    pairs=distances[np.triu_indices(len(pt),k=1)]
+    assert np.count_nonzero(np.abs(pairs-.52)<.001)==93-9*3 and min(pairs)>.519
+    report['4F 403 adjacent centres']=93-9*3
+
+
 def verify(folder,g):
     props=[n['extras'] for n in g.nodes]
     owners={p['osm']:i for i,p in enumerate(props) if p['role']=='building'}
@@ -93,6 +157,7 @@ def verify(folder,g):
         floors[identifier,j].append(i)
     assert all(('way/'+str(owner),level) in floors for owner,level in CUTS.values())
     seats={}
+    measured=Counter()
     items=[]
     probes=0
     worst=0.
@@ -108,7 +173,17 @@ def verify(folder,g):
         if owner=='way/289010341':
             assert families['meal']==sum(props[i].get('table_count',0) for i in parts)
         if owner=='way/382863602':assert families['audience']==30*3
-        contact=[i for i in nodes if props[i].get('family') in ('meal','audience','tables','shelf')]
+        if owner=='way/'+str(THIRD.owner):
+            assert families['vrchairs']==(18 if level==3 else 0)
+            assert families['studycarrel']==families['bowchair']==(74 if level==3 else 0)
+            assert families['seat407']==(156 if level==4 else 0)
+            assert families['seat403']==(93 if level==4 else 0)
+            equipment_checks(g,props,nodes,level,measured)
+            expected={1:(38,12,0),3:(8,0,8)}
+            assert tuple(families[k] for k in ('shelf','singleshelf','periodical'))==expected.get(level,(0,0,0))
+        contact=[i for i in nodes if props[i].get('family') in
+                 ('meal','audience','tables','shelf','singleshelf','periodical','deskbank','council','vrchairs',
+                  'studycarrel','seat407','seat403','bowchair')]
         if contact:
             surface=Faces(g,parts)
             deviation=surface.inspect(enu(g.offset[contact]))
@@ -126,9 +201,24 @@ def verify(folder,g):
             and not p.get('family')]
     points=list(stair_points(float(props[owners[parent]]['base_m'])))
     step_error=Faces(g,dining).inspect(points,clearance=1.95)
-    report=dict(source_sha256=g.digest,units=items,
+    step_total=len(points)
+    checked_spans=0
+    for ident,building in PLANS.items():
+        parent='way/'+str(ident)
+        assert {k for key,k in floors if key==parent}==set(range(1,len(building.levels)+1))
+        origin=NORTH[ident].shape.centroid.coords[0]
+        base=float(props[owners[parent]]['base_m'])
+        structural=[i for i,p in enumerate(props) if (p.get('osm')==parent or p.get('parent_osm')==parent)
+                    and not p.get('family')]
+        checked_spans+=verify_aisles(g,building,origin,base,
+            {k:items for (key,k),items in floors.items() if key==parent})
+        probes3d=list(building.probes(origin,base))
+        step_error=max(step_error,Faces(g,structural).inspect(probes3d,clearance=1.95))
+        step_total+=len(probes3d)
+    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,
         caution='房间边界、数量和布局含推测。座位数为模型摆放数量。踏步中心检查不等同于整条路径的碰撞或安全检查。')
     (folder/'interiors.json').write_text(json.dumps(report,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
     return dict(storeys=len(floors),owners=len({k for k,j in floors}),support_checks=probes,
-                max_support_delta_m=round(worst,6),tread_checks=len(points),
-                max_tread_delta_m=round(step_error,6))
+                max_support_delta_m=round(worst,6),tread_checks=step_total,
+                max_tread_delta_m=round(step_error,6),furniture_checks=sum(measured.values()),
+                corridor_spans=checked_spans)

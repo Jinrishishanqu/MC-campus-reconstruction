@@ -66,8 +66,9 @@ def item(l,key,x,y,z,angle=0,variant=0,scale=1,*,name=None):
               ceiling=e.get('ceiling',False))
     if name:meta['assembly']=name
     if key=='audience':meta['positions']=variant[0]
-    if key=='meal':meta['positions']=4
-    if key=='tables':meta['positions']=2
+    if key in ('meal','vrchairs'):meta['positions']=4
+    if key in ('tables','deskbank'):meta['positions']=2
+    if key in ('council','seat403','seat407','bowchair'):meta['positions']=1
     place(e['campus'],key,p,l.a+angle,scale,variant,'inside',**meta)
 
 

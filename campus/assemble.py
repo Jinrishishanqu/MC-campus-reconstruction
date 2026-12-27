@@ -208,6 +208,7 @@ def make(folder,export):
     msg('Instancing trees')
     planting=arboretum.generate()
     fittings=fixtures.emit()
+    landscape.forecourt.seat(bpy.context.scene.objects)
     msg('Cameras')
     studio()
     meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o.name!='Studio floor']
@@ -340,6 +341,11 @@ def render(folder,views,width,samples,suffix,device,clay=False):
                 bpy.ops.render.render(write_still=True)
         finally:
             for o in hide:o.hide_render=False
+        from PIL import Image, ImageStat
+        with Image.open(s.render.filepath) as frame:
+            stat=ImageStat.Stat(frame.convert('L'))
+            if stat.stddev[0]<2 or stat.mean[0]<4 or stat.mean[0]>252:
+                raise ValueError(f'{name} appears blank. Inspect eye position and view direction.')
         msg('Rendered '+name)
 
 

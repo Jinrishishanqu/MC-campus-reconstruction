@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS
-from model import Model
+from model import Model,enu
 import routes
 import sources
 
@@ -78,6 +78,24 @@ def geometry(folder,g):
                 references=counts['counts'],resolved_reference_groups=len(refs))
 
 
+def driveway(surface,g):
+    # Contact is the midpoint of the lowest of 14 tyre faces, not the
+    # object pivot. Recompute in the exported, possibly tilted, frame.
+    z=.32-.321*np.cos(np.pi/14)
+    points=[enu(g.linear[i]@np.array([x,z,-y])+g.offset[i])
+            for i,n in enumerate(g.nodes) if n['extras'].get('family')=='parked'
+            and n['extras'].get('forecourt')
+            for x in [-.87,.87] for y in [-1.386,1.356]]
+    assert len(points)==44
+    p=np.asarray(points)
+    delta=p[:,2]-surface.query(p[:,:2],['site'])
+    assert (abs(delta)<.014).all(),delta
+    spires=[g.bounds[i,1,1]-g.offset[i,1] for i,n in enumerate(g.nodes)
+            if n['extras'].get('forecourt') and n['extras'].get('canopy')=='spire']
+    assert len(spires)==4 and np.allclose(sorted(spires),[12.46,12.46,13.23,13.23],atol=.001)
+    return dict(wheels=len(points),spires=len(spires),max_delta_m=round(float(np.max(np.abs(delta))),6))
+
+
 def sections(folder,g):
     src=read(folder,'routes')
     terrain=read(folder,'terrain')
@@ -95,7 +113,7 @@ def sections(folder,g):
         if k=='Lotus':assert s['high_m']-s['low_m']<.015
         if k=='Bridge':assert s['high_m']>max(xyzh[0,-1],xyzh[-1,-1])+4
     assert actual['Steps']['change_m']>0 and actual['Hillside']['change_m']<0
-    return dict(section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
+    return dict(forecourt=driveway(sampler,g),section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})
 
 

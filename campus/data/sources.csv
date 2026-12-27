@@ -1,0 +1,217 @@
+﻿编号,校区,来源与主题,用途和限制,公开链接
+NAMES,三校区,湖南日报 · 多校区更名报道,2025 年 1 月报道，校本部、南校区、新校区分别对应岳麓山、麓南、潇湘。报道日不作正式生效日。,https://www.hunantoday.cn/news/xhn/202501/27316742.html
+NAMES-2,三校区,长沙晚报 · 校区更名消息,交叉查验旧称和改名背景。,https://www.icswb.com/default.php?a=detail&mod=newspaper_article&newspaper_article_id=1819141
+ALBUM,三校区,中南大学本科招生网 · 校园风采,现行栏目名和分校区实景，照片编号见 photos.csv。,https://zhaosheng.csu.edu.cn/xyfc.htm
+BUS,三校区,后勤保障部 · 试运行摆渡车,站点顺序比对图书馆、艺术楼、商学楼和跨校区节点。时刻表不用于测距。,https://hqbzb.csu.edu.cn/info/1015/6192.htm
+BUS-2,三校区,中南大学 · 校园摆渡车通知,核对三校区名称及往来关系。,https://www.csu.edu.cn/info/1050/11578.htm
+TOUR,三校区,人文学院 · 新生游园会,升华公寓、清水路、校门校碑、观云池、图书馆、两座老楼和南校礼堂、荷花塘、文法楼的游览顺序。,https://clj.csu.edu.cn/info/1054/1606.htm
+BS,三校区,商学院本科生网 · 萌新攻略,旧称与生活区就餐点的俗称，作检索别名。,https://bs.csu.edu.cn/bks/info/1066/1316.htm
+MAP,三校区,中南大学学生工作部 · 中国大学生在线迎新闯关导览,文中标注中南小团子图源。WALK-03/10/11 分别用来核对生活区、外出动线与潇湘教学区，示意线不作测绘边界。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/231008/1862287.shtml
+TUAN,麓南,校团委升华网 · 中南小团子活动报道,确认二食堂有可举办活动的前坪。,https://54sh.csu.edu.cn/info/1093/1755.htm
+TUAN-TEAM,三校区,校团委升华网 · 团属新媒体,辨认中南小团子微信公众号运营主体，不作几何依据。,https://54sh.csu.edu.cn/info/1093/1864.htm
+YLG,三校区,中南云麓谷公众号 · 夜景图集公开转载,拍摄角度复核牌楼、天桥、运动馆组与临水面。混入其他校区的画面剔除。,https://dxs.moe.gov.cn/zx/a/xyh_xyh_zndxxsgzbc/210621/1701344.shtml
+YLG-TEAM,三校区,学工部 · 网络思政平台介绍,识别中南云麓谷、通讯站与早安中南的来源关系。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/230310/1830968.shtml
+YLG-23,三校区,学工部校园号 · 二十三周年校庆,含中南云麓谷图源，作为跨期影像线索。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/230510/1839327.shtml
+YLG-ME,潇湘,中南大学学生工作部 · 红叶实拍,机电楼附近和岳麓山景区混合图集，仅靠地名不能确定每张照片归属。,https://dxs.moe.gov.cn/zx/a/xyh_xyh_zndxxsgzbc/211124/1737948.shtml
+YLG-GYM,潇湘,中南云麓谷 · 2021 级开学典礼,核对典礼地点为露天体育场，和体育馆区分。,https://dxs.moe.gov.cn/zx/a/xyh_xyh_zndxxsgzbc/210924/1730150.shtml
+YLG-YX,潇湘,学工部校园号 · 职业选择能力训练,毓秀楼功能线索，未据此推断各层布局。,https://dxs.moe.gov.cn/zx/a/xyh_xyh_zndxxsgzbc/211020/1733650.shtml
+QUIZ,三校区,学工部校园号 · 中南地标问答,区分升华楼与升华公寓，校本部校门不同年代照片、雕塑和水系辨认，确认云麓山庄背后接山径。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/220314/1750162.shtml
+FORTY,三校区,学工部校园号 · 赴约中南,仅取背景中的玻璃连廊、游泳馆外墙、观云池栏杆等信号。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/220511/1763377.shtml
+REFLECT,三校区,中南大学 · 新浪公开转载水景图集,麓南荷花池别名伴月池、图书馆前观云池、西苑花圃、玉带河与湖岸关系。,https://news.sina.cn/gn/2021-02-05/detail-ikftpnny5018268.d.html
+NICKNAMES,三校区,中南地标名称 · 搜狐检索摘要,一教与文法楼、三教和马克思主义学院、天桥等称呼，仅作线索，原页未能直接读取。,https://m.sohu.com/a/982718409_407274
+PHY,三校区,物电新生攻略 · 搜狐转载,旧校区称呼与方位，历史交通信息不作现行路线依据。,https://www.sohu.com/a/248786333_799382
+HALL,三校区,校团委 · 学生活动中心场地介绍,分清麓南校区礼堂、立功厅及毓秀楼和声堂。,https://54sh.csu.edu.cn/info/1082/1086.htm
+DORM,麓南,后勤保障部 · 宿舍入口改造,升华 14、16、28、29、32 栋的门廊色调、格栅和半室外入口。,https://hqbzb.csu.edu.cn/info/1014/4794.htm
+CIVIL,麓南,学生工作部 · 港澳台新生游园会,补证 2026 年迎新活动在二食堂前坪。,https://xgw.csu.edu.cn/info/1041/16969.htm
+CSE-LN,麓南,计算机学院 · 2019 迎新,核对升华 28 栋与南五舍并存。,https://cse.csu.edu.cn/info/1039/1945.htm
+PUBLIC,麓南,公共管理学院 · 2025 迎新,核对升华 30 栋楼前空间，不能推定楼高。,https://xgw.csu.edu.cn/info/1114/15491.htm
+HEALTH,麓南,湘雅公共卫生学院 · 迎新,南校区作为新生住宿地的沿革。,https://sph.csu.edu.cn/info/1264/2184.htm
+SAFETY,跨校区,资源与安全工程学院 · 迎新,采矿楼、升华 12 与 32 栋、礼堂的关联线索。,https://srse.csu.edu.cn/info/1069/4352.htm
+GEO-LN,麓南,校团委 · 地信院迎新,升华 14 与 31 栋作为楼号旁证。,https://54sh.csu.edu.cn/info/1092/3798.htm
+MATERIALS,麓南,学工部 · 材料院迎新,升华 4 与 43 栋，楼号线索。,https://xgw.csu.edu.cn/info/1120/16306.htm
+LN-BUILD,麓南,基建处 · 南校区公共教学楼开工,地上五层、地下两层，开工报道未证明竣工，施工轮廓的匹配仍待核。,https://jjc.csu.edu.cn/info/1045/1783.htm
+LN-HEIGHT,麓南,采购招标管理中心 · 公共教学楼质量检测,设计高 23.9 米，仅记入资料，未填入现状实体。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260112/6228.html
+LN-MEAL,麓南,后勤保障部 · 升华餐饮楼招租,餐饮楼和生活超市的称呼线索，不用于确定体量。,https://hqbzb.csu.edu.cn/info/1019/5963.htm
+LIB-YL,岳麓山,党委宣传部 · 校本部图书馆沿革,门、林荫大道、观云池和白色主馆的顺序，九层是报道概数。旧馆今作第二办公楼。,https://xcb.csu.edu.cn/info/1242/1181.htm
+HIST-YL,岳麓山,党委宣传部 · 民主楼、和平楼,三层红砖、坡屋顶、工字形和外窗线索。,https://xcb.csu.edu.cn/info/1242/1177.htm
+ARCHIVES,岳麓山,档案馆 · 峥嵘岁月里的教育守望,1935 年部分设计图和 1952 年批件。只读建筑前后翼、连接和坡顶关系，图上数值不可可靠量取。,https://dag.csu.edu.cn/info/1041/1675.htm
+GARDEN,岳麓山,党委宣传部《文化中南》2012 年创刊号,PDF 页 5 至 12，纸刊第 4 至 11 页。园林建设简记及两座老楼简介。校本部两池、升华钢雕、总理字碑和山路。PDF 第 8、9 页记载憩园山顶六角月云亭、亭前铺地与东端小舞台。年代较早，位置与尺度为推测。,https://xcb.csu.edu.cn/__local/F/2C/38/97256A55998BD9442BAAF23B443_48C95AB5_FA1BC.pdf#page=5
+VISIT,岳麓山,资源与安全工程学院 · 民主楼旧址实践,楼前纪念石与楼后纪念空间，和招生照片交叉辨认。,https://srse.csu.edu.cn/info/1271/2944.htm
+AUTO,岳麓山,自动化学院 · 民主楼现场教学,前坪开敞空间、纪念景石与门廊的背景照片。,https://soa.csu.edu.cn/info/1031/6066.htm
+ME,潇湘,机电工程学院学生工作网 · 中南初体验,鸟巢的跑道与看台，不据文学描述定尺寸。,https://cmee.csu.edu.cn/xsgz/info/1061/1724.htm
+YL-SITE,岳麓山,基建处 · 交叉学科大楼奠基,地上四层地下两层，报道预计 2027 年 3 月竣工，未据效果图添加完成态楼体。,https://jjc.csu.edu.cn/info/1045/1178.htm
+YL-PLOT,岳麓山,采购招标管理中心 · 相邻地块,用地相邻关系的线索，不把新项目等同于在用建筑。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250126/4978.html
+YL-REPAIR,岳麓山,采购招标管理中心 · 楼栋更新设计,图书馆等项目有改造计划，建模采用公开实景。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260424/6512.html
+GOLD,潇湘,基建处 · 金贵楼工程检测,地上五层、地下一层。地图六层值原样保留在源文件。,https://jjc.csu.edu.cn/info/1047/1232.htm
+GOLD-2,潇湘,基建处 · 金贵楼通过竣工验收,2018 年用途和建成状态。,https://jjc.csu.edu.cn/info/1045/1099.htm
+GEO,潇湘,地球科学与信息物理学院 · 地球科学楼,南北楼及楼层之间有交流空间，避免把所有地图构件合并成单栋。,https://gip.csu.edu.cn/info/1454/5006.htm
+METAL,潇湘,基建处 · 冶金与环境大楼二、三期设计,确认兵卿楼、盖亚楼项目称呼，不能仅凭设计公告判断现场阶段。,https://jjc.csu.edu.cn/info/1047/1323.htm
+BIZ,潇湘,基建处 · 商学楼施工招标,地上六层、局部二到三层，地下一层。招标高 23.45 米。,https://jjc.csu.edu.cn/info/1047/1322.htm
+BIZ-H,潇湘,湖南建投 · 商学楼投产,建筑总高度 23.40 米。模型采用后期承建方数据。,https://www.hncig.cn/content/646743/58/13051924.html
+BIZ-LOC,潇湘,商学院 · 江湾商学楼施工照片,新校区东侧和建筑面积描述，照片对上南侧白色长楼与北侧折线暗色裙房。,https://bs.csu.edu.cn/info/1046/14346.htm
+BIZ-PLAN,潇湘,商学院 · 江湾商学楼奠基,效果图仅作施工实景对照。,https://bs.csu.edu.cn/info/1046/1423.htm
+BIZ-TOP,潇湘,商学院 · 江湾商学楼封顶,口述项目沿革和施工进度，效果图重复的不再计数。,https://bs.csu.edu.cn/info/1046/6889.htm
+MEAL-2,潇湘,基建处 · 综合餐饮大楼施工,总高 23.9 米，地上五层、地下一层。,https://jjc.csu.edu.cn/info/1047/1462.htm
+MEAL-TOP,潇湘,基建处 · 综合餐饮大楼封顶,层数与总高复核。,https://jjc.csu.edu.cn/info/1045/1146.htm
+MEAL-OPEN,潇湘,基建处 · 一食堂开业,入口、外框和通高玻璃实景。,https://jjc.csu.edu.cn/info/1045/1762.htm
+B-MUSEUM,潇湘,基建处 · 新校区工程一览,地上四层、地下一层，和悬挑实景互证。金贵楼与地信楼方位关系。,https://jjc.csu.edu.cn/info/1045/1085.htm
+MUSEUM,潇湘,档案馆 · 校史馆简介,确认校史馆用途和开放时间。,https://dag.csu.edu.cn/jgjj/xsgjj.htm
+DESIGN,潇湘,建筑与艺术学院 · 毕业展,艺术楼入口和一楼空间用途线索。,https://art.csu.edu.cn/info/1059/5112.htm
+ALUMINIUM,潇湘,机电工程学院 · 研究生代表大会,补充中铝科技大楼 B 区名称线索，栋间划分待核。,https://cmee.csu.edu.cn/info/1089/7480.htm
+IT-1,潇湘,计算机学院 · 实训通知,信息楼五楼使用线索，不据单个房间号推断总层数。,https://cse.csu.edu.cn/info/1040/11109.htm
+IT-2,潇湘,计算机学院 · 交流活动,信息楼五楼使用线索。,https://cse.csu.edu.cn/info/1039/11784.htm
+XX-SITE,潇湘,基建处 · 文科综合楼开工,地上七层、地下一层。仅记录建设线索，未按计划建成状态复原。,https://jjc.csu.edu.cn/info/1045/1792.htm
+HALL-PLAN,麓南,校团委升华网 · 南校区礼堂平面图,附件下载需验证码。仅记录索引，未取得文档，未用于平面拟合。,https://54sh.csu.edu.cn/info/1117/1095.htm
+OSM,三校区,OpenStreetMap 贡献者,边界、路网、建筑轮廓与地物，ODbL 1.0。与校方资料有出入处保留地图原始字段。,https://www.openstreetmap.org/copyright
+TERRAIN,三校区,AWS Open Data · Terrain Tiles,N28E112 高程数据。平滑、相对化后用于示意，非实测地面。,https://registry.opendata.aws/terrain-tiles/
+ATTR,三校区,Tilezen · 高程来源说明,Mapzen Terrain Tiles 及其上游数据来源和署名。,https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+PR1221,岳麓山,房产管理处 · 冶金楼,正面台阶与石栏实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1221.htm
+PR1220,岳麓山,房产管理处 · 理学楼,门廊与侧翼实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1220.htm
+PR1218,岳麓山,房产管理处 · 化学楼,红砖与绿荫实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1218.htm
+PR1217,岳麓山,房产管理处 · 第二办公楼,拱窗与屋顶实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1217.htm
+PR1216,岳麓山,房产管理处 · 第一办公楼,转角和基座实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1216.htm
+PR1215,岳麓山,房产管理处 · 地学楼,高差与庭院实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1215.htm
+PR1214,岳麓山,房产管理处 · 采矿楼,凸出主入口实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1214.htm
+PR1213,岳麓山,房产管理处 · 和平楼,窗框与坡顶实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1213.htm
+PR1211,岳麓山,房产管理处 · 民主楼,雨篷与屋面实景，旧照和近照按年代区别。,https://fcglc.csu.edu.cn/info/1035/1211.htm
+HALL-ART,麓南,建筑与艺术学院 · 专场晚会,舞台横向尺度和全幅背景。,https://art.csu.edu.cn/info/1020/5186.htm
+HALL-ME,麓南,机电工程学院 · 毕业晚会,前台、幕布与灯架实景。,https://cmee.csu.edu.cn/info/1089/7281.htm
+HALL-MUSIC,麓南,校团委 · 迎新音乐会,屏幕两旁深色幕布及舞台侧面。,https://54sh.csu.edu.cn/info/1093/1780.htm
+HALL-PHOTO,麓南,校团委 · 特殊艺术巡演,校区礼堂门前、座椅与侧出口。,https://54sh.csu.edu.cn/info/1093/2658.htm
+WATER,麓南与岳麓山,采购招标管理中心 · 水系修复意向,同一条目区分校本部荷花池与南校区半月湖，优先用于正式名。,https://czzx.csu.edu.cn/csustatic/zfcgyx/20210423/1612.html
+GREEN,三校区,后勤保障部 · 暑期保障工作,再次出现半月湖、观云池与玉带河，桃花公寓外立面更新。,https://hqbzb.csu.edu.cn/info/1014/6206.htm
+PUBLIC-24,麓南,公共管理学院 · 2024 迎新,不同年份在同一栋升华 30 栋前设置迎新点。,https://csuspa.csu.edu.cn/info/1038/6494.htm
+GYM-PHOTO,潇湘,湖南建投 · 建筑里的故事,屋架及斜面、弧形连桥、看台色带和泳道。内部分区按图示意。,https://www.hncig.cn/content/646856/54/14530677.html
+GYM-REPORT,潇湘,湖南省住建厅 · 体育馆施工汇报,PDF 第 1 页为方案鸟瞰，33 至 34 页提及 BIM 成果，未取得可编辑模型。,https://zjt.hunan.gov.cn/zjt/hngczl/aqbzhzs/201810/9390930/files/99233a0e4a6c49978e680fc0866093ce.pdf
+GYM-OPEN,潇湘,后勤保障部 · 游泳馆开放通知,校方已发布游泳馆开放通知，用于确认场馆性质。,https://hqbzb.csu.edu.cn/info/1015/1757.htm
+GYM-SEAT,潇湘,后勤保障部 · 看台座椅采购,活动看台和固定看台分类，未把采购数量当成座位总数。,https://hqbzb.csu.edu.cn/info/1019/6790.htm
+GYM-SPORT,潇湘,潇湘晨报 · 场馆建成报道,篮球比赛、训练、羽毛球及两个泳池的信息。泳池分布与座位总量未测，模型保留典型场地。,https://finance.sina.cn/2021-05-11/detail-ikmyaawc4540265.d.html?wm=3049_0015
+HILL,潇湘,学生工作部校园号 · 中南最符合对大学幻想的地方,D 座、临水草地、河岸垂柳与长椅。小型演出照片用于判断草坡的高低方向。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/250518/2006282.shtml
+HILL-CS,潇湘,计算机学院等 · 情人坡游园会,2026 年学院活动地点与临水步道，确认现名和相对位置。,https://cse.csu.edu.cn/info/1042/11140.htm
+HILL-T,潇湘,交通运输工程学院 · 交运与医技班联合活动,旧名新校区 D 座情人坡。阶梯教室外墙和草坪互为参照。,https://stte.csu.edu.cn/info/1044/6017.htm
+HILL-C,潇湘,化学化工学院 · 朋辈心理互助会,D 座情人坡、临水空间与对岸树列。,https://ccce.csu.edu.cn/info/1103/6754.htm
+DEM-CHECK,三校区,Copernicus DEM · AWS Open Data,GLO-30 N28E112 地表高程，仅作地形趋势独立对照，建筑与树冠会影响读数。,https://registry.opendata.aws/copernicus-dem/
+SURVEY,岳麓山,党委宣传部《文化中南》 · 山地园林,PDF 第 10 页。挡土墙、放坡与垂直绿化的历史记录。用于地形处理，未给出现状测量点。,https://xcb.csu.edu.cn/__local/F/2C/38/97256A55998BD9442BAAF23B443_48C95AB5_FA1BC.pdf#page=10
+RUN,潇湘,中南大学第十二届校园马拉松比赛竞赛规程,PDF 第 3 页，文字记载比赛路线。网页检索快照，直链可能失效。,https://oa.csu.edu.cn/preview/%E4%B8%AD%E5%8D%97%E5%A4%A7%E5%AD%A6%E7%AC%AC%E5%8D%81%E4%BA%8C%E5%B1%8A%E6%A0%A1%E5%9B%AD%E9%A9%AC%E6%8B%89%E6%9D%BE%E6%AF%94%E8%B5%9B%E7%AB%9E%E8%B5%9B%E8%A7%84%E7%A8%8Bdocx.pdf#page=3
+RUNMAP,潇湘,学校办公网 · 第十二届环潇湘校区马拉松路线图,核对 29 处标记、两座田径场和体育场西南出口。只复刻行进顺序，落点、格数均按模型推定。,https://oaapp.csu.edu.cn/con/fileDownload/4939DC2C668F4974AE4B5D5F064B7DB5#page=1
+GATES,三校区,大数据研究院 · 各校区校门名称,2021 年公开通知中的北一门、北三门、麓南西门与升华公寓入口。仅供名称与方位参考，开放安排已过时。,https://bdi.csu.edu.cn/info/1063/1814.htm
+ROAD,麓南,校工会 · 教代会提案答复,检索升华公寓附近立交及跨校通勤。未根据通行安排推断桥的开放状态。,https://gonghui.csu.edu.cn/info/1029/7709.htm
+PLANTS,潇湘,后勤保障部 · 校园环境采访,玉带河、绿化养护及景观用途。,https://hqbzb.csu.edu.cn/info/1014/2975.htm
+HOHU,潇湘,OpenStreetMap 贡献者 · 后湖路小范围补图,同一坐标系下衔接校界外靳江路、后湖路的交叉口及下穿通道引道。,"https://api.openstreetmap.org/api/0.6/map.json?bbox=112.9306,28.1500,112.9326,28.1555"
+SITES,三校区,档案馆 · 美丽中南精神家园征集清单,交叉检查景观名称及所属区域。麓南与潇湘合列，单靠此清单不判断具体位置。,https://dag.csu.edu.cn/info/1016/2112.htm
+UPGRADE,三校区,后勤保障部 · 2024 年后勤工作,升华大道绿化、学海路人行道、憩园广场和水域环境整治。,https://hqbzb.csu.edu.cn/info/1006/6513.htm
+FOOD7,麓南,后勤保障部 · 七食堂一楼恢复营业,确认一楼 2026 年完成改造及所在校区，无平面图。,https://hqbzb.csu.edu.cn/info/1015/6785.htm
+FOOD7-2,麓南,电气工程学院 · 校内咨询点概况,公开文中七食堂邻近南二舍的方位说明，仅作地标相邻关系。,https://see.csu.edu.cn/info/1152/1182.htm
+STU,三校区,中南大学学生会 · 食堂迎新篇公开转载,2018 年位置及楼层线索，七食堂邻近篮球场。业态变更以新材料为准。,https://www.sohu.com/a/249374540_417300
+HALLS,三校区,后勤保障部 · 暑假工作安排,分校区核对三、八、九食堂名称及位置，不采用营业时间数据。,https://hqbzb.csu.edu.cn/info/1015/6605.htm
+ORIENT,麓南、岳麓山,学工网 · 文新院游园路线,从升华公寓西南二门沿清水路北上，牌楼、字碑、观云池、图书馆、老楼及经求知路返回的次序。,https://xgw.csu.edu.cn/info/1168/7212.htm
+WENQU,潇湘,党委宣传部 · 问渠长廊,玉带河畔，2020 年 9 月建成。识别“问渠”题石、木色格栅、白色廊柱、弯曲坐凳与临水绿地。,https://xcb.csu.edu.cn/info/1310/1627.htm
+WENQU-2,潇湘,学工网 · 好风凭借力 乐学在中南,白色刻字柱与木格顶的构造意向。,https://xgw.csu.edu.cn/info/1041/1039.htm
+WENQU-3,潇湘,学工网 · 问渠长廊教学基地,问渠长廊的建成时间、场地及活动照片。,https://xgw.csu.edu.cn/info/1208/10299.htm
+WENQU-4,潇湘,统战部 · 民族文化节,户外活动面积和临时舞台参考，未把活动搭建设施当成永久建筑。,https://tzb.csu.edu.cn/info/1194/5585.htm
+STEEL,岳麓山,党委宣传部 · 中南人的升华品格,升华雕塑的红色主调、基座文字及沿革。,https://xcb.csu.edu.cn/info/1291/1826.htm
+CULTURE,三校区,中南大学 · 文化地图与红色实践研学点,校区位置及文史资源目录。用示意地图核对地标关系，不从中量距。,https://hsjxd.csu.edu.cn/index.htm
+GEO-HALL,潇湘,党委宣传部 · 地质博物馆,地球科学楼东侧。两层七个主要展厅，约 2600 平方米，照片含馆门、恐龙骨架、中庭、展柜及各厅。,https://xcb.csu.edu.cn/info/1313/1632.htm
+GEO-MUS,潇湘,大数据研究院 · 地质博物馆,地球科学楼位置，七个展厅名称与藏品类型。,https://bdijypx.csu.edu.cn/info/1108/1257.htm
+GEO-VIS,潇湘,地信院 · 附小师生参访,馆外深灰面板、通高玻璃、后方红砖楼相对高度。,https://gip.csu.edu.cn/info/1043/7395.htm
+GEO-ROOM,潇湘,地信院 · 行走的课堂,地球奥秘厅行星展陈、照明和室内交流空间。,https://gip.csu.edu.cn/info/1043/6958.htm
+GEO-DOOR,潇湘,地信院 · 省科协实地考察,地球科学楼及科普空间线索。,https://gip.csu.edu.cn/info/1043/7851.htm
+ZNMAP,潇湘,OpenStreetMap 节点 3860056591 · Mapcarta 汇总页,图书馆南端的讲堂点位。WGS84 经度 112.93907、纬度 28.15255，落入原图书馆南翼。,https://mapcarta.com/N3860056591
+ZNMPB,潇湘,资源加工与生物工程学院 · 研招现场咨询,讲堂和图书馆之间有公共咨询区域，与南翼位置相互印证。,https://mpb.csu.edu.cn/info/1166/1073.htm
+ZNTUAN,潇湘,校团委升华网 · 第十一次学代会、研代会,中南讲堂正面、主席台及左右大屏。临时会标不固化。,https://54sh.csu.edu.cn/info/1093/6326.htm
+ZNDII,潇湘,邓迪国际学院 · 新生开学典礼,讲堂暖棕座席、浅色墙面和顶灯，临时背景只作比例参考。,https://dii.csu.edu.cn/info/1047/3210.htm
+ZNSH,潇湘,校团委升华网 · 第十次学代会、研代会,讲堂侧墙、门洞和玻璃入口。,https://54sh.csu.edu.cn/info/1093/4046.htm
+ZNGRAD,潇湘,邓迪国际学院 · 2026 届毕业典礼,方格顶灯、侧墙和台下视角。,https://dii.csu.edu.cn/info/1047/3176.htm
+QPLAZA,麓南、岳麓山,中国教育后勤协会《教育后勤参考》 · 校园微改造,PDF 第 44 页（印刷页 38）。区分宿舍区憩园广场与原有山上小广场。南校西门至升华正门围墙内侧加铺骑行道、增设停放区。,https://www.chinacacm.org/data/upload/image/20241128/1732762734977650.pdf#page=44
+QNEW,岳麓山,中国教育后勤协会 · 绿色劳动课堂,憩园绿化更新项目。学生的创意还处于提议阶段，无实景证据的不建。,https://www.chinacacm.org/articles/30953
+QPROJECT,岳麓山、麓南,采购与招标管理中心 · 校园环境提质改造工程（二期）,2025 年憩园原卵石路、石材铺装改造与三教旁围墙变化，仅证实项目范围。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250515/5180.html
+QPARK,岳麓山,中南大学教育基金会 · 2025 校园建设回顾,复核憩园绿地、观云池等改造进展。,https://csuef.csu.edu.cn/info/1019/2707.htm
+QPOEM,岳麓山,人文学院诗会活动 · 公开转载,三五食堂对面为憩园广场，配合宿舍区范围作定位参考。,https://www.sohu.com/a/879434631_121956422
+B55,麓南,本科生院 · 办公地点对照,交叉查验人文、法学位于麓南文法楼，马克思主义学院在三教五楼。仅使用地标和楼层，检索结果可见。,https://bksy.csu.edu.cn/info/1222/5457.htm
+LN-NAMES,麓南,后勤保障部 · 校园环境提质施工范围,交叉核验鸿业楼、文法楼、综合实验楼及七食堂等称谓。,https://hqbzb.csu.edu.cn/info/1015/6634.htm
+LNTHIRD,麓南,学生工作网 · 马克思主义学院诵读比赛,图文明确三教六楼有多功能报告厅，修正地图标注的四层。,https://xgw.csu.edu.cn/info/1154/6411.htm
+LN6,麓南,马克思主义学院 · 行政与研究生思政课中心学习,在三教六层开展活动，交叉印证楼层。,https://ps.csu.edu.cn/info/1118/3101.htm
+LNOPEN,麓南,马克思主义学院 · 第三教学楼开学典礼,南校区三教四楼会场木饰面、投影与桌椅。,https://ps.csu.edu.cn/info/1118/5415.htm
+LNGRAD,麓南,马克思主义学院 · 毕业典礼,三教四层会场 2025 年布置。,https://ps.csu.edu.cn/info/1118/10427.htm
+LNCLASS,麓南,法学院 · 模拟法庭赛事纪实,二教一层有教室，室内尺寸和桌椅数未知。,https://law.csu.edu.cn/info/1055/9343.htm
+LN2CLASS,麓南,继续教育管理办公室 · 非学历培训项目,核实麓南二教用于教学活动。,https://cea.csu.edu.cn/info/1022/3807.htm
+CAN8,麓南,湘雅医学院 · 冬至学生活动,图 3 参考八食堂三楼的就餐区。图 2 在杏林校区，不混用。,https://xgw.csu.edu.cn/info/1132/15977.htm
+CAN7,三校区,后勤保障部 · 食堂服务及场地提升,七食堂改造、八食堂三楼自选区、一食堂楼层用途。图 4 白色长桌和挑空空间仅同类参考。,https://hqbzb.csu.edu.cn/info/1014/6822.htm
+CAN8B,麓南,后勤保障部 · 端午游园,八食堂窗口与活动区域，非固定展陈只作为尺度参考。,https://hqbzb.csu.edu.cn/info/1014/6587.htm
+CEILINGS,麓南、岳麓山,后勤保障部 · 电梯维保采购公告,八、九食堂三层三站。升华 42、43、44 栋五层五站，交叉核对预验收照片。升华 40、41 栋留学生公寓电梯八站，不能排除地下层。,https://hqbzb.csu.edu.cn/info/1019/6812.htm
+L,潇湘,图书馆施工组织设计 · 公开预览,沿用 v0.1 的第三方施工资料，北、中、南分别以四、七、三层拟合，绝对高度待核。,https://max.book118.com/html/2021/1009/6011200033004022.shtm
+BIM,潇湘,两馆工程应用案例 · BIM 实例,沿用 v0.1 的项目资料，核对体育馆和游泳馆结构与高度。,https://www.bim.club/241
+HIST,潇湘,教育基金会 · 校史展陈选址,校史馆位于学生素质教育中心 B 栋，参照 v0.1 位置判断。,https://csuef.csu.edu.cn/info/1019/1845.htm
+L-STACKS,潇湘,图书馆 · 馆藏分布,以公开楼层功能为线索，室内动线及桌椅排布为示意。,https://lib.csu.edu.cn/info/3463/5239.htm
+GYM-TEST,潇湘,基建处 · 体育场馆工程检测,对照 v0.1 两馆建筑规模和结构，室内净高及楼板未按图量取。,https://jjc.csu.edu.cn/info/1047/1296.htm
+CIVH,岳麓山,土木工程学院、砼心跑团 · 登山集结,与楼前图同看，图中云麓学术交流中心牌匾是立面和别名的关键依据。,https://xgw.csu.edu.cn/info/1123/16348.htm
+GIPH,岳麓山,地信院春季登山线路,图书馆、云麓山庄、肖劲光铜像纪念园的顺序。仅拟合校园与山林交界的起步段。,https://gip.csu.edu.cn/info/1046/7675.htm
+CSEH,岳麓山,计算机学院教学实验中心 · 2026 秋,升旗台出发经云麓山庄和石阶上山，和春季路线互证。,https://cse.csu.edu.cn/info/1039/11762.htm
+UNH,岳麓山,校工会 · 地信院登山与地貌考察,山庄为集结点，报道另列爱晚亭方向的分支，防止混接。,https://gonghui.csu.edu.cn/info/1029/7304.htm
+YOUTH,岳麓山,校团委升华网 · 生物医学工程团支部,经云麓山庄沿青石步道上山，佐证铺装类型。,https://54sh.csu.edu.cn/info/1092/2785.htm
+STTEH,岳麓山,交通运输工程学院登山纪实,入口林下环境与石阶组合，活动装饰不作常设设施。,https://stte.csu.edu.cn/info/1058/1769.htm
+SFLH,岳麓山,外国语学院 · 地信与英语联合团日,从云麓山庄入山，林下石阶和拐弯平台仅作同类参考。,https://sfl.csu.edu.cn/info/1256/10307.htm
+LAWH,岳麓山,法学院春季登山,云麓山庄入口处合影。临时装置不纳入复原。,https://gonghui.csu.edu.cn/info/1059/2743.htm
+ACCOM,岳麓山,后勤保障部 · 生活服务中心,确认岳麓山校区云麓学术交流中心的现用名称和服务性质。,https://hqbzb.csu.edu.cn/gqgk/jgsz/shfwzx.htm
+ASCEND,岳麓山,计算机学院 · 登山线路汇编,云麓学术交流中心登山口与山庄入口交叉定位。,https://cse.csu.edu.cn/info/1042/11837.htm
+RENOV,岳麓山,校工会 · 教代会提案与答复,使用云麓山庄的旧称，翻修涉及门窗、厅堂等，早期资料仅作沿革参考。,https://gonghui.csu.edu.cn/info/1029/9611.htm
+CLIMB14,岳麓山,阳光体育 · 2014 春季登山比赛,图书馆、新民路、二办、三办、校医院、山庄与台阶山路的先后关系。旧商业街位置不直接外推到现状。,https://sports.csu.edu.cn/info/1976/3301.htm
+ARTASC,岳麓山,建筑与艺术学院 · 城乡规划系登山,从升旗台经山庄上山，与地信院路线核对。,https://art.csu.edu.cn/info/1059/5080.htm
+FLAG,岳麓山,学工部 · 2025 秋季升旗安排,升旗台观礼区域在图书馆前坪，配合俯照定位。,https://xgw.csu.edu.cn/info/1004/15468.htm
+FLAGC,岳麓山,土木工程学院 · 春季升旗,图书馆前坪的宽台阶、铺地和绿篱。,https://civil.csu.edu.cn/info/1111/9927.htm
+FLAGE,岳麓山,电子信息学院 · 升旗仪式,草坪与面向主轴的红砖楼。,https://ei.csu.edu.cn/info/1139/1172.htm
+FLAGMB,岳麓山,资源加工与生物工程学院 · 升旗仪式,旗杆居中，台阶朝北，后有水岸白栏。判定台与草坪的相对位置。,https://mpb.csu.edu.cn/info/1211/3539.htm
+FLAGM,岳麓山,机电小齿轮跑团 · 国庆岳麓山行,从草坪北望图书馆，与仪式报道交叉核对。,https://cmee.csu.edu.cn/info/1089/6476.htm
+SOUTHG,潇湘,基建处 · 新校区南门正式启用,2024 年 10 月 31 日启用，邻丰顺路。按照片的左侧白檐灰墙、右侧校名石组和南界穿越路线拟合，入口位置与尺度待核。,https://jjc.csu.edu.cn/info/1045/1160.htm
+SQUARE,麓南,后勤保障部 · 麓南生活超市招租,7 栋与 12 栋负一楼是服务广场所在楼层，和较早的开业材料比对。,https://hqbzb.csu.edu.cn/info/1019/6613.htm
+SQUAREN,麓南,后勤保障部 · 升华学生生活服务广场开业,两排商铺和中心花池。书吧、水果店等只作历史业态示意。,https://hqbzb.csu.edu.cn/info/1014/3798.htm
+SQUAREV,麓南,后勤保障部 · 升华广场竣工验收,7 舍和 12 舍架空层改造，共 31 个门面。入口台阶、走廊、花架、喷泉与座椅。东入口与 12 加 19 分配按场地拟合。,https://hqbzb.csu.edu.cn/info/1014/3721.htm
+SQUAREOLD,麓南,后勤保障部 · 南校区超市招租,改名前的商铺层位置与新公告交叉核对。,https://hqbzb.csu.edu.cn/info/1019/5223.htm
+STUDENTC,麓南,学工部 · 升华公寓非机动车停放,宿舍楼周边停车区与清水路两侧作方位参考，无具体停车位数。,https://xgw.csu.edu.cn/info/1007/13636.htm
+SUMMIT,岳麓山,红网 · 岳麓山山体,主峰高度只用于检查山体量级，公开地表格网按原样保留。,https://pf.rednet.cn/content/2021/04/23/9227567.html
+RLXXB,潇湘,采购中心 · 医学生命科学大楼设计答疑与 DWG,2023 年附件含拟用地、局部高程点、等高线及周边院楼分段屋面标注。地形先于新楼建设，未当作现状测绘。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20230307/3710.html
+MEDBASE,潇湘,基建处 · 医学生命科学大楼奠基,北隔玉带湖与图书馆相望，东为建筑与艺术，南为物理，东南接化工。地上五层、地下一层。,https://jjc.csu.edu.cn/info/1045/1163.htm
+MEDTOP,潇湘,基建处 · 医学生命科学大楼封顶,2025 年 8 月主体封顶照片能辨天井和邻楼。未据此确定竣工外墙材质和启用日期。,https://jjc.csu.edu.cn/info/1045/1175.htm
+MEDLIFT,潇湘,采购中心 · 医学生命科学大楼电梯,2025 年公告列地上 18272.21 平方米、地下 4218.97 平方米。建筑面积不可直接当作基底面积。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250430/5144.html
+MSTART,潇湘,采购中心 · 医学生命科学大楼施工,2024 年公告明确五层，并给出底层门厅和五层报告厅等用途。与后来公告所列面积有变化。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20241107/4781.html
+MRENDER,潇湘,湖南建投 · 医学生命科学大楼开工,施工方对主体五层的描述可与学校公告交叉核对。,https://www.hncig.cn/content/646945/58/14625614.html
+RLYL,岳麓山,采购中心 · 交叉学科大楼设计,用地位置和设计依据，工程轮廓归入施工示意。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20230710/3909.html
+RLYLA,岳麓山,采购中心 · 交叉学科大楼设计答疑,入口绿地、麓山南路和项目范围线索。规划红线与项目实际占地有区别。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20230728/3942.html
+REDEMO,岳麓山,采购中心 · 民主楼修缮,2026 年修缮公告。立面采用可见的历史照片，不推断工程完工后的墙面。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260213/6349.html
+RLN2,麓南,采购中心 · 公共教学楼答疑,答复明确东侧有田径跑道。结合开工图与地图位置核验。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250610/5275.html
+RLNEW,潇湘,采购中心 · 学生宿舍二期结算审核,两期分栋及建设内容，地上八层、高 30 米。分栋轮廓需进一步查证。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260811/7015.html
+DORMER2,潇湘、麓南,湖南日报 · 新宿舍区与教学楼开工,2026 年 2 月报道确认学生宿舍位于校区西南角玉带路与后湖路交界，麓南公共教学楼高 23.8 米。,https://www.hunantoday.cn/news/xhn/202602/31499089.html
+DORMER4,潇湘,采购中心 · 学生宿舍一二期监测,场地经人工填平，支持保留局部台地。层高与地块范围不由效果图强定。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260203/6316.html
+CHEMWALK,潇湘,化学化工学院 · 教职工健步走,起点门厅、玻璃雨棚、浅色墙窗。以底图与位置描述辅助判断。,https://ccce.csu.edu.cn/info/1002/5709.htm
+CHEMT,潇湘,团委 · 化工院学代会,化学楼 133 报告厅，佐证低层公共空间与讲台形式。,https://54sh.csu.edu.cn/info/1092/2585.htm
+ARTG23,潇湘,建筑与艺术学院 · 2023 毕业典礼,艺术楼音乐厅舞台、吊顶与墙面材料。,https://art.csu.edu.cn/info/1059/3542.htm
+ARTG24,潇湘,建筑与艺术学院 · 2024 毕业典礼,入口通高玻璃、走廊和墙面色调，结合学院成立活动复核。,https://art.csu.edu.cn/info/1020/4305.htm
+ARTALUM,潇湘,建筑与艺术学院 · 校友分会成立,门廊合影可见圆形天窗、右侧格栅玻璃与台阶。,https://art.csu.edu.cn/info/1122/4925.htm
+PHYST,潇湘,物理学院 · 物理大楼落成和学院十周年,物理大楼与原物理与电子学院用名核对。,https://wl.csu.edu.cn/info/1058/1259.htm
+MEDENG,潇湘,湖南三建 · 医学生命科学大楼现场俯视,五层主体，天井长宽关系，物理、化学化工、建筑与艺术三栋楼相邻面。,https://www.hns3j.com/content/646942/69/15224829.html
+WORKMD,潇湘,湖南三建 · 医学生命科学大楼主体封顶,核对楼层、施工阶段及研究中心功能。,https://www.hns3j.com/content/646942/63/15237553.html
+SMART,潇湘,基建处 · 智能科学与信息技术大楼开工,东部入口、双庭院与近水一侧的关系为设计意图。,https://jjc.csu.edu.cn/info/1045/1786.htm
+SMART2,潇湘,采购中心 · 智能化工程招标,地上七层，设计高度 29.75 米，地上建筑面积 42522.05 平方米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260805/6994.html
+SMARTNOW,潇湘,湖南省政府转载湖南日报 · 智能信息大楼冲刺主体封顶,2026 年 12 月 14 日现场俯拍，西侧机电楼、对岸教学楼、双天井、南侧开洞与蓝色围护。,https://searchs.hunan.gov.cn/hnszf/hnyw/jdt2/202612/t20261215_34126700.html
+JJ1816,三校区,基建处 · 暑期施工现场督导,用于区分开工项目、既有建筑与工程规划。,https://jjc.csu.edu.cn/info/1045/1816.htm
+JJ1822,潇湘,基建处 · 工程观摩交流,佐证智能科学与信息技术大楼的建设阶段和施工状态。,https://jjc.csu.edu.cn/info/1045/1822.htm
+WORKYL,岳麓山,采购中心 · 交叉学科大楼招标,工程设计地上四层，高 18 米，位置参照开工照片推断。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250808/5518.html
+ATDOC,潇湘,采购中心 · 新宿舍设计答疑附一期、二期可研,一期第 42、225 页及二期第 41、224 页。用地分列弧形玉带路两侧，原场地标高 35.1 至 36.3 米，北高南低。早期八栋方案与后续十二栋不同。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250513/5170.html
+ATWEN,潇湘,采购中心 · 文科综合楼场地平面图,2026 年 2 月附件。以校史馆和商学院为参照，双院落、七层、屋面高 29.3 米，女儿墙高 29.9 米，首层 ±0 为 35.30 米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260213/6350.html
+ATDORM,潇湘,基建处 · 新校区学生宿舍一期、二期开工,2026 年效果图与旧可研八栋方案不同。仅取楼栋朝向、分组、连廊和材质。,https://jjc.csu.edu.cn/info/1045/1782.htm
+ATSURV,三校区,基建处 · 六个在建项目现场检查,确认三校区在建项目分布，地形参照现场照片。,https://jjc.csu.edu.cn/info/1045/1788.htm
+WORKAX,潇湘,湖南建投六建 · 文科综合楼开建,开工时披露的建筑面积 48065.15 平方米，区分早期咨询公告和较新的施工数据。,https://www.hncig.cn/content/646049/98/15894989.html
+TFAM,岳麓山,高校后勤研究 · 以中南大学古树名木为例,2021 年记录了校本部的香樟等树种。统计涵盖多校区，不用全校数量来推定局部株数。,https://hqbzb.csu.edu.cn/__local/C/F7/A8/902067B2756266CA863F54C337A_4DCA140E_4796E3.pdf
+HISTFILM,岳麓山,中南大学光影中南 · 中南建筑之民主楼和平楼,校方短片约 00:26、01:13、03:46 至 03:55，分辨低侧翼、主楼坡屋顶、民主楼后侧平屋面格架与和平楼院坪。只记录静帧时间。,https://www.csu.edu.cn/info/1607/11191.htm
+HISTPHOTO,岳麓山,中南大学档案馆 · 民主楼和平楼的变迁,两栋楼历史沿革与不同时期影像，避免混合新旧外观。,https://dag.csu.edu.cn/info/1041/1696.htm
+OFFICIAL26,三校区,中南大学主站 · 印象中南 2026,主页历次发布照片合辑。D 座、湖滨步道、问渠长廊、岳麓山和雪中湖心亭。合辑页面标题月份与内页图文发布日期范围不同。,https://www.csu.edu.cn/zjzn/znyx/a2026/a202603.htm
+OFFICIAL25,三校区,中南大学主站 · 印象中南 2025,建筑之美系列。A 座正立面、格栅、教学组团桁架，及两馆、商学院、第一办公楼的多视角照片。,https://www.csu.edu.cn/zjzn/znyx/a2025/a2025n11y.htm
+HTW,岳麓山,采购中心 · 桃花公寓外墙维修,桃花 A、C 北向阳台增设铝合金推拉窗，外部栏板和推拉门为拟合。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20240605/4400.html
+HTC,岳麓山,采购中心 · 桃花公寓 C 栋维修,1 至 6 层整体维修。修正五层占位假设，层高依同类型取值。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250610/5274.html
+SHBATH,麓南,采购中心 · 升华 31、32、33 栋改造,四到七层公共浴室改造，交叉确认三栋至少七层。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20240607/4410.html
+SHII,麓南,采购中心 · 升华留学生公寓二期施工,北部三栋地上五层，高 16.1 或 16.4 米。项目编号和现楼号的对照没有落实，不挪用给现留学生公寓 1、2 栋。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20210203/1492.html
+SHIII,麓南,采购中心 · 升华学生公寓三期工程总承包,三栋五层加一层门厅。相邻楼号与后续建设位置有出入，未直接套用此图的楼号或高度。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20220616/2531.html
+SHAC,麓南,基建处 · 麓南校区学生宿舍预验收,2025 年，三栋位于七食堂东、后湖路西，图示五层浅灰坡檐、内退成组长廊、空调机位和浅色铺地。,https://jjc.csu.edu.cn/info/1045/1174.htm
+SHG,麓南,校团委 · 交通院学生宿舍搬迁,39 栋与 25 栋楼号线索，门口铺装与砖面仅作同类参考。,https://54sh.csu.edu.cn/info/1092/3583.htm
+SHNET,麓南,教育后勤协会 · 中南大学学生宿舍改造,升华 37、38、39 栋交付与命名线索。,https://www.chinacacm.org/articles/28508
+HYN,岳麓山、麓南,后勤保障部 · 暑期修缮,研南、桃花公寓 B 栋、升华公寓改造年份。不能从施工照片确认改造后的立面。,https://hqbzb.csu.edu.cn/info/1014/5553.htm

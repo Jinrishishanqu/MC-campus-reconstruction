@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中南大学 · 三校区复原资料索引</title>
+<style>
+:root{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#153d42;background:#f4f5ef;font-size:16px}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}main,header>div,.tools>div,footer{width:min(1250px,92vw);margin:auto}
+header{background:#153d42;color:#f7f8f0;padding:36px 0 32px;border-top:5px solid #e7bb77}
+header div{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+h1{font-size:clamp(25px,3vw,42px);letter-spacing:.03em}
+small{font-size:12px;letter-spacing:.07em;font-weight:600}header small{color:#eed6a5;display:block;margin-bottom:10px}
+header p{font-size:15px;color:#cae2d8;line-height:1.65;margin-top:10px;max-width:790px}a{color:#076986;text-decoration:none}a:hover{text-decoration:underline}
+header a{border:1px solid #62878a;color:white;border-radius:12px;padding:10px 17px}
+.tools{position:sticky;top:0;background:#f4f5eff7;box-shadow:0 6px 15px -14px #153d42;z-index:3}
+.tools>div{display:flex;gap:12px;align-items:center;padding:18px 0;flex-wrap:wrap}
+input,select,button{font:inherit;border:1px solid #c9d5d0;border-radius:10px;padding:12px;color:inherit;background:#fffffd}
+input{flex:1 1 280px;min-width:0}button,select{cursor:pointer}button:hover,select:hover{border-color:#43796f}
+#total{padding-left:6px;font-weight:700;font-size:14px}main{padding:20px 0 40px}
+#items{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+article{padding:21px 25px;border:1px solid #d9e1db;border-radius:16px;line-height:1.65;background:#fff}
+article div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+article small{color:#126d6e;border-radius:5px;padding:2px 8px;background:#e5f0ec;font-size:13px}
+article .photo{color:#885225;background:#f6ebd8}
+article h2{line-height:1.55;font-size:18px;margin:7px 0 8px}
+article p{font-size:14px;color:#4a6266;margin:3px 0 12px}
+article a{font-size:14px;overflow-wrap:anywhere}
+article b{font-size:13px;color:#4a6266;font-weight:500}article summary{cursor:pointer;color:#627d7e;font-size:12px}
+article details{margin-top:10px}article code{font-size:12px;overflow-wrap:anywhere}
+footer{padding:12px 0 38px;color:#4a6266;font-size:13px;line-height:1.9}
+#empty{padding:60px;text-align:center}#up{position:fixed;bottom:20px;right:14px;box-shadow:0 4px 15px #102f3220}
+@media(max-width:740px){#items{grid-template-columns:1fr}.tools>div{gap:7px;padding:10px 0}input{flex-basis:100%}select,button{padding:9px;font-size:13px}article{padding:18px}header{padding:24px 0}#total{font-size:13px}}
+</style>
+<header><div><section>
+<small>中南大学　 /　潇湘 · 麓南 · 岳麓山　 /　资料 0.2</small>
+<h1>三校区复原资料索引</h1>
+<p id="counts"></p>
+<p>按楼名、校区、机构或模型标注的编号检索。目录可离线使用，原文链接需要联网。照片按文件内容去重，保留不同出处的编号和用途。</p></section>
+<a href="CSU.html">打开三维导览 ↗</a></div></header>
+<div class="tools"><div>
+<input id="q" type="search" placeholder="查找中南小团子、云麓谷、情人坡、T45、月云亭…" aria-label="检索资料">
+<select id="campus" aria-label="筛选校区"><option value="">全部校区</option><option>潇湘</option><option>麓南</option><option>岳麓山</option></select>
+<select id="kind" aria-label="筛选资料类型"><option value="">全部资料</option><option value="doc">文章与数据</option><option value="image">图像索引</option><option value="old">v0.1 图像</option><option value="new">新增图像</option></select>
+<button id="reset">清空</button><span id="total" role="status"></span></div></div>
+<main><div id="items"></div><p id="empty" hidden>没有找到匹配的资料。可试用旧校区名或缩短搜索词。</p></main>
+<footer>同一原页可同时提供文字依据和多份图像。含候选、排除项、旧照片与未建方案，须结合用途栏判断。图像和文章的权利归原发布者，目录不转载原片。<br>
+地图 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · ODbL 1.0　/　Terrain Tiles by Mapzen · SRTM &amp; GMTED2010, USGS · ETOPO1, NOAA</footer>
+<button id="up" title="回到顶部">↑</button>
+<script>
+'use strict'
+const data=@@DATA@@
+const $=id=>document.getElementById(id),find=$('q'),area=$('campus'),kind=$('kind')
+const {pages,pictures,hosts,pages_total,new:n,old}=data.counts
+$('counts').textContent=pages+' 条文字与数据记录，'+n+' 条新增图像记录和 '+old+' 条早期图像记录。合并后有 '+pictures+' 份不同图像，涉及 '+pages_total+' 个原页或数据链接、'+hosts+' 个站点域名。'
+const oldNames={'潇湘':'新校区','麓南':'南校区','岳麓山':'校本部 本部'}
+function put(el,tag,str,cls){
+ const a=document.createElement(tag)
+ if(str)a.textContent=str
+ if(cls)a.className=cls
+ el.append(a)
+ return a
+}
+function link(el,url,str){
+ const a=put(el,'a',str+' ↗')
+ a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+}
+function card(v,isImage){
+ const el=document.createElement('article'),groups=[]
+ const refs=isImage?v.refs:[v]
+ for(const item of refs){
+   const id=item.key===item.code||!item.code?item.key:item.key+' · '+item.code
+   const top=put(el,'div')
+   put(top,'small',id,isImage?'photo':'')
+   put(top,'b',item.group)
+   groups.push(item.group)
+   if(isImage){
+     put(top,'b',v.pixels+' px  /  '+(item.old?'v0.1 图像':'新增图像'))
+     put(el,'h2',item.notes)
+     link(el,item.page,item.title)
+   }else{
+     put(top,'b','文章与数据')
+     put(el,'h2',item.name)
+     put(el,'p',item.notes)
+     link(el,item.url,item.host)
+   }
+ }
+ if(isImage){
+   const details=put(el,'details')
+   put(details,'summary','文件摘要 · SHA-256')
+   put(details,'code',v.digest)
+ }
+ const campus=groups.join(' ')
+ const names=Object.keys(oldNames).filter(a=>campus.includes(a)).map(a=>oldNames[a]).join(' ')
+ const keys=isImage?['image',...refs.map(e=>e.old?'old':'new')]:['doc']
+ return {el,campus,keys,body:(JSON.stringify(v)+' '+names).toLowerCase()}
+}
+const all=[...data.articles.map(a=>card(a,false)),...data.images.map(i=>card(i,true))]
+function filter(){
+ const terms=find.value.trim().toLowerCase().split(/\s+/)
+ const hits=all.filter(t=>(!area.value||t.campus.includes(area.value)||/三校区|跨校区/.test(t.campus))&&
+    (!kind.value||t.keys.includes(kind.value))&&terms.every(k=>t.body.includes(k)))
+ $('items').replaceChildren(...hits.map(t=>t.el))
+ $('total').textContent=hits.length+' 条'
+ $('empty').hidden=hits.length!==0
+ window.scrollTo(0,0)
+}
+find.oninput=area.onchange=kind.onchange=filter
+$('reset').onclick=()=>{find.value=area.value=kind.value='';filter()}
+$('up').onclick=()=>window.scrollTo(0,0)
+find.value=new URLSearchParams(location.search).get('q')||''
+filter()
+</script>
+</html>

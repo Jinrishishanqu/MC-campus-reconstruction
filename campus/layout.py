@@ -1,0 +1,488 @@
+"""Shared, metre-based landscape and building rules for the three adjacent sites."""
+from dataclasses import dataclass
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely as sh
+from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_edt
+from shapely.geometry import box, shape, LineString, Point
+from extract import DATA, HERE, LOCAL, IDS
+
+ROOT = HERE.parent
+OUT = ROOT / 'output' / 'campus'
+sys.path.insert(0, str(ROOT / 'xiaoxiang'))
+NAMES = {'XX':'潇湘', 'LN':'麓南', 'YL':'岳麓山', 'LINK':'跨校区'}
+OLD = {'XX':'新校区', 'LN':'南校区', 'YL':'校本部'}
+EXTRA = 'Terrain Tiles / Mapzen · SRTM and GMTED2010 courtesy of USGS · ETOPO1 NOAA'
+STREETS = {153145063,153149261,153150735,153183465,153183466,220084797,
+           308054423,381465650,382796826,383419377,1023634492,1023634494,
+           1023634495,1023634496,1023641967,1023641968,1023641969,1024671590,
+           1025796087,1026652632,1026755240,1026755241,1026755242,1026755243,
+           1029410059,1030743545,1030743546,1030743547,1030743548,1030743552,
+           1030743553,1030743554,1030978611,1032449160,1212685514,1531600967,
+           1531600968,153186086,1029568857,1030978608,1026914785,1026914786,
+           1468743175,383031825,383031826,983566662,601688732,389412058,1026914784,
+           1026914787,1030743550,1030743551,1030978610,1468743176,1530816258,1530816259}
+# Four mapped outlines duplicate more detailed parts in the same snapshot.
+OMITTED = {476828026:'按南北楼分件',1024565706:'按南北楼分件',
+           383091373:'在二食堂轮廓内',1023991420:'在桃花村6栋轮廓内'}
+# n, envelope control height, style, sources. Values in this table are estimates.
+SPECIAL = {
+    382877674:(3,15.1,'heritage','PR1211 / YL1-08 / YL5-09 / ARCHIVES-01 / HIST-YL / VISIT / REDEMO / HF-002 / HF-073 / HFD-065 / HFD-214 / HFD-226 / HFD-232 / HISTPHOTO'),
+    382877694:(3,15.1,'heritage','PR1213 / YL2-06 / YL5-06 / ARCHIVES-01 / HIST-YL / HF-026 / HFD-208 / HFD-230 / HFD-235 / HISTPHOTO'),
+    382877672:(4,19.3,'office','YL3-02 / PR1217-01 / LIB-YL'),
+    382877673:(4,18.5,'red','YL3-07 / PR1216-01'),
+    382877670:(4,18.6,'red','YL3-07 / PR1221-01'),
+    382877669:(4,18.3,'red','YL3-07 / PR1215-01'),
+    382877676:(4,18.2,'red','YL3-07 / PR1220-01'),
+    382877671:(4,18.1,'red','YL3-07 / PR1218-01'),
+    218454589:(4,18.5,'red','PR1214-01 / PR1214-02 / SAFETY'),
+    382877677:(5,22.2,'shenghua','YL1-06 / YL3-07 / YL6-02'),
+    382877678:(6,24.1,'modern','YL3-07'),
+    382987492:(6,26.8,'sanyi','YL1-07 / YL3-07'),
+    791601351:(9,43.6,'library','YL1-04 / YL3-08 / LIB-YL / FLAGMB-01 / FLAGM-01'),
+    1023634498:(1,10.6,'gate','YL1-01 / YL4-01 / QUIZ-03'),
+    278010222:(1,15.6,'gym','YL1-05'),
+    224711918:(1,2.1,'pool','OSM · 游泳池范围'),
+    1024565712:(4,16.8,'tiered','OSM / TERRAIN / SURVEY'),
+    541068248:(5,19.2,'yunlu','CIVH-02 / ACCOM / ASCEND / RENOV / CLIMB14'),
+    382786877:(4,18.2,'first','LN2-04 / MAP / TOUR / B55 / LN-NAMES'),
+    382863602:(1,13.7,'hall','HALL / HALLSPEC-03 / HALLORC-01 / HALL-ART / HALL-ME'),
+    382863566:(4,18.9,'red','MAP / OSM / LNCLASS / LN2CLASS'),
+    382796820:(6,24.9,'modern','B55 / LNTHIRD-01 / LNTHIRD-03 / LN6 / LNOPEN-01 / LNGRAD-02'),
+    289010341:(4,19.3,'canteen','LN1-07 / MAP / TUAN / BS'),
+    381465646:(3,14.4,'dining','MAP / BS / FOOD7 / FOOD7-2 / CAN7'),
+    381465668:(3,14.4,'dining','MAP / BS / CEILINGS / CAN8-03 / CAN8B-02'),
+    382987023:(3,13.6,'dining','OSM / CEILINGS'),
+    476828024:(6,19.8,'flat','OSM / HTC / HTW / GREEN'),
+    382869894:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
+    1536430951:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
+    1536430952:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
+    1536430953:(1,4.91,'foyer','OSM / SHAC-01'),
+    1536430948:(1,4.85,'foyer','OSM / SHNET'),
+    1536430950:(0,.6,'site','LN-BUILD / LN-HEIGHT / NEWL-02 / OSM'),
+}
+LABELS = {791601351:'岳麓山校区图书馆',382877672:'第二办公楼',382877673:'第一办公楼',
+          1536430953:'升华 42、43 栋间连接体（推定）',1536430948:'升华 38、39 栋间配套（推定）',
+          1023634498:'南门牌楼',382987492:'三一大楼',382863602:'麓南校区礼堂',
+          1536430950:'施工地块（公共教学楼候选）',382786877:'第一教学楼（文法楼位置）',
+          541068248:'云麓学术交流中心（云麓山庄）',278009935:'文法楼（地图名，现名待核）',
+          382796820:'第三教学楼（马克思主义学院）',
+          382877669:'原地信学院楼（地图名）', 224711918:'游泳池场地'}
+NOTES = {
+    **dict.fromkeys((382869894,1536430951,1536430952),'七食堂东侧。后勤清单五层五站，基建近照可见五排窗和栏杆。灰瓦斜檐、立面模块按照片推测，高度与背面未测。'),
+    **dict.fromkeys((1536430953,1536430948),'紧邻两栋宿舍，地图无层数，按低层联接体处理。用途、楼层和立面待核。'),
+    476828024:'维修公告列 1–6 层，北面阳台铝合金推拉窗按外墙维修公告。开间与女儿墙高度推定。',
+    382987023:'维保清单所载九食堂电梯服务三层。建筑高度及设备位置示意。',
+    1536430950:'地图标为施工中。地上形态可在设计推演图层查看。',
+    382786877:'旧导览标注为文法楼，地图名第一教学楼。四层坡顶按照片与场地拟合。',
+    382796820:'地图标四层，校方多篇活动报道明确有六层，按六层拟合。四层会场、六层多功能报告厅为示意。',
+    382863566:'国学中心与教室见活动报道。采用现有楼体，外观与层数为估计。',
+    381465646:'一层改造有后勤记录，上层数量及窗口布置为估计。',
+    381465668:'按后勤资料设三层。三层自选区域、档口和座椅只取活动照片色调。',
+    791601351:'按地面和空中照片核对五道窗带、上层开廊和坡顶。主楼宽约 70 米，两翼上部拟合约 28 米。总高度和楼层仍属推定。',
+    1023634498:'两张近远照片估计总高约为双柱中心距的 1.12 倍。柱饰、灯具和安全岛拟合，绝对高度依赖地图尺度。',
+    224711918:'地图把泳池范围标作建筑，按露天场地示意，池型待核。',
+    541068248:'楼名见后勤和土木学院照片。云麓山庄是登山报道与地图用名。五排窗、浅色立柱和檐下弧饰据照片估计，背立面待核。',
+    1024565712:'沿求实路长约 126 米。参考地形分段退台，段数、外观、高度和铺位均未实测。',
+    289010341:'按广场侧外梯和弧形桁架雨篷示意，楼层和雨篷朝向待实地核对。',
+    382863602:'楚怡路旁。礼堂外墙和门廊为实景推测，舞台与红色座位按活动照示意。',
+    382877674:'依两张正照，门楼砖墙檐下净高与宽之比约 1.64。弧顶窗、圆柱、蓝字按修缮前影像。低侧翼、北翼平屋顶与格架据校方短片。过厅深度、窗扇开合和设备细节估计。',
+    382877694:'中央拱窗、右侧楼名和窄门据照片。地图中央凸部偏宽，按照片控制宽度。短片可见后翼坡屋顶和低侧翼，窗与门厅尺寸推测。',
+    382877672:'旧馆用途按校方沿革记录，位置与现图书馆分开。'
+}
+ENTRANCES = {381465645:'14',381465648:'28南',381465652:'28北',
+             381465678:'16',381465654:'29',381465644:'32'}
+# Gap in OSM between the two roads in front of Sany. Based on YL1-07 and YL3-07.
+TRACKS = {'YL':(-1333,1878,math.radians(7.2),.976),
+          'LN':(-221,738,math.radians(2.8),.976)}
+PONDS = {'LN':153312635,'YL':402503736}
+# Planar traces near the historic axis and over water are observations fitted to
+# mapped edges. They deliberately carry separate identifiers from survey data.
+# LN2-02, YL2-03. See research/pond_fit.py for the approximate reprojection.
+PIERS = {'LN':[(-360.8,829.27),(-349.6,831.94),(-349.18,840.38),(-346.09,847.57),
+               (-346.,856.48),(-334.3,864.29),(-332.55,858.94),(-310.24,861.61)],
+         'YL':[(-1094.42,1983.67),(-1099.66,1983.5),(-1101.38,1982.02),
+               (-1103.65,1983.48),(-1105.59,1982.07),(-1107.36,1983.42),(-1110.6,1983.55)]}
+PAVILIONS={k:pts[-1] for k,pts in PIERS.items()}
+BORDERS = {}
+FEATURES = []
+GEOM, TAGS, OIDS = {}, {}, {}
+
+
+def project(data):
+    return sh.make_valid(sh.transform(shape(data),LOCAL.transform,interleaved=False))
+
+
+for path in (DATA/'north.geojson', ROOT/'xiaoxiang/data/campus.geojson'):
+    source=json.loads(path.read_bytes())
+    for f in source['features']:
+        p=f['properties']
+        oid=f['id'].split('#')[0]
+        i=int(oid.split('/')[1])
+        c=p.get('campus','XX')
+        kind=p.get('kind','campus' if i==IDS['XX'] else 'old')
+        if c=='LINK' and kind=='street' and i not in STREETS:
+            continue
+        g=project(f['geometry'])
+        if kind=='campus':
+            BORDERS[c]=g
+        FEATURES.append((c,kind,i,g,p))
+        if kind!='street':
+            GEOM[i],TAGS[i],OIDS[i]=g,p,oid
+assert set(BORDERS)==set(IDS)
+for a,b in [('XX','LN'),('LN','YL'),('XX','YL')]:
+    assert BORDERS[a].intersection(BORDERS[b]).area < 1.0
+
+
+@dataclass(frozen=True)
+class Entry:
+    code: str
+    i: int
+    name: str
+    floors: int
+    height: float
+    style: str
+    refs: str
+    basis: str
+    notes: str
+
+    @property
+    def shape(self):
+        return GEOM[self.i]
+
+
+def entry(c,i,g,p):
+    name=LABELS.get(i,p.get('name', '配套建筑 '+str(i)))
+    if name.isdigit():
+        name='西区配套 '+name
+    name=re.sub(r'(?<!麓)南校区','麓南校区',name).replace('中南大学','').replace(' ','')
+    if i in SPECIAL:
+        n,h,style,refs=SPECIAL[i]
+        basis=('在建标记' if style=='site' else '范围示意' if style=='pool'
+               else '轮廓＋地形拟合' if style=='tiered' else '照片与资料推定')
+        notes=NOTES.get(i,'位置取地图轮廓，外观为近似值，楼高未测。')
+    else:
+        flat=bool(re.search('公寓|宿舍|[0-9]舍|村|家坪|高坪|甘棠|静宜园|校区.*栋',name)) or p['building'] in ('residential','apartments','dormitory')
+        if p.get('layer')=='1':
+            style='bridge'
+        elif '升华学生公寓' in name or '留学生公寓' in name:
+            style='shenghua-flat'
+        elif flat:
+            style='flat'
+        elif g.area<320:
+            style='aux'
+        else:
+            style='modern'
+        default=7 if style=='shenghua-flat' else 5 if flat else 1 if g.area<225 else 2 if g.area<450 else 4 if g.area<1500 else 5
+        n=int(p.get('building:levels',default))
+        h=float(p.get('height',round(n*(3.19 if flat else 4.04)+.65,1)))
+        basis='地图标高' if 'height' in p else '地图层数＋估高' if 'building:levels' in p else '轮廓＋估高'
+        refs='OSM'
+        notes='窗组与屋顶按楼型示意，名称以本次地图快照为线索。'
+        if style=='shenghua-flat':
+            refs+=' / LN1-03 / LN1-04 / YLDORM-01 / YLDORM-02'
+        if i in (381465673,381465653):
+            refs+=' / CEILINGS'
+            notes='后勤称两栋留学生公寓为升华 40、41 栋，未找到逐栋对应。电梯八站或含地下，地上仍依地图七层。'
+        if i in (1536430945,1536430946,1029393713):
+            refs+=' / SHNET / SHII'
+            notes='37、38、39 栋以地图的五层与高度标签为准，不能仅凭二期工程临时编号逐一替换。'
+        if i==476828020:
+            refs+=' / HTW'
+            notes='北向阳台设铝合金推拉窗，层数待核。'
+        if i in (381465675,381465644) or '公寓33栋' in name:refs+=' / SHBATH'
+        if i in (381465638,381465656):
+            refs+=' / SQUARE / SQUAREN-01 / SQUAREV-02 / SQUAREV-03'
+            notes='朝升华服务广场的原架空层设店面，按照片推测与街道间的落差。模型层数含可见的商业层。'
+        if i in ENTRANCES:
+            refs+=' / DORM'
+            notes='入口格栅与配色取后勤改造报道，门位和尺度待核。'
+        if p.get('building')=='construction':
+            notes+=' 地图仍带施工标签。'
+    return Entry(c,i,name,n,h,style,refs,basis,notes)
+
+
+ENTRIES=[entry(c,i,g,p) for c,k,i,g,p in FEATURES if k=='building' and i not in OMITTED]
+NORTH={e.i:e for e in ENTRIES}
+assert len(NORTH)==len(ENTRIES)
+NORTH_WATER={i:g for _,k,i,g,p in FEATURES if k=='water'}
+NORTH_ROADS=[(c,i,g,p) for c,k,i,g,p in FEATURES if k=='street']
+# The southern carriageway of Jinjiang Road lies just outside the northern
+# download. Use the section from XX, excluding the part already paved there.
+for g in sh.get_parts(GEOM[1030743549].difference(BORDERS['XX'])):
+    if g.length>0:
+        NORTH_ROADS.append(('LINK',1030743549,g,TAGS[1030743549]))
+SPAN=GEOM[382796826]
+FOOTHILLS=GEOM[57009806].difference(BORDERS['YL'].buffer(.015))
+ASCENT=GEOM[601741614]
+
+# Local ties on the design exhibits. The eastern controls are the facades of
+# the museum and Jiangwan. The dormitory phases straddle the arc of Yudai
+# Road, not the entire parcel marked as a construction area in the open map.
+from shapely.affinity import rotate as turn
+WEN=turn(box(706,-371.95,815.5,-320.05),9.6,origin='centroid')
+SMART=turn(box(28,-855.5,140,-791.5),-2.55,origin='centroid')
+DORMS=(sh.Polygon([(-682,-550),(-617,-550),(-596,-586),(-558,-631),
+                   (-500,-674),(-472,-688),(-471,-725),(-627,-725)]),
+       GEOM[382863565].intersection(box(-605,-676,-391,-538)).buffer(-2,join_style=2))
+
+
+def width(tag):
+    if tag.get('name') in ('求知路','新民路','升华大道'):
+        return 8.6
+    return {'steps':2.6,'footway':3.1,'path':2.5,'residential':5.9,'service':4.6,
+            'primary':9.7,'secondary':8.9,'tertiary':7.1,'pedestrian':4.2}.get(tag['highway'],5.3)
+
+
+# Offsets above a nominal 35 m datum, not surveyed finished-floor heights.
+# A level area is needed for each connected structure. Distinct lakes may
+# have different levels. A one-metre offset places the boardwalks above water.
+DATUM=35
+PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-.55,
+      382869894:7.72,1536430952:7.72,1536430953:7.72,1536430951:6.63,
+      382786880:2,382796822:2,382796818:2,381902395:2,1253896187:2,1253896188:2,
+      660915680:1,1029393708:1,1029393709:1,
+      381465638:0,381465656:0,
+      1546451604:2,983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
+      983566665:0,1257104114:0,1257104115:0,272333087:0,
+      289010341:4,382786877:8,382863602:12,1023634498:10,
+      791601351:21,382877674:27,382877694:28}
+# Banks are terrain levels. Free water is lower, see terraces.site.
+YUDAI=(382863603,382863560,1026539904,382873102)
+WATER_Z=-4.45
+BANK_Z=-3.52
+LEVELS={**dict.fromkeys(YUDAI,BANK_Z),
+        382863580:-1,382863590:-1,153312635:7,218455262:17,402503736:31}
+TRACK_LEVEL={'YL':25,'LN':3}
+DECKS={382796827:0,382807524:-1.25,382809373:0,382809538:0,382813619:0,382813681:2,
+       835206202:1,835206205:1,1025796091:2,1025796093:2,1025796095:0,
+       1025796099:0,1026958182:-1.25}
+HILLSIDE=sh.Polygon([(73,-674),(127,-665),(167,-637),(195,-601),
+                     (220,-650),(175,-717),(127,-716),(88,-700)])
+
+
+class Ground:
+    """A common elevation field in metres. Preserve slopes between terraces."""
+    x0,y0,step=-2040,-960,4
+    def __init__(self):
+        src=json.loads((DATA/'elevation.json').read_bytes())
+        X,Y=np.meshgrid(np.arange(self.x0,1081,4),np.arange(self.y0,2521,4))
+        raw=map_coordinates(np.asarray(src['metres']),[(Y-src['y0'])/src['step'],
+                            (X-src['x0'])/src['step']],order=3,mode='nearest')
+        self.source=raw-DATUM
+        # The former floodplain of the southern campus was regraded after
+        # acquisition of the early radar data. Retain its lower-amplitude trend.
+        start=self.source.copy()
+        xx=sh.intersects_xy(BORDERS['XX'].buffer(4),X,Y)
+        start[xx]=np.clip(start[xx]*.69,-1.65,5.)
+        # The 5 x 5 low-quantile window erases the small hill at Qiyuan.
+        # Blend back the original DSM inside the park, allowing roughly
+        # 5 m for canopy returns. Neither the deduction nor the summit level
+        # is a ground survey. Leave the main road and nearby dorms unchanged.
+        q=src['qiyuan_surface']
+        interior=sh.contains_xy(GEOM[532664593],X,Y)
+        xq,yq=X[interior],Y[interior]
+        raw=map_coordinates(np.asarray(q['metres']),[(yq-q['y0'])/q['step'],
+                            (xq-q['x0'])/q['step']],order=3)
+        weight=distance_transform_edt(interior)[interior]*self.step/38.
+        start[interior]+=np.maximum(raw-DATUM-5-start[interior],0)*np.minimum(1.,weight)
+        # Local datum tie is nominal. Keep a separate fading surface for the
+        # 2023 engineering exhibit around the east shore of Yudai Lake.
+        patch=json.loads((DATA/'waterfront.json').read_bytes())
+        assert patch['datum_m']==DATUM
+        coords=[(Y-patch['y0'])/patch['step'],(X-patch['x0'])/patch['step']]
+        influence=map_coordinates(np.asarray(patch['blend']),coords,order=1)*xx
+        local=map_coordinates(np.asarray(patch['metres']),coords,order=1)
+        start+=(local-start)*influence
+        # ATDOC I p.42, II p.41. North and south edge estimates are
+        # interpolated between the published limits, before local grading.
+        oldsite=sh.union_all(DORMS).convex_hull.buffer(4)
+        mask=sh.intersects_xy(oldsite,X,Y)
+        influence_sw=np.clip((distance_transform_edt(mask)-distance_transform_edt(~mask)+6)/6,0,1)
+        lowland=.10+1.2*np.clip((Y+730)/198.,0,1)
+        start+=(lowland-start)*influence_sw
+        # ATWEN entrance and road spot labels. The tie to the local vertical
+        # datum is approximate. Constrain only the area around the new building.
+        for east,north,h in [(697,-315,-.4),(697,-370,-.20),(734,-396,-.19),
+                             (763,-379,0),(833,-368,.20),(855,-300,.08),
+                             (904,-365,.30),(885,-448,-.15),(866,-471,-.33)]:
+            influence_spot=np.maximum(0,1-np.hypot(X-east,Y-north)/32)**2
+            start+=(h-start)*influence_spot
+        fixed=np.zeros_like(start,dtype=bool)
+        pads=start.copy()
+        def level(g,depth,value=None):
+            if value is None:
+                value=self.interpolate(start,g.centroid.x,g.centroid.y)
+            x1,y1,x2,y2=g.bounds
+            sl=np.s_[max(0,int((y1-self.y0-depth)/4)):int((y2-self.y0+depth)/4)+2,
+                     max(0,int((x1-self.x0-depth)/4)):int((x2-self.x0+depth)/4)+2]
+            hit=sh.intersects_xy(g.buffer(depth),X[sl],Y[sl])
+            pads[sl][hit]=value
+            fixed[sl][hit]=True
+        for c,k,i,g,p in FEATURES:
+            if k=='sport' and p.get('sport') not in ('running','soccer'):
+                level(g,2)
+            if (c=='XX' and 'building' in p) or (k=='building' and i not in OMITTED and i!=1024565712):
+                level(g,3,PADS.get(i))
+        for c,(x,y,a,s) in TRACKS.items():
+            level(LineString([(x+42*math.sin(a), y-42*math.cos(a)),
+                              (x-42*math.sin(a), y+42*math.cos(a))]).buffer(49*s),3,TRACK_LEVEL[c])
+        # Stadium and courts, the hall forecourt and cross-campus overpass.
+        level(sh.Polygon(GEOM[17880215].exterior),10,0)
+        level(box(-829,43,-603,237),4,0)
+        level(GEOM[1184141286].convex_hull,9,0)
+        level(box(-577,-28,-396,126),5,0)
+        level(SPAN,23,0)
+        level(box(902,-449,974,-302),6,1)
+        # Colonnade between Shenghua 7 and 12. SQUAREV-02 places the
+        # entrance above the flagstones, but the actual riser count is unknown.
+        level(box(-564,357,-497,376),1,0)
+        level(box(-488,361,-480,373),1,2)
+        level(box(145,-886,211,-871),2,-2)
+        level(WEN,1.5,.03)
+        level(SMART,1.8,-.61)
+        # Retain the broad slope across the two plots after smoothing.
+        pads[mask]=lowland[mask]
+        fixed[mask]=True
+        # Courtyards, steps and the upper edge of the grass bank by D.
+        for bounds,h in [
+                ((-42,-569,177,-366),2),((-126,-610,-59,-520),2),
+                ((281,-532,327,-463),0),((606,-370,652,-318),0),
+                ((759,-438,817,-402),0),((-871,771,-850,804),1),((-571,495,-515,558),4),
+                ((-438,770,-348,797),8),((-397,1019,-372,1043),12),
+                ((-863,1112,-840,1142),10),((-943,1643,-892,1673),20),
+                ((-1041,1810,-1001,1831),27),((-882,1831,-845,1857),28)]:
+            level(box(*bounds),2,h)
+        # The grass parterre sits between the raised flag terrace and the
+        # foot of the library stairs. Photo YL3-08 shows no intervening crest.
+        axis=GEOM[532664588].buffer(2).union(GEOM[791601352].buffer(1.8))
+        pad=sh.intersects_xy(axis,X,Y)
+        pads[pad]=np.clip(19.16+(Y[pad]-1544)*.009,19.16,20.)
+        fixed[pad]=True
+        level(GEOM[381902395],2.5,2)
+        # The D-block event photos place the waterside path just above the bank.
+        # Interpolate along the lawn between the fan-shaped facade and the river.
+        river=GEOM[382863603]
+        sl=sh.contains_xy(HILLSIDE,X,Y)
+        p=sh.points(X[sl],Y[sl])
+        a=sh.distance(p,GEOM[381902395])
+        b=sh.distance(p,river)
+        r=np.clip((a-4)/np.maximum(1,a+b-10),0,1)
+        pads[sl]=2+(BANK_Z-2)*r*r*(3-2*r)
+        fixed[sl]=True
+        for i,g in {**NORTH_WATER,**{i:GEOM[i] for i in LEVELS}}.items():
+            level(g,3.5,LEVELS.get(i))
+        # Retain each distinct water table. The deck is a separate mesh.
+        wet=sh.union_all([GEOM[i] for i in LEVELS if i not in NORTH_WATER])
+        for i,h in DECKS.items():
+            for p in (Point(GEOM[i].coords[0]),Point(GEOM[i].coords[-1])):
+                apron=p.buffer(9).difference(wet.buffer(1))
+                if not apron.is_empty:level(apron,0,h)
+        # Keep surveyed trends visible between fixed, level foundations.
+        ties=influence*.43
+        self.z=pads
+        level(box(-1310,2034,-1281,2049),2,44)
+        level(box(-1267,2111,-1231,2134),2,39)
+        for _ in range(14):
+            smooth=gaussian_filter(self.z,1.38)
+            self.z=np.where(fixed,pads,smooth+(start-smooth)*ties)
+        self.z=gaussian_filter(self.z,.89)
+        self.smooth_roads(X,Y)
+        self.southern_banks(X,Y)
+        # Remove sub-centimetre noise on ground floors without quantising slopes.
+        self.z=np.where(np.abs(self.z-np.rint(self.z))<.015,np.rint(self.z),self.z)
+
+    def southern_banks(self,X,Y):
+        """Fit continuous approach grades near the lower waterline.
+        A bridge landing should not be depressed to meet the water itself."""
+        from scipy.spatial import cKDTree
+        for i,cap,anchor in ((382885359,.063,False),(382885360,.063,False),
+                              (382816117,.074,False),(382813620,.082,False),
+                              (382983126,.07,False),(382884737,.099,True)):
+            f=GEOM[i]
+            # Limit slopes along distance, retaining the rise to the west
+            # landing of Zhizhi Bridge over a longer length of the promenade.
+            d=np.linspace(0,f.length,math.ceil(f.length/1.25)+1)
+            points=sh.get_coordinates(sh.line_interpolate_point(f,d))
+            z=self(*points.T)
+            low=z.copy()
+            high=z.copy()
+            dh=cap*d[1]
+            for a in (range(1,len(d)),range(len(d)-2,-1,-1)):
+                for k in a:
+                    low[k]=min(low[k],low[k-a.step]+dh)
+                    high[k]=max(high[k],high[k-a.step]-dh)
+            target=(low+high)*.5
+            if anchor:
+                target=np.maximum(target,DECKS[382813681]-(d[-1]-d)*cap)
+            mask=(X>points[:,0].min()-18)&(X<points[:,0].max()+18)&(
+                  Y>points[:,1].min()-18)&(Y<points[:,1].max()+18)
+            q=np.column_stack((X[mask],Y[mask]))
+            r,j=cKDTree(points).query(q)
+            strength=np.clip((14-r)/10,0,1)
+            wet=sh.distance(sh.points(q),GEOM[382863603])
+            strength*=np.clip(wet/3.8,0,1)
+            strength*=strength*(3-2*strength)
+            self.z[mask]+=strength*(target[j]-z[j])
+        self.z=gaussian_filter(self.z,.32)
+
+    def smooth_roads(self,X,Y):
+        """Ease short breaks caused by adjoining platforms. Keep steps and
+        the overall gradient of the mountain. No claim of a measured grade."""
+        roads=np.zeros_like(X,dtype=bool)
+        protected=roads.copy()
+        def paint(mask,g):
+            if g.is_empty:return
+            x1,y1,x2,y2=g.bounds
+            s=np.s_[max(0,int((y1-self.y0)/4)):int((y2-self.y0)/4)+2,
+                    max(0,int((x1-self.x0)/4)):int((x2-self.x0)/4)+2]
+            mask[s]|=sh.intersects_xy(g,X[s],Y[s])
+        for c,i,g,p in NORTH_ROADS:
+            if c=='YL' and p['highway']!='steps':
+                paint(roads,g.buffer(width(p)/2+.7))
+        for g in NORTH_WATER.values():paint(protected,g.buffer(1))
+        for e in ENTRIES:
+            if e.code=='YL' and e.style!='tiered':paint(protected,e.shape.buffer(-.6))
+        for g in [GEOM[791601351].buffer(5),box(-944,1645,-896,1671),
+                  box(-1031,1816,-1001,1829),box(-882,1834,-850,1857)]:
+            paint(protected,g)
+        x,y,a,s=TRACKS['YL']
+        paint(protected,LineString([(x+42*math.sin(a), y-42*math.cos(a)),
+              (x-42*math.sin(a), y+42*math.cos(a))]).buffer(47*s))
+        near=distance_transform_edt(~roads)*4
+        far=distance_transform_edt(~protected)*4
+        wt=np.clip(1-near/12,0,1)*np.clip(far/4,0,1)
+        hit=np.hypot(*np.gradient(self.z,4))>.114
+        dist=distance_transform_edt(~(hit&roads))*4
+        wt*=np.clip(1-(dist-10)/32,0,1)*np.clip((Y-1190)/110,0,1)
+        blend=gaussian_filter(self.z,6)*.68+self.source*.32
+        self.z+=wt*(blend-self.z)
+        # Preserve the gate threshold while easing its forecourt transition.
+        gate=np.hypot(X+849,Y-1125)
+        blend=gaussian_filter(self.z,4)
+        blend-=self.interpolate(blend,-849,1125)-10
+        self.z+=np.clip((87-gate)/57,0,1)*(blend-self.z)
+
+    @classmethod
+    def interpolate(cls,grid,x,y):
+        u=(x-cls.x0)/cls.step
+        v=(y-cls.y0)/cls.step
+        if np.isscalar(u) and np.isscalar(v):
+            i,j=int(u),int(v)
+        else:
+            i=np.asarray(u,dtype=int)
+            j=np.asarray(v,dtype=int)
+        a,b=u-i,v-j
+        return ((grid[j,i]*(1-a)+grid[j,i+1]*a)*(1-b)+
+                (grid[j+1,i]*(1-a)+grid[j+1,i+1]*a)*b)
+
+    def __call__(self,x,y):
+        return self.interpolate(self.z,x,y)
+
+    def base(self,g):
+        return round(float(self(g.centroid.x,g.centroid.y)),2)

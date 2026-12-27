@@ -1,0 +1,53 @@
+# 公开照片与相机几何实验
+
+建模脚本可以直接使用整理好的数据。这里记录的是用原始资料复查尺寸的方法。原图、视频、神经网络权重、点云和特征数据库均保留在本地。详见 [数值记录](../data/ai_checks.json) 和 [图片索引](../data/photos.csv)。
+
+## 在 RTX 4060 Ti 16 GB 上的结果
+
+同一栋楼要有足够多的重叠视角，照片中还要有可辨认的稳定特征。对 64 张不同影像进行了 12 组共 68 次输入。小模型的两批峰值分配分别约 1.8 与 2.7 GiB。显存只反映这两批输入。
+
+1. 用 [Depth Anything 3 Small](https://huggingface.co/depth-anything/DA3-SMALL/tree/e08cab65ca0ec38e7826075418411ab90cab4da3) 同时推断相对深度和相机内参。先统一裁切，通过逆矩阵把内参还原到原图坐标。预测深度没有绝对米制尺度。
+2. 用 [PyCOLMAP](https://github.com/colmap/colmap/blob/main/python/README.md) 在 CPU 上做特征匹配和稀疏重建。相机自由估计时，个别焦距与画幅之比偏离常见范围数十倍。重投影误差小仍可能退化。固定预测内参后重新匹配，分别尝试默认和放宽初始化条件。
+3. 在原图标四角，解共面矩形的两条对角线中点重合条件，以 **高除以宽** 记录比例。对焦距做 ±15% 扰动，比较夹角、跨照片重复性和相对深度的一致性。尺度锚点另取自底图和公开尺寸。
+4. 只把可靠的比例用于参数建模。同一结论至少保留图号与限制。转角、挑檐、台阶、房间分隔需要另看侧面和室内资料。
+
+| 对象 | 配准数、稀疏点和三视图以上点 | 使用判断 |
+|---|---|---|
+| 岳麓山南门 | 3/4 · 129 · 100 | 两图的高与柱心距之比 1.118、1.132 |
+| 民主楼 | 4/5 · 129 · 105 | 檐下至门槛高与门楼宽之比 1.659、1.625。三角化夹角中位约 4.9°，纵深把握较低 |
+| 岳麓山图书馆 | 6/6 · 261 · 213 | 五道窗带高度比 0.402、0.396。整楼轮廓受天空影响，深度偏差大，舍弃 |
+| 民主楼拱门补组 | 6/7 · 423 · 275 | 用于核对门楼分件。其余各组没有形成可用稀疏解 |
+
+表中为固定内参并放宽初始化条件的一轮。重复图、窄视角和来源年代不同限制了这些结果。没有把这些点直接拼成全校模型。将来如有同一时段、同一焦段且环绕连续的素材，可再尝试多视图稠密重建。
+
+## 重跑方法
+
+在仓库根目录操作。Python 3.11、Windows、兼容 CUDA 12.8 的驱动。AI 环境独立于建模环境，两个环境中的 NumPy 版本不同。将所需的公开图按 sparse.py 中的编号以 .jpg 后缀存进 local/tri，先核对图片索引中的 SHA-256。旧编号见 [潇湘图片索引](../../xiaoxiang/data/references.csv)。权重只需把上述固定版本的 config.json 和 model.safetensors 放到 local/tri/da3-small，脚本会核对摘要。
+
+```powershell
+uv venv local/tri/vision --python .venv/Scripts/python.exe
+$vision = 'local/tri/vision/Scripts/python.exe'
+uv pip install --python $vision --only-binary :all: pycolmap==4.2.1 numpy==2.2.6 scipy==1.15.3 pillow==13.0.0 opencv-python-headless==5.1.0.95 requests
+uv pip install --python $vision --torch-backend cu128 torch==2.9.1 torchvision==0.24.1
+uv pip install --python $vision --no-deps depth-anything-3==0.1.1
+uv pip install --python $vision omegaconf==2.3.0 addict==2.4.0 einops==0.8.2 safetensors==0.8.0
+$north = 'Lotus','Memorial','Peace','Gate','Avenue','Plaza','Hillside'
+$detail = 'Fan','Skywalk','Westfront','Roof','Arch'
+& $vision -B campus/research/multiview.py local/tri local/tri/da3-small local/tri/depth1 --sets $north
+nvidia-smi
+& $vision -B campus/research/multiview.py local/tri local/tri/da3-small local/tri/daStudy --sets $detail --size 980 630
+nvidia-smi
+& $vision -B campus/research/sparse.py local/tri local/tri/sfm1 --sets $north
+& $vision -B campus/research/sparse.py local/tri local/tri/sfm2 --sets $north --prior local/tri/depth1 --loose
+& $vision -B campus/research/sparse.py local/tri local/tri/sfm3 --sets $north --prior local/tri/depth1
+& $vision -B campus/research/sparse.py local/tri local/tri/sfm4 --sets $detail --prior local/tri/daStudy --loose
+.venv/Scripts/python.exe -B campus/research/record.py local/tri
+```
+
+单次推理程序在 finally 中同步设备、释放缓存，随后进程退出。核对日志打印的进程号已经退出，再进行下一批。不要关闭其他程序。已存在的完整稀疏模型会被重读，改变输入或参数请使用新的输出目录。不同版本、线程调度及随机初始化可能令点数略有变化。
+
+## 其他几何工具
+
+- [fan_fit.py](fan_fit.py) 从 P7-05 手动对应点检验潇湘 D 座双翼的半径和退台。
+- [pond_fit.py](pond_fit.py) 把湖岸控制点与照片对齐，估计水榭和曲桥位置。
+- [roof_fit.py](roof_fit.py) 以屋面角点拟合坡屋顶。分离相机姿态、标高和建筑朝向，避免把透视变形画进建筑。

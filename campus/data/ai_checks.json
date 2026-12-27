@@ -1,0 +1,709 @@
+{
+  "image_uses": 68,
+  "unique_images": 64,
+  "relative_depth": {
+    "depth1": {
+      "model": "depth-anything/DA3-SMALL",
+      "weights": "364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti",
+      "cuda": "12.8",
+      "torch": "2.9.1+cu128",
+      "peak_mib": 1844.8,
+      "reserved_mib": 3262.0,
+      "sets": [
+        {
+          "group": "Lotus",
+          "inputs": [
+            "ln1-09",
+            "ln2-01",
+            "ln2-03",
+            "ln2-02",
+            "ln2-09",
+            "ln3-01",
+            "ln3-02",
+            "ln1-06"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            0.827,
+            0.746,
+            0.757,
+            0.969,
+            1.417,
+            1.993,
+            1.243,
+            0.773
+          ]
+        },
+        {
+          "group": "Memorial",
+          "inputs": [
+            "yl1-08",
+            "yl5-09",
+            "pr1211-02",
+            "auto-03",
+            "resource-01"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            0.69,
+            0.441,
+            0.707,
+            0.681,
+            0.837
+          ]
+        },
+        {
+          "group": "Peace",
+          "inputs": [
+            "yl2-06",
+            "yl5-06",
+            "pr1213-02",
+            "pr1213-03",
+            "pr1213-06"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            1.95,
+            0.455,
+            1.676,
+            1.701,
+            1.515
+          ]
+        },
+        {
+          "group": "Gate",
+          "inputs": [
+            "yl1-01",
+            "yl4-01",
+            "quiz-03",
+            "night-03"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            0.512,
+            0.514,
+            0.596,
+            0.639
+          ]
+        },
+        {
+          "group": "Avenue",
+          "inputs": [
+            "yl1-04",
+            "yl3-08",
+            "flagmb-01",
+            "flagmb-02",
+            "flagm-01",
+            "flage-01"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            1.106,
+            0.972,
+            0.971,
+            2.343,
+            0.766,
+            0.8
+          ]
+        },
+        {
+          "group": "Plaza",
+          "inputs": [
+            "squaren-01",
+            "squarev-01",
+            "squarev-02",
+            "squarev-03",
+            "squaren-02"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            0.758,
+            0.593,
+            0.793,
+            0.795,
+            0.811
+          ]
+        },
+        {
+          "group": "Hillside",
+          "inputs": [
+            "hills-01",
+            "hills-02",
+            "hills-03",
+            "hills-07",
+            "hills-08",
+            "hills-10",
+            "hills-12"
+          ],
+          "shape": [
+            728,
+            490
+          ],
+          "focal_ratio": [
+            3.005,
+            1.206,
+            2.955,
+            1.835,
+            3.602,
+            1.818,
+            2.322
+          ]
+        }
+      ]
+    },
+    "daStudy": {
+      "model": "depth-anything/DA3-SMALL",
+      "weights": "364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti",
+      "cuda": "12.8",
+      "torch": "2.9.1+cu128",
+      "peak_mib": 2715.3,
+      "reserved_mib": 6278.0,
+      "sets": [
+        {
+          "group": "Fan",
+          "inputs": [
+            "xxp7-05",
+            "official26-11",
+            "teaching-02",
+            "teaching-11",
+            "teaching-12",
+            "teaching-13"
+          ],
+          "shape": [
+            980,
+            630
+          ],
+          "focal_ratio": [
+            0.653,
+            0.694,
+            0.894,
+            0.963,
+            0.899,
+            1.124
+          ]
+        },
+        {
+          "group": "Skywalk",
+          "inputs": [
+            "official25-45",
+            "teaching-35",
+            "teaching-36",
+            "teaching-37",
+            "teaching-38",
+            "teaching-39"
+          ],
+          "shape": [
+            980,
+            630
+          ],
+          "focal_ratio": [
+            0.614,
+            0.736,
+            0.803,
+            0.932,
+            0.831,
+            0.824
+          ]
+        },
+        {
+          "group": "Westfront",
+          "inputs": [
+            "official25-40",
+            "official25-83",
+            "xxp6-02",
+            "xxp6-03",
+            "xxp6-04",
+            "xxp7-09"
+          ],
+          "shape": [
+            980,
+            630
+          ],
+          "focal_ratio": [
+            0.862,
+            0.529,
+            0.763,
+            0.751,
+            0.751,
+            0.744
+          ]
+        },
+        {
+          "group": "Roof",
+          "inputs": [
+            "hf-073",
+            "hf-026",
+            "hfd-226"
+          ],
+          "shape": [
+            980,
+            630
+          ],
+          "focal_ratio": [
+            0.772,
+            0.764,
+            0.817
+          ]
+        },
+        {
+          "group": "Arch",
+          "inputs": [
+            "hfd-065",
+            "hfd-146",
+            "hfd-214",
+            "yl1-08",
+            "yl5-09",
+            "pr1211-02",
+            "resource-01"
+          ],
+          "shape": [
+            980,
+            630
+          ],
+          "focal_ratio": [
+            0.91,
+            0.568,
+            1.38,
+            0.759,
+            0.476,
+            0.822,
+            0.918
+          ]
+        }
+      ]
+    }
+  },
+  "reconstructions": {
+    "sfm1": {
+      "pycolmap": "4.2.1",
+      "fixed": false,
+      "loose": false,
+      "sets": [
+        {
+          "group": "Lotus",
+          "images": 8,
+          "models": []
+        },
+        {
+          "group": "Memorial",
+          "images": 5,
+          "models": [
+            {
+              "registered": 4,
+              "total": 5,
+              "points": 110,
+              "three_or_more": 94,
+              "mean_reprojection_px": 0.73,
+              "focal_ratio_range": [
+                0.435,
+                0.736
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Peace",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Gate",
+          "images": 4,
+          "models": [
+            {
+              "registered": 3,
+              "total": 4,
+              "points": 134,
+              "three_or_more": 105,
+              "mean_reprojection_px": 0.518,
+              "focal_ratio_range": [
+                0.496,
+                0.995
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Avenue",
+          "images": 6,
+          "models": [
+            {
+              "registered": 5,
+              "total": 6,
+              "points": 229,
+              "three_or_more": 162,
+              "mean_reprojection_px": 0.522,
+              "focal_ratio_range": [
+                0.085,
+                44.258
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Plaza",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Hillside",
+          "images": 7,
+          "models": []
+        }
+      ]
+    },
+    "sfm2": {
+      "pycolmap": "4.2.1",
+      "fixed": true,
+      "loose": true,
+      "sets": [
+        {
+          "group": "Lotus",
+          "images": 8,
+          "models": []
+        },
+        {
+          "group": "Memorial",
+          "images": 5,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                3.2,
+                4.9,
+                6.56
+              ],
+              "registered": 4,
+              "total": 5,
+              "points": 129,
+              "three_or_more": 105,
+              "mean_reprojection_px": 0.899,
+              "focal_ratio_range": [
+                0.441,
+                0.837
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Peace",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Gate",
+          "images": 4,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                11.16,
+                11.93,
+                13.34
+              ],
+              "registered": 3,
+              "total": 4,
+              "points": 129,
+              "three_or_more": 100,
+              "mean_reprojection_px": 0.63,
+              "focal_ratio_range": [
+                0.512,
+                0.596
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Avenue",
+          "images": 6,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                4.22,
+                14.63,
+                21.09
+              ],
+              "registered": 6,
+              "total": 6,
+              "points": 261,
+              "three_or_more": 213,
+              "mean_reprojection_px": 0.717,
+              "focal_ratio_range": [
+                0.766,
+                2.343
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Plaza",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Hillside",
+          "images": 7,
+          "models": []
+        }
+      ]
+    },
+    "sfm3": {
+      "pycolmap": "4.2.1",
+      "fixed": true,
+      "loose": false,
+      "sets": [
+        {
+          "group": "Lotus",
+          "images": 8,
+          "models": []
+        },
+        {
+          "group": "Memorial",
+          "images": 5,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                3.42,
+                6.04,
+                7.84
+              ],
+              "registered": 4,
+              "total": 5,
+              "points": 121,
+              "three_or_more": 98,
+              "mean_reprojection_px": 0.74,
+              "focal_ratio_range": [
+                0.441,
+                0.837
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Peace",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Gate",
+          "images": 4,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                11.13,
+                11.98,
+                13.18
+              ],
+              "registered": 3,
+              "total": 4,
+              "points": 115,
+              "three_or_more": 92,
+              "mean_reprojection_px": 0.551,
+              "focal_ratio_range": [
+                0.512,
+                0.596
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Avenue",
+          "images": 6,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                4.55,
+                7.24,
+                18.98
+              ],
+              "registered": 5,
+              "total": 6,
+              "points": 258,
+              "three_or_more": 186,
+              "mean_reprojection_px": 0.814,
+              "focal_ratio_range": [
+                0.766,
+                2.343
+              ]
+            }
+          ]
+        },
+        {
+          "group": "Plaza",
+          "images": 5,
+          "models": []
+        },
+        {
+          "group": "Hillside",
+          "images": 7,
+          "models": []
+        }
+      ]
+    },
+    "sfm4": {
+      "pycolmap": "4.2.1",
+      "fixed": true,
+      "loose": true,
+      "sets": [
+        {
+          "group": "Fan",
+          "images": 6,
+          "models": []
+        },
+        {
+          "group": "Skywalk",
+          "images": 6,
+          "models": []
+        },
+        {
+          "group": "Westfront",
+          "images": 6,
+          "models": []
+        },
+        {
+          "group": "Roof",
+          "images": 3,
+          "models": []
+        },
+        {
+          "group": "Arch",
+          "images": 7,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                4.61,
+                7.53,
+                8.87
+              ],
+              "registered": 6,
+              "total": 7,
+              "points": 423,
+              "three_or_more": 275,
+              "mean_reprojection_px": 0.959,
+              "focal_ratio_range": [
+                0.476,
+                1.38
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "face_checks": [
+    {
+      "group": "Gate",
+      "photo": "YL4-01",
+      "reference": "两柱中心距 / 高",
+      "vertical_per_horizontal": 1.118,
+      "f_sensitivity": [
+        1.106,
+        1.131
+      ],
+      "corner_deg": 89.7,
+      "relative_depth_disagreement": 0.037
+    },
+    {
+      "group": "Gate",
+      "photo": "YL1-01",
+      "reference": "两柱中心距 / 高",
+      "vertical_per_horizontal": 1.132,
+      "f_sensitivity": [
+        1.107,
+        1.161
+      ],
+      "corner_deg": 91.0,
+      "relative_depth_disagreement": 0.021
+    },
+    {
+      "group": "Memorial",
+      "photo": "YL1-08",
+      "reference": "门楼砖墙 / 檐下至门槛",
+      "vertical_per_horizontal": 1.659,
+      "f_sensitivity": [
+        1.624,
+        1.699
+      ],
+      "corner_deg": 89.5,
+      "relative_depth_disagreement": 0.016
+    },
+    {
+      "group": "Memorial",
+      "photo": "YL5-09",
+      "reference": "门楼砖墙 / 檐下至门槛",
+      "vertical_per_horizontal": 1.625,
+      "f_sensitivity": [
+        1.569,
+        1.688
+      ],
+      "corner_deg": 91.1,
+      "relative_depth_disagreement": 0.066
+    },
+    {
+      "group": "Peace",
+      "photo": "YL5-06",
+      "reference": "门楼砖墙 / 檐下至门槛",
+      "vertical_per_horizontal": 1.595,
+      "f_sensitivity": [
+        1.567,
+        1.628
+      ],
+      "corner_deg": 90.5,
+      "relative_depth_disagreement": 0.05
+    },
+    {
+      "group": "Avenue",
+      "photo": "YL1-04",
+      "reference": "两翼外缘 / 顶端至五道窗带下缘",
+      "vertical_per_horizontal": 0.402,
+      "f_sensitivity": [
+        0.4,
+        0.405
+      ],
+      "corner_deg": 90.0,
+      "relative_depth_disagreement": 0.056
+    },
+    {
+      "group": "Avenue",
+      "photo": "YL3-08",
+      "reference": "两翼外缘 / 顶端至五道窗带下缘",
+      "vertical_per_horizontal": 0.396,
+      "f_sensitivity": [
+        0.396,
+        0.396
+      ],
+      "corner_deg": 89.8,
+      "relative_depth_disagreement": 0.023
+    },
+    {
+      "group": "Avenue",
+      "photo": "YL3-08",
+      "reference": "主楼外缘 / 最高点至前坪",
+      "vertical_per_horizontal": 0.63,
+      "f_sensitivity": [
+        0.63,
+        0.63
+      ],
+      "corner_deg": 89.8,
+      "relative_depth_disagreement": 0.746
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 以米为单位同时编辑中南大学潇湘、麓南和岳麓山三个相邻校区。优先检查位置、坡面与空间关系，再检查结构、开口和室内。几何数据跨期，面向历史与校园场景复原。请勿据此测绘、导航或施工。
 
-[工作记录与经验](工作记录.md) · [来源表](data/sources.csv) · [照片目录](data/photos.csv) · [影像实验](research/README.md) · [材质来源](data/materials/provenance.csv)
+[工作记录与经验](工作记录.md) · [规划建设与 CAD 查证](工程图件.md) · [来源表](data/sources.csv) · [照片目录](data/photos.csv) · [影像实验](research/README.md) · [材质来源](data/materials/provenance.csv)
 
 ## 根据整理数据构建
 

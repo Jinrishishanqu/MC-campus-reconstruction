@@ -1,6 +1,7 @@
 """Topographic northern sites, planted avenues, courts and water landmarks."""
 from math import floor as math_floor, atan2, ceil, cos, hypot, radians, pi, sin
 import random
+import approach
 import grove
 import waterside
 import skybridge
@@ -60,46 +61,8 @@ def bank(m,area,ground,top=0,bottom=-5.7):
 def landmarks(ground):
     waterside.model(ground)
     skybridge.draw(ground)
-    m=Mesh(DECOR,'岳麓山 · 校碑、观云池与云麓园',role='detail',campus='YL',
-           basis='校方相册拟合',refs='YL2-07 / YL3-06 / YL3-09 / GARDEN / TOUR / FLAGC-02')
-    # Hedge parterres on both sides of the principal axis.
-    l=Local(m,-899,1527,AXIS)
-    for s in [-1,1]:
-        u=s*20.9
-        x,y,_=l.xyz(u,0,0)
-        m.prism(disk(x,y,3.44),ground(x,y)-.44,ground(x,y)+1.08,'hedge')
-        for dx in [-15,0,15]:
-            for dy in [-9,0,9]:
-                if dx==dy==0:continue
-                x1,y1,_=l.xyz(u+dx,dy,0)
-                m.beam((x,y,ground(x,y)+.44),(x1,y1,ground(x1,y1)+.46),1.11,'hedge',1.08)
-        for dy in [-9,9]:
-            x1,y1,_=l.xyz(u,dy,0)
-            m.block(x1,y1,30,1,ground(x1,y1)-.4,ground(x1,y1)+.84,'moss',AXIS)
-    z=ground(-891,1379)
-    m.block(-891,1379,22,4,z-.75,z+.42,'base',AXIS)
-    m.block(-891,1379,18,2.16,z+.41,z+3.88,'tile',AXIS)
-    Local(m,-891,1379,AXIS).sign('中南大学',0,-1.11,z+2.36,1.71,'ink',spacing=2.02)
-    # White balustrades on the two viewing sides of the pond.
-    for edge in [[(-936,1499),(-920,1416)],[(-862,1512),(-846,1427)],
-                 [(-920,1416),(-897,1419),(-892,1427),(-879,1429),(-872,1423),(-846,1427)]]:
-        run=LineString(edge)
-        for d in np.linspace(0,run.length,round(run.length/2.44)+1):
-            p=run.interpolate(d)
-            t=ground(p.x,p.y)
-            m.block(p.x,p.y,.29,.29,t-.5,t+1.17,'stone')
-        for p,q in zip(edge,edge[1:]):
-            for off in [.34,.96]:
-                m.beam((*p,ground(*p)+off),(*q,ground(*q)+off),.22,'tile')
-    z=ground(-902,1550)
-    m.block(-902,1550,9.6,2.06,z-.17,z+.98,'stone',AXIS)
-    m.block(-904,1549.8,4.96,2.29,z+.81,z+1.74,'stone',AXIS)
-    Local(m,-904,1549.8,AXIS).sign('云麓园',0,-1.17,z+1.24,.77,'red',spacing=1.11)
-    for side in (-1,1):
-        for j in range(9):
-            x,y=rot(-908,1589,AXIS,side*37,8*j-31)
-            m.prism(disk(x,y,1.94,3),ground(x,y)-.18,ground(x,y)+1.7,'hedge')
-    m.finish()
+    approach.pond(ground)
+    approach.drive(ground)
     m=Mesh(DECOR,'岳麓山 · 升华雕塑',campus='YL',role='detail',basis='相册拟合',
            refs='YL1-06 / YL6-01 / YL6-02',notes='雕塑外形及前坪位置按照片近似。')
     x,y=-1121,1818
@@ -170,7 +133,7 @@ def games(ground):
 
 
 def grounds(ground):
-    roads=[]
+    roads=approach.road_shapes()
     paths=[]
     roadside=[]
     for c,i,g,p in NORTH_ROADS:
@@ -179,7 +142,7 @@ def grounds(ground):
         w=width(p)
         foot=w<4.51
         (paths if foot else roads).append(g.buffer(w/2,quad_segs=3))
-        if not foot and g.length>31 and c!='LINK':
+        if not foot and g.length>31 and c!='LINK' and i not in (601172632,601512554):
             roadside.append((g,w))
     # Entrances of the two libraries, pool perimeter and the dormitory square.
     paths.extend([LineString(xy).buffer(w/2) for w,xy in [
@@ -187,7 +150,6 @@ def grounds(ground):
         (3.4,[(-942,1977),(-938,1984),(-931,1998),(-931,2008)]),
         (3.2,[(-931,1997),(-947,1997),(-964,1994)]),
         (4,[(-395,807),(-391,770)]),(4,[(-393,807),(-375,798),(-346,798),(-321,786)]),
-        (5,[(-895,1380),(-897,1419)]),(6,[(-898,1505),(-905,1556)]),
         (5,[(-863,1112),(-848,1124),(-849,1142)]),
         (3,[(-1183,1782),(-1190,1833)]),(5,[(-1120,1796),(-1126,1838)]),
         (4,[(-979,1750),(-922,1749),(-919,1723)]),(3.7,[(-1017,1797),(-1017,1835)]),
@@ -203,7 +165,6 @@ def grounds(ground):
         (3.25,[(-480,283),(-476,298)]),
         (3.1,[(-486,291),(-479,302),(-473,305)]),
         (3.6,[(-852,1140),(-861,1150),(-850,1153)]),
-        (4.2,[(-896,1399),(-886,1405),(-886,1411),(-881,1410)]),
         (4.5,[(-895,1818),(-891,1832),(-879,1832)]),
         (3.2,[(-1103,2007),(-1097,2008)]),
         (3.6,[(-320,869),(-312,877),(-307,905),(-306,937),(-314,960)]),
@@ -219,7 +180,7 @@ def grounds(ground):
     plazas.extend([grove.TOP,grove.PLAZA,box(-956,1983,-910,2010),
                    box(-568,359,-486,374),box(-493,363,-486,370)])
     plazas.extend([GEOM[218455262].buffer(5),lawn.buffer(5),GEOM[153312635].buffer(3),
-        disk(-891,1388,18),disk(-848,1123,10.4),box(-959,1630,-869,1682),
+        approach.gardens(),disk(-848,1123,10.4),box(-959,1630,-869,1682),
         box(-1163,1806,-1079,1838),box(-444,774,-341,793),
         box(-529,495,-435,544),box(-394,1014,-367,1047),box(-1141,1957,-1083,1992),
         box(-593,503,-524,556),box(-569,497,-534,513),box(-1113,1618,-1080,1642),
@@ -247,7 +208,9 @@ def grounds(ground):
             (plaza,'plaza'),(sh.union_all(greens),'lime')]
     flights=list(trails.flights(ground))
     left=total.difference(OPEN).difference(sh.union_all([f[1] for f in flights]))
-    groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',basis='公开高程平滑、平台调整')
+    groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
+                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN',
+                    notes='南门附近以历史图校正，其余片区以地形趋势与局部平台为主。')
     bank(groundmesh,total,ground)
     # End and side faces must follow the crossfall at the cut, even where
     # the hillside rises above one edge of a horizontal riser.
@@ -282,7 +245,7 @@ def grounds(ground):
     grove.draw(ground,flights)
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
-    excludes.extend([wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
+    excludes.extend([approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
     excludes.extend([g.buffer(2) for g in tr])
     excludes.extend([g.buffer(3.7) for g in SITES.values()])
     excludes.extend([Point(x,y).buffer(6.5) for x,y,a in grove.BIKES])

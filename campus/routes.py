@@ -11,7 +11,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import LineString
 from model import Model,enu
-from layout import ASCENT,OUT,PIERS
+from layout import ASCENT,OUT,PIERS,NORTH_ROADS
 from grove import WALKS,RIDE
 from skybridge import PLAN
 from crossings import TUBES
@@ -35,6 +35,7 @@ def sections():
     a=31.0
     x,y=east.xy(a,east.r+1.75)
     lake=PIERS['LN']
+    lanes={i:g for c,i,g,p in NORTH_ROADS if c=='YL'}
     stations=[(142,-662),(142,-676),(142,-694),(142,-714)]
     return [
         Section('Hillside','情人坡 · D 座至柳岸','XX','取草坡纵向断面。末端是沿湖小径，水面标高另计。',
@@ -47,6 +48,10 @@ def sections():
             ('北段','升华西侧','南段'),RIDE,1.4),
         Section('Lotus','半月湖 · 曲桥至亭前','LN','桥面剖面体现桥板与水位差。桥位与尺寸由俯拍透视拟合。',
             ('西南岸','曲桥','六角亭'),lake,.43),
+        Section('Qiuzhi','求知路 · 南门至校碑东侧','YL','单行道中心线。前段下凹后爬升，局部坡向按 2022 年附图校准。',
+            ('分流处','低点','东西岔路','碑前'),lanes[601172632],.85),
+        Section('Xinmin','新民路 · 胜利村至观云池东','YL','从麓山南路向北沿道路取线。北端接近水池处为模型内插。',
+            ('路口','东西岔路','转弯前','池东路口'),lanes[220084797],.9),
         Section('Avenue','岳麓山 · 牌楼至图书馆','YL','沿观云池东侧取地面样带。忽略行道树、花池与建筑，反映谷地坡向。',
             ('南门','南广场','池东岸','云麓园','馆前'),
             [(-845,1124),(-874,1384),(-842,1429),(-858,1517),(-891,1555),(-897,1614),(-909,1656)],1.55),
@@ -128,6 +133,8 @@ def measure(surface,sec):
     marks=np.linspace(0,n-1,len(sec.labels)).round().astype(int)
     if sec.key in ('Cut','Crossing'):marks[1]=np.argmin(h)
     if sec.key=='Bridge':marks[1]=np.argmax(h)
+    if sec.key=='Qiuzhi':marks[1:3]=[np.argmin(h),np.argmin(abs(xy[:,1]-1251))]
+    if sec.key=='Xinmin':marks[1:3]=[np.argmin(abs(xy[:,1]-1265)),np.argmin(abs(xy[:,1]-1352))]
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))

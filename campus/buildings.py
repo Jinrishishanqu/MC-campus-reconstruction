@@ -332,15 +332,18 @@ def generate(ground,entries=ENTRIES):
                floors=str(e.floors) if e.floors else '在建',basis=e.basis,
                height_m=e.height,refs=e.refs,notes=e.notes,base_m=base,style=e.style)
         a={'first':4.7,'heritage':7.2,'office':7.2,'library':8.2,'gate':5.4,
-           'gym':9.6,'hall':6.3,'shenghua':6.9,'canteen':-132,'yunlu':7.1}.get(e.style)
+           'gym':9.6,'hall':6.3,'depot':7.43,'shenghua':6.9,'canteen':-132,'yunlu':7.1}.get(e.style)
         if e.i in (218454589,382877670):a=8.1
         if a is None:
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if e.style not in ('bridge','gate','site','tiered'):
+        if e.style not in ('bridge','gate','site','tiered','depot'):
             m.prism(g,-3.4,.015,'base')
-        if e.style=='tiered':
+        if e.style=='depot':
+            import approach
+            approach.depot(m,e,local,ground)
+        elif e.style=='tiered':
             x,y,u,v=g.bounds
             cuts=np.linspace(y-1,v+1,8)
             for j,(a,b) in enumerate(zip(cuts,cuts[1:])):

@@ -51,3 +51,14 @@ nvidia-smi
 - [fan_fit.py](fan_fit.py) 从 P7-05 手动对应点检验潇湘 D 座双翼的半径和退台。
 - [pond_fit.py](pond_fit.py) 把湖岸控制点与照片对齐，估计水榭和曲桥位置。
 - [roof_fit.py](roof_fit.py) 以屋面角点拟合坡屋顶。分离相机姿态、标高和建筑朝向，避免把透视变形画进建筑。
+- [parcel.mjs](parcel.mjs) 与 [gate_fit.py](gate_fit.py) 只用于复查[南门附近的历史图](../工程图件.md)。公开附件解包后将用地范围图在本地命名为 `local/tri/parcel.dwg`。脚本校验该图的 SHA-256，校验失败时先确认版本。需 Node 20 或以上，在忽略目录安装解析器。已有同名选取文件时脚本会拒绝覆盖。
+
+```powershell
+npm install --prefix local/tri/cad --ignore-scripts @mlightcad/libredwg-web@0.10.1
+node --max-old-space-size=4096 campus/research/parcel.mjs
+.venv/Scripts/python.exe -B -X utf8 campus/research/gate_fit.py local/tri/parcel.selection.json
+```
+
+此次读取出现代码 4 警告。通过图名和日期只选择一个图块，并逐一断言所用轮廓、符号、标注及 10 个跨期参照物。该过程不能证明整个文件无损。内嵌现状底图与外层用地框有明显的平移差异，不能用图幅边界、外框或其他校区的变换套入。对位只拟合局部平移，建筑质心残差中位数 1.04 米，最大 3.26 米。判断层数用独立的楼层文字，两个有效标高之差用作屋面相对高度，有歧义的轮廓不采纳。
+
+311 个候选符号中，220 个能与邻近文字及文字对象高程互相校验。与近邻中位数相差超过 1.32 米的 4 个点不参与平滑。剩余点仅用于历史场地对比，插值成 12 米网格，远离观测处退回原地形趋势。脚本将每个 36 米方格轮流留出，校验其余已筛选点的插值能力。此检验不包含坐标配准误差、点筛选偏差或后续工程变化。复算时默认与仓库内的统计摘要比对，明确传入 `--save` 才改写摘要。

@@ -45,7 +45,8 @@ SPECIAL = {
     382877678:(6,24.1,'modern','YL3-07'),
     382987492:(6,26.8,'sanyi','YL1-07 / YL3-07'),
     791601351:(9,43.6,'library','YL1-04 / YL3-08 / LIB-YL / FLAGMB-01 / FLAGM-01'),
-    1023634498:(1,10.6,'gate','YL1-01 / YL4-01 / QUIZ-03'),
+    1023634498:(1,10.6,'gate','YL1-01 / YL4-01 / QUIZ-03 / EXPLOT'),
+    712603885:(1,5.6,'depot','OSM / FLEETG'),
     278010222:(1,15.6,'gym','YL1-05'),
     224711918:(1,2.1,'pool','OSM · 游泳池范围'),
     1024565712:(4,16.8,'tiered','OSM / TERRAIN / SURVEY'),
@@ -86,6 +87,7 @@ NOTES = {
     381465668:'按后勤资料设三层。三层自选区域、档口和座椅只取活动照片色调。',
     791601351:'按地面和空中照片核对五道窗带、上层开廊和坡顶。主楼宽约 70 米，两翼上部拟合约 28 米。总高度和楼层仍属推定。',
     1023634498:'两张近远照片估计总高约为双柱中心距的 1.12 倍。柱饰、灯具和安全岛拟合，绝对高度依赖地图尺度。',
+    712603885:'地图以车库标记汽车队整片轮廓，东侧支路伸入。按低层敞棚和停车坪处理，覆盖范围、棚高与泊位仅为推测。',
     224711918:'地图把泳池范围标作建筑，按露天场地示意，池型待核。',
     541068248:'楼名见后勤和土木学院照片。云麓山庄是登山报道与地图用名。五排窗、浅色立柱和檐下弧饰据照片估计，背立面待核。',
     1024565712:'沿求实路长约 126 米。参考地形分段退台，段数、外观、高度和铺位均未实测。',
@@ -156,6 +158,10 @@ class Entry:
         return GEOM[self.i]
 
 
+# Historical constraints are separate from the mutable, dated map snapshot.
+ENTRANCE=json.loads((DATA/'entrance.json').read_bytes())
+
+
 def entry(c,i,g,p):
     name=LABELS.get(i,p.get('name', '配套建筑 '+str(i)))
     if name.isdigit():
@@ -204,6 +210,11 @@ def entry(c,i,g,p):
             notes='入口格栅与配色取后勤改造报道，门位和尺度待核。'
         if p.get('building')=='construction':
             notes+=' 地图仍带施工标签。'
+    if str(i) in ENTRANCE['buildings']:
+        n,_,h=ENTRANCE['buildings'][str(i)]
+        basis='工程附图注记＋地图轮廓'
+        refs='OSM / EXPLOT'
+        notes='层数和两处标高之差取自 2022 年现状附图，按主屋面估算。首层、窗组和改造后状态待核。'
     return Entry(c,i,name,n,h,style,refs,basis,notes)
 
 
@@ -233,6 +244,9 @@ DORMS=(sh.Polygon([(-682,-550),(-617,-550),(-596,-586),(-558,-631),
 
 
 def width(tag):
+    # Two mapped one-way centrelines only four metres apart on the
+    # entrance avenue. Wider single-carriageway streets are unchanged.
+    if tag.get('name')=='求知路' and tag.get('oneway')=='yes':return 5.45
     if tag.get('name') in ('求知路','新民路','升华大道'):
         return 8.6
     return {'steps':2.6,'footway':3.1,'path':2.5,'residential':5.9,'service':4.6,
@@ -243,21 +257,23 @@ def width(tag):
 # A level area is needed for each connected structure. Distinct lakes may
 # have different levels. A one-metre offset places the boardwalks above water.
 DATUM=35
-PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-.55,
+PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       382869894:7.72,1536430952:7.72,1536430953:7.72,1536430951:6.63,
       382786880:2,382796822:2,382796818:2,381902395:2,1253896187:2,1253896188:2,
       660915680:1,1029393708:1,1029393709:1,
       381465638:0,381465656:0,
       1546451604:2,983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
       983566665:0,1257104114:0,1257104115:0,272333087:0,
-      289010341:4,382786877:8,382863602:12,1023634498:10,
+      289010341:4,382786877:8,382863602:12,1023634498:7.06,
       791601351:21,382877674:27,382877694:28}
+# Approximate the local apron 25 cm below the first floor, before easing.
+PADS.update({int(k):round(z-.25,2) for k,(_,z,_) in ENTRANCE['buildings'].items()})
 # Banks are terrain levels. Free water is lower, see terraces.site.
 YUDAI=(382863603,382863560,1026539904,382873102)
 WATER_Z=-4.45
 BANK_Z=-3.52
 LEVELS={**dict.fromkeys(YUDAI,BANK_Z),
-        382863580:-1,382863590:-1,153312635:7,218455262:17,402503736:31}
+        382863580:-1,382863590:-1,153312635:7,218455262:14.6,402503736:31}
 TRACK_LEVEL={'YL':25,'LN':3}
 DECKS={382796827:0,382807524:-1.25,382809373:0,382809538:0,382813619:0,382813681:2,
        835206202:1,835206205:1,1025796091:2,1025796093:2,1025796095:0,
@@ -277,6 +293,7 @@ class Ground:
         self.source=raw-DATUM
         # The former floodplain of the southern campus was regraded after
         # acquisition of the early radar data. Retain its lower-amplitude trend.
+        gate_strength=self.gate_relief(self.source,X,Y)
         start=self.source.copy()
         xx=sh.intersects_xy(BORDERS['XX'].buffer(4),X,Y)
         start[xx]=np.clip(start[xx]*.69,-1.65,5.)
@@ -327,11 +344,16 @@ class Ground:
         for c,k,i,g,p in FEATURES:
             if k=='sport' and p.get('sport') not in ('running','soccer'):
                 level(g,2)
-            if (c=='XX' and 'building' in p) or (k=='building' and i not in OMITTED and i!=1024565712):
+            if (c=='XX' and 'building' in p) or (k=='building' and i not in OMITTED and i not in (1024565712,712603885)):
                 level(g,3,PADS.get(i))
         for c,(x,y,a,s) in TRACKS.items():
             level(LineString([(x+42*math.sin(a), y-42*math.cos(a)),
                               (x-42*math.sin(a), y+42*math.cos(a))]).buffer(49*s),3,TRACK_LEVEL[c])
+        # Only the parking sheds form built mass. The access drive in the
+        # middle of the depot rises gently to the west.
+        yard=sh.intersects_xy(GEOM[712603885],X,Y)
+        pads[yard]=12.6+(-X[yard]-940)*.066+(Y[yard]-1370)*.022
+        fixed[yard]=True
         # Stadium and courts, the hall forecourt and cross-campus overpass.
         level(sh.Polygon(GEOM[17880215].exterior),10,0)
         level(box(-829,43,-603,237),4,0)
@@ -355,15 +377,26 @@ class Ground:
                 ((281,-532,327,-463),0),((606,-370,652,-318),0),
                 ((759,-438,817,-402),0),((-871,771,-850,804),1),((-571,495,-515,558),4),
                 ((-438,770,-348,797),8),((-397,1019,-372,1043),12),
-                ((-863,1112,-840,1142),10),((-943,1643,-892,1673),20),
+                ((-863,1112,-840,1142),PADS[1023634498]),((-943,1643,-892,1673),20),
                 ((-1041,1810,-1001,1831),27),((-882,1831,-845,1857),28)]:
             level(box(*bounds),2,h)
         # The grass parterre sits between the raised flag terrace and the
         # foot of the library stairs. Photo YL3-08 shows no intervening crest.
         axis=GEOM[532664588].buffer(2).union(GEOM[791601352].buffer(1.8))
         pad=sh.intersects_xy(axis,X,Y)
-        pads[pad]=np.clip(19.16+(Y[pad]-1544)*.009,19.16,20.)
+        pads[pad]=np.clip(16.48+(Y[pad]-1544)*.036,16.48,20.)
         fixed[pad]=True
+        # The paving at the two pool belvederes reaches a nearly level
+        # balustrade in YL3-06. Avoid a low apron behind the water plane.
+        a=math.atan2(10.56,71.94)
+        u=(X+884.3)*math.cos(a)+(Y-1422.8)*math.sin(a)
+        v=(Y-1422.8)*math.cos(a)-(X+884.3)*math.sin(a)
+        plaza=(abs(u)<35.4)&(v>-36)&(v<124)
+        # Keep the circular vehicular drive at the south edge unrestrained.
+        plaza&=(v>=-11)|((u*u+v*v)<37.5**2)
+        fixed[plaza]=True
+        pads[plaza]=np.interp(v[plaza],[-37,-14,-4,83,89,110,125],
+                             [11.22,13.53,14.6,14.6,15.08,16.23,16.53])
         level(GEOM[381902395],2.5,2)
         # The D-block event photos place the waterside path just above the bank.
         # Interpolate along the lawn between the fan-shaped facade and the river.
@@ -384,7 +417,7 @@ class Ground:
                 apron=p.buffer(9).difference(wet.buffer(1))
                 if not apron.is_empty:level(apron,0,h)
         # Keep surveyed trends visible between fixed, level foundations.
-        ties=influence*.43
+        ties=influence*.43+gate_strength*.62
         self.z=pads
         level(box(-1310,2034,-1281,2049),2,44)
         level(box(-1267,2111,-1231,2134),2,39)
@@ -393,18 +426,45 @@ class Ground:
             self.z=np.where(fixed,pads,smooth+(start-smooth)*ties)
         self.z=gaussian_filter(self.z,.89)
         self.smooth_roads(X,Y)
-        self.southern_banks(X,Y)
+        self.blend_grades(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
         self.z=np.where(np.abs(self.z-np.rint(self.z))<.015,np.rint(self.z),self.z)
 
-    def southern_banks(self,X,Y):
+    @staticmethod
+    def gate_relief(grid,X,Y):
+        """Tie the old DSM to the historical entrance grade, then restore
+        local slopes. Do not extend survey details into the western hills."""
+        p=ENTRANCE
+        assert p['datum_m']==DATUM
+        coords=[(Y-p['y0'])/p['step'],(X-p['x0'])/p['step']]
+        support=np.asarray(p['support'])
+        strength=map_coordinates(support,coords,order=1)
+        values=map_coordinates(np.asarray(p['metres'])*support,coords,order=1)
+        values/=np.maximum(1.e-7,strength)
+        # Spread just the regional bias of the DSM past the footprint, so
+        # reverting to the source does not create a ring-shaped escarpment.
+        known=strength>.44
+        restrict=known*strength
+        bias=gaussian_filter((values-grid)*restrict,6)/np.maximum(1.e-7,gaussian_filter(restrict,6))
+        dist,idx=distance_transform_edt(~known,sampling=Ground.step,return_indices=True)
+        bias=gaussian_filter(bias[tuple(idx)],6)
+        fade=np.clip(1-dist/247,0,1)
+        grid+=bias*fade*fade*(3-2*fade)
+        trust=np.clip(strength/.44,0,1)
+        trust*=trust*(3-2*trust)
+        grid+=(values-grid)*trust
+        return strength
+
+    def blend_grades(self,X,Y):
         """Fit continuous approach grades near the lower waterline.
         A bridge landing should not be depressed to meet the water itself."""
         from scipy.spatial import cKDTree
-        for i,cap,anchor in ((382885359,.063,False),(382885360,.063,False),
+        lanes={i:g for c,i,g,p in NORTH_ROADS if c=='YL'}
+        for i,cap,anchor in ((1023783421,.087,False),(221143494,.088,False),
+                              (382885359,.063,False),(382885360,.063,False),
                               (382816117,.074,False),(382813620,.082,False),
                               (382983126,.07,False),(382884737,.099,True)):
-            f=GEOM[i]
+            f=lanes[i] if i in lanes else GEOM[i]
             # Limit slopes along distance, retaining the rise to the west
             # landing of Zhizhi Bridge over a longer length of the promenade.
             d=np.linspace(0,f.length,math.ceil(f.length/1.25)+1)
@@ -425,7 +485,7 @@ class Ground:
             q=np.column_stack((X[mask],Y[mask]))
             r,j=cKDTree(points).query(q)
             strength=np.clip((14-r)/10,0,1)
-            wet=sh.distance(sh.points(q),GEOM[382863603])
+            wet=sh.distance(sh.points(q),GEOM[218455262 if i in lanes else 382863603])
             strength*=np.clip(wet/3.8,0,1)
             strength*=strength*(3-2*strength)
             self.z[mask]+=strength*(target[j]-z[j])
@@ -447,7 +507,7 @@ class Ground:
                 paint(roads,g.buffer(width(p)/2+.7))
         for g in NORTH_WATER.values():paint(protected,g.buffer(1))
         for e in ENTRIES:
-            if e.code=='YL' and e.style!='tiered':paint(protected,e.shape.buffer(-.6))
+            if e.code=='YL' and e.style not in ('tiered','depot'):paint(protected,e.shape.buffer(-.6))
         for g in [GEOM[791601351].buffer(5),box(-944,1645,-896,1671),
                   box(-1031,1816,-1001,1829),box(-882,1834,-850,1857)]:
             paint(protected,g)
@@ -465,7 +525,7 @@ class Ground:
         # Preserve the gate threshold while easing its forecourt transition.
         gate=np.hypot(X+849,Y-1125)
         blend=gaussian_filter(self.z,4)
-        blend-=self.interpolate(blend,-849,1125)-10
+        blend-=self.interpolate(blend,-849,1125)-PADS[1023634498]
         self.z+=np.clip((87-gate)/57,0,1)*(blend-self.z)
 
     @classmethod

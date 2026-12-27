@@ -8,5 +8,7 @@
 *.zip binary
 *.blend binary
 *.glb binary
+/docs/assets/campus.bin binary
+/docs/assets/three.js -diff
 *.geojson text eol=lf
 /output/xiaoxiang/Xiaoxiang.html binary

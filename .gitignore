@@ -49,6 +49,7 @@ session.lock
 *.rar
 !/demo/campus-demo.zip
 !/demo/preview.png
+!/docs/assets/cover.png
 !/采集/手机拍摄卡.png
 
 # 只纳入校区生成的工程、浏览页、渲染图和统计表。影像资料包与运行缓存保留在本地。

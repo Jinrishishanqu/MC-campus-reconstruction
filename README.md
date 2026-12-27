@@ -1,8 +1,12 @@
 # 中南大学校园复原 · Minecraft Java 版
 
+**[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)
+
+在线预览采用三校区建模快照，支持搜索楼名、切换近景和白模。下方保留早期单校区工程与试用存档的说明。
+
 在游戏外整理校园影像、设计建筑、生成方块，直接导出能在原版 Minecraft 中游览的世界。第一阶段先让六个校区从空中可辨认、主路能走通，后续逐栋补齐外立面、室内路线和陈设。玩家无需在游戏里手建或使用 WorldEdit。
 
-**当前进度**　潇湘校区（原新校区）已有可编辑的三维外观底模 v0.1。校界、路网、水体与楼群可从空中核对。部分楼高和屋顶按公开资料估算。室内复原和真实校区的 Minecraft 转换仍待开展。
+**早期成果**　潇湘校区（原新校区）已有可编辑的三维外观底模 v0.1。校界、路网、水体与楼群可从空中核对。部分楼高和屋顶按公开资料估算。
 
 [阶段报告](docs/潇湘校区复原阶段报告.md) · [19 页公开版 PDF](output/pdf/潇湘校区复原阶段报告-公开版.pdf) · [模型与重建说明](xiaoxiang/README.md) · [资料与判断](xiaoxiang/资料与判断.md)
 

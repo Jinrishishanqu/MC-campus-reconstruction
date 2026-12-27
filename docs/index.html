@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中南大学 · 三校区三维复原</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="stage" aria-label="校园三维模型"></main>
+<header><strong>中南大学 <span>校园复原</span></strong><b id="ver">3D</b><button id="menu" aria-expanded="true">收起</button></header>
+<section id="panel">
+<div id="tabs"></div>
+<label>鸟瞰与剖面<select id="sky"></select></label>
+<label>近景与街道<select id="walk"></select></label>
+<label>建筑定位<input type="search" id="search" placeholder="试试 民主楼、图书馆、三教" autocomplete="off"></label>
+<div id="hits"></div>
+<div id="options">
+<label><input type="checkbox" id="clay">白模</label>
+<label><input type="checkbox" id="tree" checked>植被</label>
+<label><input type="checkbox" id="ridge">山体</label>
+<label><input type="checkbox" id="works" checked>在建</label>
+</div>
+<article id="note"></article>
+<p>左键旋转 · 右键平移 · 滚轮缩放<br>触屏单指旋转，双指缩放或平移</p>
+<div class="row"><button id="reset">重置视角</button><button id="share">复制视角链接</button></div>
+</section>
+<footer>非官方复原 · 尺度及高程含估算　<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · <a href="https://polyhaven.com/license">Poly Haven</a> · <a href="https://github.com/Jinrishishanqu/MC-campus-reconstruction">GitHub</a></footer>
+<div id="splash"><div><small>YUELU　/　LUNAN　/　XIAOXIANG</small><h1>中南大学校园复原</h1><p id="state" role="status">正在准备三校区模型…</p><progress id="load"></progress><button id="retry" hidden>重新加载</button></div></div>
+<script>if(location.protocol==='file:')document.querySelector('#state').textContent='请通过 GitHub Pages 打开，或在项目根目录运行 python -m http.server 8000 --directory docs，然后访问 localhost:8000。'</script>
+<script type="module" src="./viewer.js"></script>
+</body></html>

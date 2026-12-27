@@ -196,7 +196,7 @@ SMARTNOW,潇湘,湖南省政府转载湖南日报 · 智能信息大楼冲刺主
 JJ1816,三校区,基建处 · 暑期施工现场督导,用于区分开工项目、既有建筑与工程规划。,https://jjc.csu.edu.cn/info/1045/1816.htm
 JJ1822,潇湘,基建处 · 工程观摩交流,佐证智能科学与信息技术大楼的建设阶段和施工状态。,https://jjc.csu.edu.cn/info/1045/1822.htm
 WORKYL,岳麓山,采购中心 · 交叉学科大楼招标,工程设计地上四层，高 18 米，位置参照开工照片推断。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250808/5518.html
-ATDOC,潇湘,采购中心 · 新宿舍设计答疑附一期、二期可研,一期第 42、225 页及二期第 41、224 页。用地分列弧形玉带路两侧，原场地标高 35.1 至 36.3 米，北高南低。早期八栋方案与后续十二栋不同。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250513/5170.html
+ATDOC,潇湘,采购中心 · 新宿舍设计答疑附一期、二期可研,一期第 215 页为盖有 2018 年审查章的总图，另见一期第 42、225 页及二期第 41、224 页。用地分列弧形玉带路两侧，原场地标高 35.1 至 36.3 米，北高南低。早期八栋方案与后续十二栋不同。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250513/5170.html
 ATWEN,潇湘,采购中心 · 文科综合楼场地平面图,2026 年 2 月附件。以校史馆和商学院为参照，双院落、七层、屋面高 29.3 米，女儿墙高 29.9 米，首层 ±0 为 35.30 米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260213/6350.html
 ATDORM,潇湘,基建处 · 新校区学生宿舍一期、二期开工,2026 年效果图与旧可研八栋方案不同。仅取楼栋朝向、分组、连廊和材质。,https://jjc.csu.edu.cn/info/1045/1782.htm
 ATSURV,三校区,基建处 · 六个在建项目现场检查,确认三校区在建项目分布，地形参照现场照片。,https://jjc.csu.edu.cn/info/1045/1788.htm
@@ -267,3 +267,15 @@ LIBORDER,潇湘,采购中心 · 图书馆家具配置,采购覆盖潇湘校区�
 LIBSPEC,潇湘,采购中心 · 图书馆家具中标更正,通用四人桌长 1.8 米、深 1.2 米、高 0.75 米。围挡桌的长、宽、高按 2、6、8 人组分别列明。,https://czzx.csu.edu.cn/csustatic/zbgshwfwl/20261027/7322.html
 PUBLICDESIGN,麓南,采购中心 · 南校区公共教学楼设计意向,规划面积 34666 平方米，包含教室和地下车库。新建项目与现有教学楼分开。,https://czzx.csu.edu.cn/csustatic/zfcgyx/20250117/4966.html
 GREENS25,三校区,采购中心 · 2025 校园环境提质改造意向,可核对计划中树池修复、木平台、道路灌木与广场铺装类型，无准确位置。,https://czzx.csu.edu.cn/csustatic/zfcgyx/20250304/5007.html
+GXOPEN,潇湘,学工部 · 体育馆开馆图记,附主副场和泳馆照片，篮球馆固定 3977、活动 4197，泳馆固定 462。主馆副场与副馆羽毛球区分开计。,https://dxs.moe.gov.cn/zx/a/xyh_xyh_zndxxsgzbc/211118/1737033.shtml
+GXSITE,潇湘,采购中心 · 体育馆室外景观工程,2019 年招标景观面积 24480.313 平方米，铺装 16722.313、绿化 7758。工程量不含两馆占地。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20191031/669.html
+GXTRACK,潇湘,采购中心 · 体育场地维修工程,2026 年招标提到跑道、跳远区在东侧、铅球区在北侧半圆。工程范围不证明竣工。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260811/7017.html
+YTRACK,岳麓山,采购中心 · 校本部田径场改造,2019 年招标含沙坑、铅球场地与球门。18400 平方米为改造规模。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20190722/390.html
+TENNISQ,岳麓山、麓南,采购中心 · 三校区场地维修澄清及工程量清单,RAR 内 PDF 的“球场改造工程”清单，岳麓山网球场面层 2320.96 平方米，麓南篮球排球场面层 6110.98 平方米。工程量非单片面积。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250530/5230.html
+TENNISB,岳麓山、麓南,采购中心 · 三校区体育场地维修招标,2025 年工程说明确认岳麓山网球、麓南篮球和排球场。另有 2024 年同名近似项目用于湘雅，不能混用。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250514/5173.html
+GXVOL,潇湘,体育教研部 · 匹克球赛场地与背景,2025 年明确写潇湘校区室外排球场，影像可辨体育场北立面、西侧雨篷及对面的篮球架。地图 1029568860 标为羽毛球，建模采用校方场名。,https://sports.csu.edu.cn/info/2328/8321.htm
+DLBBALL,麓南,邓迪国际学院 · 2026 年麓南篮球场,背景的跑道、足球场、红色圆区和灰色场面。,https://dii.csu.edu.cn/info/1064/3172.htm
+LABBALL,麓南,自动化学院 · 南校区篮球决赛,旧场照片可见一根立柱两端各一架篮板和高杆灯，颜色与翻新前后有别。,https://soa.csu.edu.cn/info/1031/5988.htm
+LMBBALL,麓南,马克思主义学院 · 篮球赛初赛,红色中圈、相邻田径场、运动场远端楼体。,https://ps.csu.edu.cn/info/1029/9159.htm
+YYAC,潇湘,学校基建处 · 素质教育中心 A 栋试运行,建筑面积 12295.16 平方米，外立面、音乐厅、排练室和门厅照片。,https://jjc.csu.edu.cn/info/1045/1095.htm
+GXPSYC,潇湘,心理健康教育中心 · 联系我们,官网检索摘录确认毓秀楼二楼为心理中心。只用于确定所在楼层。,https://psy.csu.edu.cn/zxgk/lxwm.htm

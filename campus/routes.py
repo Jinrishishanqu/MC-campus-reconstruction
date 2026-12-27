@@ -11,7 +11,8 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import LineString
 from model import Model,enu
-from layout import ASCENT,OUT,PIERS,NORTH_ROADS
+from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,court_edge
+import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
 from crossings import TUBES
@@ -37,7 +38,16 @@ def sections():
     lake=PIERS['LN']
     lanes={i:g for c,i,g,p in NORTH_ROADS if c=='YL'}
     stations=[(142,-662),(142,-676),(142,-694),(142,-714)]
+    east_lane,west_lane=northwest.routes(GEOM)
+    court_y=761.6
+    cx,edge,_=court_edge(court_y)
     return [
+        Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','沿地图环路取样。毓秀楼场坪参考 2018 年总图，其他平台高程推定。',
+            ('毓秀楼东南','毓秀楼东北','冶金楼群','地球科学楼南','东路折角'),east_lane,.72),
+        Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北端弧形转弯回到毓秀楼西北。比赛图只用于核对连通顺序。',
+            ('东路折角','地球科学楼西侧','金贵楼西侧','毓秀楼西北'),west_lane,.72),
+        Section('Sideline','麓南 · 西路至篮球场','LN','从上侧道路穿过推定的接坡踏步，结束在场坪。高差和踏步按模型检查。',
+            ('路心','上阶','场地'),[(cx,court_y),(cx+3.05,court_y),(edge+2,court_y)],.076),
         Section('Hillside','情人坡 · D 座至柳岸','XX','取草坡纵向断面。末端是沿湖小径，水面标高另计。',
             ('D 座前','坡脚路','草坪','柳岸'),stations,.5),
         Section('Fan','D 座东翼 · 覆土与主坡','XX','自覆土坡顶穿过环路，下至柳岸。门口与挡墙会改变邻近断面。',
@@ -69,6 +79,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if r=='pitch' and 'family' not in e:return 'sport'
     if r in ('ground','land') and mat not in ('soil','hedge','metal','wall','lane','water'):return 'site'
     if r=='underpass' and mat=='road':return 'cut'
     if e.get('skybridge') and '主梁' in name and mat in ('stone','paver'):return 'qingshui'
@@ -85,7 +96,8 @@ class Surface:
         pieces=[]
         tags=[]
         for i,node in enumerate(glb.nodes):
-            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting'):continue
+            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch'):continue
+            if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
             for part in glb.parts(i):
                 tag=category(node,part.material)
                 if not tag:continue
@@ -122,7 +134,7 @@ def measure(surface,sec):
     line=sec.path if isinstance(sec.path,LineString) else LineString(sec.path)
     d=np.linspace(.008,line.length-.008,int(np.ceil(line.length/sec.step))+1)
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
-    targets={'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],
+    targets={'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
     h=surface.query(xy,targets.get(sec.key,['site']))
     valid=np.isfinite(h)
@@ -131,6 +143,9 @@ def measure(surface,sec):
         raise ValueError((sec.key,len(missing),np.round(xy[missing[:5]],2).tolist()))
     n=len(h)
     marks=np.linspace(0,n-1,len(sec.labels)).round().astype(int)
+    if sec.key in ('Yuxiu','Loop'):
+        picks=[(-826,503),(-833,598),(-844,716)] if sec.key=='Yuxiu' else [(-961,785),(-943,653)]
+        marks[1:-1]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in picks]
     if sec.key in ('Cut','Crossing'):marks[1]=np.argmin(h)
     if sec.key=='Bridge':marks[1]=np.argmax(h)
     if sec.key=='Qiuzhi':marks[1:3]=[np.argmin(h),np.argmin(abs(xy[:,1]-1251))]
@@ -138,6 +153,7 @@ def measure(surface,sec):
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
+    if sec.key=='Sideline':marks[1]=np.argmin(np.abs(d-3.05))
     if sec.key=='Hillside':marks[1:3]=np.rint([14/sec.step,32/sec.step]).astype(int)
     return dict(key=sec.key,title=sec.name,campus=sec.group,note=sec.caption,
         length_m=round(line.length,2),low_m=round(h.min(),3),high_m=round(h.max(),3),

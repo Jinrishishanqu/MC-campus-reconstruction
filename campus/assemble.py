@@ -22,6 +22,8 @@ import landscape
 import ridge
 import south
 import arenas
+import athletics
+import courts
 import trees as arboretum
 import surfaces
 import schools
@@ -43,7 +45,6 @@ def xiaoxiang(ground):
     architecture.others(south.REVISIONS,south.CUSTOM)
     sport.halls()
     sport.bowl(crossings.PASSAGES)
-    sport.courts()
     terraces.site(ground,(*(p.buffer(3) for p in SITES.values()),geometry.box(714,-432,847,-400),
                             geometry.box(454,-755,530,-687),geometry.box(138,-769,205,-745),
                             geometry.box(402,-666,494,-594),geometry.box(480,-635,503,-600)))
@@ -194,6 +195,9 @@ def make(folder,export):
     msg('Xiaoxiang')
     ground=Ground()
     xiaoxiang(ground)
+    courts.xiaoxiang(ground)
+    athletics.main_field()
+    athletics.north_field(ground)
     msg('Lunan and Yuelu')
     buildings.generate(ground)
     trees=landscape.generate(ground)

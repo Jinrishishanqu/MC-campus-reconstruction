@@ -33,6 +33,11 @@ def role(key):
     if k in ['build6','human']:return '工程资料','不同时期的规划图、施工照片或效果图，不直接认定为现状'
     if k=='library' and n>=8:return '室内候选','校图书馆多馆合页，室内位置未确认，未入模'
     if k=='meal' and n>1:return '食堂候选','校方投用报道，未用作几何测量'
+    checked={'xx5-04':'排球场东北角、分段围网和路边铺地',
+             'xx5-07':'北田径场、隔网、棚椅与网球场东入口',
+             'xx5-09':'网球场和篮球场之间的东西向通路与灯杆',
+             'xxp4-07':'北田径场东侧草地与远端毓秀楼'}
+    if key in checked:return '实景核对',checked[key]
     if key in highlights:return '实景核对','实景或航拍'
     return '校园候选','来自校方潇湘校区相册或校园图片，未逐一定位'
 def build_index():

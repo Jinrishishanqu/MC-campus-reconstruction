@@ -10,6 +10,7 @@ from landscape import bank,surface
 from geometry import Mesh,lines,rot
 from buildings import Local
 import siteplan
+import northwest
 from trees import plant
 
 
@@ -53,7 +54,10 @@ def site(ground,reserve):
         [(-205,-471),(-205,-512)], [(-446,-23),(-446,-38),(-449,-40)],
         [(640,-336),(628,-334),(619,-334)],[(358,-367),(358,-387)],
         [(385,-417),(409,-417)],[(434,-470),(450,-469)]]]
+    court_walks,court_aprons=northwest.access(GEOM)
+    links.extend(court_walks)
     layers['paver'].extend(links)
+    layers['plaza'].extend(court_aprons)
     layers['plaza'].extend([sh.box(147,-884,169,-871),sh.box(185,-885,209,-871)])
     # Light paving in front of A and on the circuit around D (T02, P7-05).
     lawncut=sh.box(34,-389,86,-373)
@@ -62,7 +66,7 @@ def site(ground,reserve):
     layers['road']=[g.difference(lowerwalk) for g in layers['road']]
     layers['paver'].extend([lowerwalk,LineString([(165,-675),(173,-661),(169,-651)]).buffer(1.84)])
     lake=data[0]
-    siteplan.plants(data,reserve=[*reserve,*links,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
+    siteplan.plants(data,reserve=[*reserve,*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
                     sh.box(-10,-484,157,-461),HILLSIDE.buffer(3),BELT.buffer(2),
                     PASSAGES.buffer(6),Point(-805,-82).buffer(9),
                     sh.box(-654,312,-578,340),sh.box(-867,774,-841,805),
@@ -70,11 +74,17 @@ def site(ground,reserve):
     # Subtract the next patch from the remaining ground. This also keeps
     # the larger triangles under curving streets from cutting through them.
     m=Mesh(siteplan.LAND,'潇湘校区 | 滨水地形',basis='公开高程平滑、校舍平台与水岸调整',
-           refs='TERRAIN / RLXXB / HILL / HILLS-07 / HILLC-03')
+           refs='TERRAIN / RLXXB / HILL / HILLS-07 / HILLC-03 / ATDOC',
+           notes='北段结合旧总图的毓秀楼场坪、清水路和转盘下方坡地分区拟合。')
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
     left=campus.difference(OPEN)
-    road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏')
+    road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
+              refs='OSM / ATDOC / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
+    from courts import XXCOURTS
+    bed=sh.union_all([*XXCOURTS,GEOM[1184141286].convex_hull])
+    surface(m,bed.intersection(left),ground,0,'base')
+    left=left.difference(bed)
     for key in ['water','road','paver','path','gravel','plaza','edge','field','lime']:
         g=sh.union_all(layers[key])
         if key=='water':

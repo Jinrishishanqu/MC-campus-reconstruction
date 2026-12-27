@@ -80,7 +80,7 @@ def analyse(folder,cop=None):
     for c,g in {**BORDERS,'EDGE':FOOTHILLS}.items():
         keep=sh.contains_xy(g,x,y)
         source=t.source[keep]
-        grid=t.z[keep]
+        grid=t(x[keep],y[keep])
         r=distribution(grid)
         j=grid.argmax()
         summary[c]=dict(name=NAMES.get(c,'校外山林衔接带'),nodes=int(keep.sum()),

@@ -1,6 +1,10 @@
 """Preview presets. East, north, height feed Blender and the offline viewer."""
 # name: focus, width in metres, azimuth east of south, elevation, ratio H/W
 VIEWS={
+    'NorthSpur':((-852,682,5),847,108,58,.60),
+    'Tracks':((-711,221,3),452,38,49,.80),
+    'Basket':((-736,164,1),250,160,50,.72),
+    'LunanGround':((-259,745,6),257,-12,59,.74),
     'Trio':((-525,659,12),4220,-39,52,.55),
     'Atlas':((-480,760,0),3440,0,89.999,3440/3120),
     'Smart':((85,-824,11),242,26,33,.675),
@@ -77,6 +81,8 @@ SOUTH={
     'Plan':((-5,18,0),2105,0,89.999,.945)}
 # key, caption, associated waypoint for the block inspector
 MENU=[
+    ('NorthSpur','毓秀楼至南门转盘',93),('Tracks','潇湘北田径场',17),
+    ('Basket','潇湘室外球场',17),('LunanGround','麓南操场与球场',39),
     ('Trio','三校区鸟瞰',0),('Atlas','正北总图',0),
     ('Campus','潇湘校区',0),('Lunan','麓南校区',36),('Yuelu','岳麓山校区',50),
     ('Core','潇湘中轴',0),('Teaching','综合教学楼',2),('Hillside','情人坡与柳岸',66),
@@ -98,6 +104,10 @@ MENU=[
 # Name, station in Blender metres, look-at point, focal length (36 mm sensor).
 # Each pose is paired with an orthographic view, not a measured camera fix.
 STREETS={
+    'Hoops':('潇湘 · 从中圈看篮架',(-749.46,145.13,1.78),(-750.66,156.5,2.27),23),
+    'Net':('潇湘 · 场边雨棚与球网',(-716.18,203.05,1.78),(-721.64,219.3,1.52),20),
+    'Match':('麓南 · 篮球场向田径场',(-305.75,742.16,5.61),(-276.6,745.21,6.32),19),
+    'Sideline':('麓南 · 球场西侧高差',(-316.3,749.7,5.65),(-325,761.88,5.86),21),
     'Smart':('南门以西看智能信息大楼',(177,-904,.35),(90,-832,12),24),
     'Plaza':('服务广场下阶',(-490,366.5,3.42),(-527,366.6,2.3),23),
     'Steps':('登山口拾级而上',(-906,2088,46.68),(-906.5,2105,49.8),19),

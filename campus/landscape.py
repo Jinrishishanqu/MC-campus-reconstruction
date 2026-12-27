@@ -20,7 +20,8 @@ from buildings import Local
 from crossings import OPEN,BELT
 from works import SITES
 from geometry import Mesh, ring, disk, rot, polygons, lines
-from sport import football
+import courts
+import athletics
 
 LAND='12 | 北部地形与水系'
 ROAD='13 | 北部路网与前坪'
@@ -106,16 +107,10 @@ def landmarks(ground):
 
 
 def games(ground):
-    for c,(x,y,a,s) in TRACKS.items():
-        m=Mesh(SPORT,NAMES[c]+' · 田径场',campus=c,role='pitch',
-               basis='航拍与相邻道路拟合' if c=='YL' else '地图轮廓与实景',
-               refs='YL1-07 / YL3-07' if c=='YL' else 'LN1-08 / OSM',
-               notes='线宽及场地标记按标准比例示意。')
-        football(m,x,y,a,s)
-        obj=m.finish()
-        obj.location.z=ground(x,y)+.14
+    courts.lunan(ground)
+    athletics.tracks()
     for c,k,i,g,p in FEATURES:
-        if k!='sport' or i in (382786872,1029568856):continue
+        if k!='sport' or i in (382786872,1029568856) or i in courts.LNGAMES:continue
         m=Mesh(SPORT,NAMES[c]+' · '+{'swimming':'泳池','basketball':'篮球场',
                'volleyball':'排球场','badminton':'羽毛球场','soccer':'小球场'}.get(p.get('sport'),'球场')+' '+str(i),
                campus=c,role='pitch',basis='地图定位，标线示意',refs='way/'+str(i))
@@ -197,7 +192,18 @@ def grounds(ground):
     paths=sh.union_all(paths)
     wet=sh.union_all(list(NORTH_WATER.values()))
     walk=sh.union_all([paths,roads])
-    total=sh.union_all([BORDERS['YL'],BORDERS['LN'],walk.buffer(3.5),BELT.buffer(3)]).difference(BORDERS['XX'])
+    from northwest import commons
+    junction=commons(NORTH_ROADS,BORDERS['XX'])
+    # The triangular green in ATDOC is project context. Do not add it
+    # to any of the three measured campus footprints.
+    grass=junction.difference(walk.buffer(7)).buffer(-3)
+    rng=random.Random(4127)
+    for x0 in np.arange(-976,-824,10):
+        for y0 in np.arange(917,1083,10):
+            x,y=x0+rng.uniform(-2.4,2.4),y0+rng.uniform(-2.6,2.6)
+            if grass.contains(Point(x,y)) and rng.random()<.71:
+                plant('LINK',x,y,ground(x,y),rng.uniform(2.62,4.06),'park')
+    total=sh.union_all([BORDERS['YL'],BORDERS['LN'],walk.buffer(3.5),BELT.buffer(3),junction]).difference(BORDERS['XX'])
     apron=FOOTHILLS.difference(total)
     foothill=Mesh(LAND,'岳麓山 · 校外山麓地形',role='land',campus='YL',context=True,
                   basis='校界外约 82 米内的地图林地范围',refs='way/57009806 / TERRAIN',
@@ -210,11 +216,12 @@ def grounds(ground):
     woodland=ASCENT.buffer(17).difference(ASCENT.buffer(1.62))
     layers=[(wet,'water'),(roads,'road'),(paths,'paver'),(walk.buffer(1.16).difference(woodland),'path'),
             (plaza,'plaza'),(sh.union_all(greens),'lime')]
+    layers.insert(0,(sh.union_all([*tr,courts.LNCOURTS]),'base'))
     flights=list(trails.flights(ground))
     left=total.difference(OPEN).difference(sh.union_all([f[1] for f in flights]))
     groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
-                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN',
-                    notes='南门附近以历史图校正，其余片区以地形趋势与局部平台为主。')
+                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC',
+                    notes='南门附近以历史图校正。转盘西南的三角形绿地为跨校区环境，未扩张校界。')
     bank(groundmesh,total,ground)
     # End and side faces must follow the crossfall at the cut, even where
     # the hillside rises above one edge of a horizontal riser.
@@ -224,7 +231,7 @@ def grounds(ground):
         s=left.intersection(patch)
         left=left.difference(patch)
         m=Mesh(ROAD if key in ('road','paver','path','plaza') else LAND,
-               {'road':'车行道','paver':'步行道','path':'路肩','plaza':'铺地','water':'湖池','lime':'草坪'}[key]+' · 北部',
+               {'road':'车行道','paver':'步行道','path':'路肩','plaza':'铺地','water':'湖池','lime':'草坪','base':'运动场基层'}[key]+' · 北部',
                role='ground',campus='LINK')
         if key=='water':
             for i,g in NORTH_WATER.items():
@@ -258,6 +265,8 @@ def grounds(ground):
     excludes.extend([LineString(pts).buffer(3.75) for pts in PIERS.values()])
     excludes.extend([box(-321,866,-301,876),LineString(waterside.WALKS['YL'][0]).buffer(3)])
     excludes.extend([g.buffer(1.6) for _,k,i,g,p in FEATURES if k=='sport'])
+    excludes.append(courts.LNCOURTS.buffer(1.64))
+    excludes.extend([box(-324,695,-316,701),box(-334,758,-319,765)])
     return roadside,sh.union_all(excludes)
 
 

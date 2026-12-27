@@ -36,7 +36,8 @@ nvidia-smi
 
 | 修改内容 | 入口 |
 |---|---|
-| 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py |
+| 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py、northwest.py |
+| 田径场、球场、器械与接坡 | athletics.py、courts.py、court_parts.py |
 | 道路、水系、湖岸与山径 | landscape.py、grove.py、waterside.py、trails.py、terraces.py |
 | 清水路天桥与下穿段 | skybridge.py、crossings.py |
 | 潇湘教学区和学院 | schools.py、fan.py、south.py、faculties.py |

@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import numpy as np
 
-from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS
+from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS,LNCOURTS,court_edge
 from model import Model,enu
 import routes
 import sources
@@ -96,6 +96,66 @@ def driveway(surface,g):
     return dict(wheels=len(points),spires=len(spires),max_delta_m=round(float(np.max(np.abs(delta))),6))
 
 
+def sports(surface,g):
+    """Compare the bottoms of the actual fixture feet to the exported slabs."""
+    test=[]
+    kinds=[]
+    counts=Counter()
+    campus=Counter()
+    for i,n in enumerate(g.nodes):
+        e=n['extras']
+        if e['role']!='pitch' or 'family' not in e:continue
+        family=e['family']
+        counts[family]+=1
+        campus[(e['campus'],family)]+=1
+        def sample(x,y):
+            test.append(enu(g.linear[i]@np.array([x,0,-y])+g.offset[i]))
+            kinds.append(family)
+        if family=='hoop':sample(0,-.40)
+        elif family=='net':
+            d=g.bounds[i,1,1]-g.offset[i,1]
+            w=6.38 if d<1.4 else 3.05 if d<2 else 5.10
+            for s in [-1,1]:sample(s*w,0)
+        elif family=='goal':
+            mini=g.bounds[i,1,1]-g.offset[i,1]<2.31
+            for s in [-1,1]:sample(s*(1.54 if mini else 3.7165),0)
+        elif family=='courtshelter':
+            for x in (-1.79,-.62,.62,1.79):sample(x,0)
+        elif family in ('courtframe','mast'):sample(0,0)
+        else:raise ValueError(family)
+    assert campus['XX','hoop']==44 and campus['LN','hoop']==16
+    assert counts['courtshelter']==4 and counts['goal']>=8
+    p=np.asarray(test)
+    delta=p[:,2]-surface.query(p[:,:2],['sport','site'])
+    limits=np.where(np.asarray(kinds)=='mast',.13,.042)
+    bad=np.where(abs(delta)>limits)[0]
+    assert not len(bad),(len(bad),[(kinds[j],p[j].round(3),round(delta[j],4)) for j in bad[:16]])
+    # Traverse the two stair flights on the same union of faces as a visitor.
+    flights=[]
+    for v,n in [(698.1,11),(761.6,17)]:
+        cx,edge,level=court_edge(v)
+        xs=np.linspace(cx+3.02,edge+.123,n,endpoint=False)+(edge+.123-cx-3.02)/(2*n)
+        surfaces=[]
+        for y in (v-.9,v,v+.9):
+            xy=np.column_stack((np.r_[xs,edge+.52],np.full(n+1,y)))
+            peaks=surface.query(xy,['sport','site'])
+            risers=-np.diff(peaks)
+            assert (risers>.10).all() and (risers<.20).all(),(v,y,peaks)
+            surfaces.append(peaks)
+        assert np.ptp(surfaces,axis=0).max()<.04,surfaces
+        flights.append(n)
+    import shapely as sh
+    x,y=np.meshgrid(np.arange(-324,-263,.75),np.arange(675,793,.75))
+    inside=sh.contains_xy(LNCOURTS.buffer(-1.25),x,y)
+    xy=np.c_[x[inside],y[inside]]
+    court=surface.query(xy,['sport'])
+    bed=surface.query(xy,['site'])
+    assert np.isfinite(court).all() and np.isfinite(bed).all()
+    assert (court>bed).all(),(xy[court<=bed][:3],float((bed-court).max()))
+    return dict(instances=dict(counts),supports=len(p),bank_stairs=flights,plateau_samples=len(court),
+                max_delta_m={k:round(float(abs(delta[np.asarray(kinds)==k]).max()),4) for k in counts})
+
+
 def sections(folder,g):
     src=read(folder,'routes')
     terrain=read(folder,'terrain')
@@ -113,7 +173,11 @@ def sections(folder,g):
         if k=='Lotus':assert s['high_m']-s['low_m']<.015
         if k=='Bridge':assert s['high_m']>max(xyzh[0,-1],xyzh[-1,-1])+4
     assert actual['Steps']['change_m']>0 and actual['Hillside']['change_m']<0
-    return dict(forecourt=driveway(sampler,g),section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
+    assert actual['Yuxiu']['change_m']>1 and actual['Loop']['change_m']<-.75
+    assert max(actual[k]['max_jump_m'] for k in ('Yuxiu','Loop'))<.09
+    assert actual['Sideline']['change_m']<-2 and actual['Sideline']['max_jump_m']<.21
+    return dict(forecourt=driveway(sampler,g),athletics=sports(sampler,g),
+                section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})
 
 

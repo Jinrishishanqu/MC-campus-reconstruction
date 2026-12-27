@@ -7,7 +7,7 @@ from assemble import *
 from layout import GEOM
 
 
-def replace(scene,ids,teaching=False,lakes=False,bridge=False):
+def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False):
     bpy.ops.wm.open_mainfile(filepath=str(scene.resolve()))
     for m in bpy.data.materials:
         geometry.MATERIALS[m.name]=m
@@ -18,6 +18,7 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False):
     names=[OIDS[e.i] for e in items]
     if teaching:names.extend(['way/'+str(i) for i in (382786880,382796822,382796818,381902395)])
     def chosen(o):
+        if sports and o.get('role')=='pitch':return True
         if bridge and ('清水路 · 过街天桥' in o.name or o.get('skybridge')):return True
         if lakes and (o.get('waterside') or '曲桥与亭' in o.name):return True
         if teaching and any(x in o.name for x in ['玻璃桁架连廊','A–B | 庭院跨廊']):return True
@@ -39,6 +40,11 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False):
         import waterside
         waterside.model(ground)
     if bridge:landscape.skybridge.draw(ground)
+    if sports:
+        courts.xiaoxiang(ground)
+        athletics.main_field()
+        athletics.north_field(ground)
+        landscape.games(ground)
     if arboretum.POSITIONS:arboretum.generate()
     fixtures.emit()
     indoor.lamps()
@@ -61,6 +67,7 @@ if __name__=='__main__':
     p.add_argument('--teaching',action='store_true')
     p.add_argument('--lakes',action='store_true')
     p.add_argument('--bridge',action='store_true')
+    p.add_argument('--sports',action='store_true')
     p.add_argument('--views',nargs='+',required=True)
     p.add_argument('--device',default='CPU')
     p.add_argument('--width',type=int,default=1130)
@@ -69,5 +76,5 @@ if __name__=='__main__':
     a=p.parse_args()
     assert a.out.resolve()!=a.source.resolve().parent
     a.out.mkdir(exist_ok=True,parents=True)
-    replace(a.source,a.ids,a.teaching,a.lakes,a.bridge)
+    replace(a.source,a.ids,a.teaching,a.lakes,a.bridge,a.sports)
     render(a.out.resolve(),a.views,a.width,a.samples,'',a.device,a.clay)

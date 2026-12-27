@@ -1,0 +1,48 @@
+# 三校区三维模型
+
+以米为单位同时编辑中南大学潇湘、麓南和岳麓山三个相邻校区。优先检查位置、坡面与空间关系，再检查结构、开口和室内。几何数据跨期，面向历史与校园场景复原。请勿据此测绘、导航或施工。
+
+[工作记录与经验](工作记录.md) · [来源表](data/sources.csv) · [照片目录](data/photos.csv) · [影像实验](research/README.md) · [材质来源](data/materials/provenance.csv)
+
+## 根据整理数据构建
+
+在仓库根目录运行。Windows 参考环境为 Python 3.11、Blender Python 4.5.3。无需本地照片、AI 权重、游戏、外部服务或 Blender 桌面程序。使用独立目录检验，避免覆盖已发布版本。命令中 .venv 已存在时可跳过第一行。
+
+```powershell
+py -3.11 -m venv .venv
+$py = '.venv/Scripts/python.exe'
+& $py -m pip install -r campus/requirements.txt
+& $py -B -X utf8 campus/assemble.py --out build/review
+& $py -B -X utf8 campus/sources.py --out build/review
+& $py -B -X utf8 campus/terrain.py --out build/review
+& $py -B -X utf8 campus/verify.py --out build/review
+```
+
+- CSU.blend 包含以米为单位的场景和相机，校外山体单独成组，默认隐藏。CSU.glb 内嵌贴图和可追溯属性，采用 glTF 的向上 Y 轴，三轴依次是东、高度、负北。两份文件都保留联动实例，编辑同一网格会影响所有引用。要单改一个窗格或树形，请先将网格独立化。
+- parameters.csv 以建筑分件为行。面积是参考范围，不等于总建筑面积。metrics.json 同时统计建筑来源要素与分件，实例展开后三角形计数不等于独特细节数。Sources.html 可离线查询来源和参考图注。
+- terrain.json 的路段坡度上下文来自平滑的地表。routes.json 是读取实际 GLB 三角网格后取样的剖面，列顺序是里程、东、北、相对高程。verification.json 保存网格、剖面与来源校验结果。可给 terrain.py 添加 `--check local/tri/copdem.tif`，使用另一套高程核对趋势。平滑与插值不会提高源数据的实测精度。
+- [视角表](frames.py) 中的 STREETS 键名以 Walk 为前缀调用。体块或材质改动后必须从头构建。不改场景只出图时可用下列命令。CPU 环境省略设备选项，NVIDIA 显卡可用 OPTIX，结束后核对 RENDER_PID 已退出。
+
+```powershell
+& $py -B -X utf8 campus/assemble.py --out build/review --reuse --views WalkBridge WalkPorch WalkSteps --width 1440 --samples 16 --device OPTIX
+& $py -B -X utf8 campus/assemble.py --out build/review --reuse --clay --views WalkTruss WalkPorch --device OPTIX
+nvidia-smi
+```
+
+## 目录与修改入口
+
+| 修改内容 | 入口 |
+|---|---|
+| 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py |
+| 道路、水系、湖岸与山径 | landscape.py、grove.py、waterside.py、trails.py、terraces.py |
+| 清水路天桥与下穿段 | skybridge.py、crossings.py |
+| 潇湘教学区和学院 | schools.py、fan.py、south.py、faculties.py |
+| 岳麓山老建筑、麓南楼群 | heritage.py、axis.py、buildings.py、residence.py、envelope.py |
+| 室内与地标 | lecture.py、arenas.py、commons.py、pavilions.py |
+| 在建工程 | works.py |
+| 细部构件和植物 | craft.py、fixtures.py、trees.py、understory.py、woodland.py |
+| 材质、字形 | surfaces.py、lettering.py、data/materials/ |
+| 编辑、重建与校验 | study.py、assemble.py、model.py、routes.py、terrain.py、verify.py |
+| 辅助校核 | research/ 下的相机、比例、植物和表面处理脚本 |
+
+潇湘沿用 [早期几何库和地图](../xiaoxiang/)。扩展入口均为可选参数。旧版目录和独立的存档试验继续保留。建模时不要将地形先量化到方块。地图数据库署名 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 ODbL 1.0。地形来自 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，Mapzen、USGS SRTM 与 GMTED2010、NOAA ETOPO1。部分材质由 [Poly Haven CC0](https://polyhaven.com/license) 素材处理，具体作者和链接见来源表。

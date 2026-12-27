@@ -10,7 +10,7 @@ widths={'footway':3.25,'path':2.4,'residential':6.45,'service':5.1,'tertiary':8,
 special={382809538:7.1,382846121:11,1026539896:7,382813681:6.25,835206202:9.3,835206205:9.3,382816117:4.8}
 stats={}
 rng=random.Random(33)
-def details():
+def details(*,skip=(),surface_mesh=Mesh,deck_heights=None):
     lake=union_all([G[i] for i,t in tags.items() if t.get('natural')=='water']).intersection(CAMPUS)
     buildings=union_all([G[i] for i,t in tags.items() if t.get('building')])
     lawns=union_all([G[i] for i,t in tags.items() if t.get('landuse') in ('grass','meadow','forest')]).intersection(CAMPUS)
@@ -18,19 +18,19 @@ def details():
     sports=union_all([G[i] for i,t in tags.items() if t.get('leisure')=='pitch' or t.get('sport')=='running' or
                       i in (1184149788,966198401)] + [Polygon(G[17880215].exterior).buffer(9)])
     draught=CAMPUS.difference(lake)
-    m=Mesh(LAND,'潇湘校区 | 界内基座',osm=source[966198402],basis='地图校区界，统一假定地坪')
+    m=surface_mesh(LAND,'潇湘校区 | 界内基座',osm=source[966198402],basis='地图校区界，统一假定地坪')
     m.prism(CAMPUS,-5.7,-1.24,'soil')
     m.prism(draught,-1.24,0,'edge','lawn')
     m.flat(lawns.difference(lake),.012,'lime')
     m.flat(lake.buffer(1.45).intersection(draught),.03,'edge')
     m.finish()
-    m=Mesh(LAND,'玉带湖、天鹅湖与场馆水岸',basis='地图六处水体，统一水位示意')
+    m=surface_mesh(LAND,'玉带湖、天鹅湖与场馆水岸',basis='地图六处水体，统一水位示意')
     m.flat(lake,-.48,'water')
     m.finish()
     stats['site_m2']=round(CAMPUS.area,1);stats['water_m2']=round(lake.area,1)
     routes=[];paths=[];centres=[];bridges=[]
     for i,t in tags.items():
-        if not t.get('highway') or t.get('tunnel')=='yes':continue
+        if i in skip or not t.get('highway') or t.get('tunnel')=='yes':continue
         w=special.get(i,widths.get(t['highway'],5.2))
         foot=t['highway'] in ['footway','path']
         for l in lines(G[i].intersection(CAMPUS)):
@@ -58,7 +58,7 @@ def details():
     veh=union_all(routes).intersection(CAMPUS)
     ped=union_all(paths).intersection(CAMPUS)
     total=veh.union(ped)
-    m=Mesh(ROADS,'校园路网 | 行车道路与人行道',basis='地图裁切和道路等级估宽，含少量示意步道')
+    m=surface_mesh(ROADS,'校园路网 | 行车道路与人行道',basis='地图裁切和道路等级估宽，含少量示意步道')
     m.flat(total.buffer(1.38,quad_segs=3).intersection(draught),.072,'path')
     m.flat(ped,.099,'paver')
     m.flat(veh,.12,'road')
@@ -71,9 +71,11 @@ def details():
     median=LineString([(-616,-523),(-455,-521),(-262,-520),(-50,-518),(195,-514),(272,-514)]).buffer(3)
     m.flat(median.intersection(draught).difference(veh),.082,'field')
     m.finish()
-    m=Mesh(ROADS,'桥面、栏板与桥墩',basis='地图 bridge 标签，结构和坡度概化')
+    m=surface_mesh(ROADS,'桥面、栏板与桥墩',basis='地图 bridge 标签，结构和坡度概化')
     decks=[]
     for i,l,w in bridges:
+        if deck_heights is not None:
+            m.deck_height=deck_heights[i]
         buf=l.buffer(w/2+.3,cap_style=2,quad_segs=3)
         # One exposed top surface even where two parallel carriageways overlap.
         m.prism(buf.difference(union_all(decks)),-.34,.22,'base','paver' if w<6.35 or i==382809538 else 'road')
@@ -96,7 +98,7 @@ def details():
             box(179,-530,331,-486),box(895,-412,974,-334)]
     parking=union_all([G[i] for i,t in tags.items() if t.get('amenity') in ('parking','bicycle_parking')]).intersection(draught)
     forecourt=union_all(plazas).intersection(draught)
-    m=Mesh(ROADS,'前坪、园路与停车地坪',basis='地图停车区与照片拟合前坪')
+    m=surface_mesh(ROADS,'前坪、园路与停车地坪',basis='地图停车区与照片拟合前坪')
     m.flat(forecourt,.042,'plaza')
     m.flat(parking,.056,'gravel')
     for x,y,r in [(298,-513,15),(232,-514,16),(62,-517,10)]:
@@ -146,12 +148,13 @@ def entrance():
     m.finish()
     return affinity.rotate(box(x-22,y-85,x+10,y+85),11.6,origin=(x,y))
 
-def plants(data):
+def plants(data,*,reserve=(),ground=None,tree_sink=None):
     lake,buildings,sports,total,forecourt,parking,centres,gate=data
     # Map traces do not give individual tree positions. Keep generated trees
     # in a switchable collection, clear of bridges, courts, roofs and lawns.
     space=CAMPUS.buffer(-4).difference(union_all([lake.buffer(2),buildings.buffer(4),sports.buffer(3.6),
              total.buffer(2.55),forecourt,parking,gate,box(-615,-673,-394,-321),box(-50,-690,180,-565)]))
+    if reserve:space=space.difference(union_all(reserve))
     prepare(space)
     cells={}; count=0
     def tree(m,x,y,d,avenue=False):
@@ -164,7 +167,17 @@ def plants(data):
         count+=1
         ht=d*rng.uniform(1.02,1.42);z=d*1.1+2.4
         key=rng.choice(['leaf1','leaf2','leaf3','leaf4','leaf5','leaf6']) if not avenue else rng.choice(['leaf3','leaf1','leaf6'])
-        m.block(x,y,.45,.45,.025,z,'wood')
+        bottom=.025
+        if ground is not None:
+            h=ground(x,y)
+            bottom=h-.14
+            z+=h
+        if tree_sink:
+            tree_sink('XX',x,y,bottom+.14,d,'street' if avenue else 'park')
+            # Consume the shape draws to preserve the original planting pattern.
+            for _ in range(22):rng.random()
+            return
+        m.block(x,y,.45,.45,bottom,z,'wood')
         pts=[];fs=[]
         n=7;start=rng.uniform(0,pi)
         for h,r,shift in [(-.79,.61,0),(0,1,.38),(.69,.74,.06)]:

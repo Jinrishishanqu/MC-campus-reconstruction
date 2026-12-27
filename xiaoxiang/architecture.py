@@ -264,7 +264,7 @@ def museum():
     unit(-28,-19,6.2,5.6,17,21.5,'glass')
     m.finish()
 
-def others():
+def others(revisions=None,builders=None):
     museum()
     # Height values are independent of the estimate of storey count.
     known={
@@ -301,7 +301,13 @@ def others():
         elif t.get('building:levels'):basis='地图层数＋估高'
         elif i in [601681750,660915680,660915679]:refs='OSM / build6-10–13'
         note='立面为示意' + ('，地图仍标为建设中' if t['building']=='construction' else '')
+        if revisions and i in revisions:
+            name,n,h,basis,refs,note=revisions[i]
         m=register(i,name,CAMP,n,h,basis,refs,note,p)
+        if builders and i in builders:
+            builders[i](m,p,n,h)
+            m.finish()
+            continue
         if t.get('layer')=='1' or i in (1029410057,1029410058,1051625130,1051625131,1051625132):
             m.prism(p,4.75,max(h,8.5),'glass','roof')
         else:facade(m,p,n,h,wall=wall,style=style,pitch=4.45 if i!=1546451604 else 3.3)

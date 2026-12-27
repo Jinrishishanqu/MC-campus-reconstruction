@@ -1,0 +1,72 @@
+"""Quickly regenerate selected buildings or garden details for camera-matched comparison.
+
+Uses an existing scene as context, never overwrites it. No GLB is written
+here. For all release assets run assemble.py without --reuse.
+"""
+from assemble import *
+from layout import GEOM
+
+
+def replace(scene,ids,teaching=False,lakes=False,bridge=False):
+    bpy.ops.wm.open_mainfile(filepath=str(scene.resolve()))
+    for m in bpy.data.materials:
+        geometry.MATERIALS[m.name]=m
+    for c in bpy.data.collections:
+        geometry.LAYERS[c.name]=c
+    items=[e for e in ENTRIES if e.i in ids]
+    assert len(items)==len(ids)
+    names=[OIDS[e.i] for e in items]
+    if teaching:names.extend(['way/'+str(i) for i in (382786880,382796822,382796818,381902395)])
+    def chosen(o):
+        if bridge and ('清水路 · 过街天桥' in o.name or o.get('skybridge')):return True
+        if lakes and (o.get('waterside') or '曲桥与亭' in o.name):return True
+        if teaching and any(x in o.name for x in ['玻璃桁架连廊','A–B | 庭院跨廊']):return True
+        if teaching and o.get('role')=='trees' and o.get('campus')=='XX':
+            x,y,_=o.location
+            if (5<x<113 and -388<y<-340) or (-10<x<162 and -481<y<-463):return True
+        return o.get('osm') in names or o.get('parent_osm') in names
+    for o in list(bpy.context.scene.objects):
+        if chosen(o):bpy.data.objects.remove(o,do_unlink=True)
+    ground=Ground()
+    if items:buildings.generate(ground,items)
+    n0=set(bpy.context.scene.objects)
+    if teaching:
+        schools.teaching(ground)
+        for ob in set(bpy.context.scene.objects)-n0:
+            if not ob.get('role'):ob['role']='building' if ob.get('osm') else 'attachment'
+            terraces.move(ob,ground)
+    if lakes:
+        import waterside
+        waterside.model(ground)
+    if bridge:landscape.skybridge.draw(ground)
+    if arboretum.POSITIONS:arboretum.generate()
+    fixtures.emit()
+    for o in bpy.context.scene.objects:
+        if (chosen(o) or o not in n0) and o.type=="MESH":surfaces.project(o)
+    for k,(target,w,a,b,_) in VIEWS.items():
+        if bpy.data.objects.get(k) is None:base.camera(k,target,w,a,b)
+    street_cameras()
+    bpy.context.view_layer.update()
+    for key in names:
+        group=[o for o in bpy.context.scene.objects if key in [o.get('osm'),o.get('parent_osm')]]
+        print(key,len(group),sum(len(o.data.loop_triangles) for o in group),group[0].name,flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('source',type=Path)
+    p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--ids',nargs='+',type=int,default=[])
+    p.add_argument('--teaching',action='store_true')
+    p.add_argument('--lakes',action='store_true')
+    p.add_argument('--bridge',action='store_true')
+    p.add_argument('--views',nargs='+',required=True)
+    p.add_argument('--device',default='CPU')
+    p.add_argument('--width',type=int,default=1130)
+    p.add_argument('--samples',type=int,default=10)
+    p.add_argument('--clay',action='store_true')
+    a=p.parse_args()
+    assert a.out.resolve()!=a.source.resolve().parent
+    a.out.mkdir(exist_ok=True,parents=True)
+    replace(a.source,a.ids,a.teaching,a.lakes,a.bridge)
+    render(a.out.resolve(),a.views,a.width,a.samples,'',a.device,a.clay)

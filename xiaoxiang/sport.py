@@ -54,10 +54,14 @@ def halls():
             if G[1253865411].contains(Point(dx,dy)):m.block(dx,dy,.9,.9,0,5.35,'tile')
     m.finish()
 
-def bowl():
+def bowl(passages=None):
     m=register(17880215,'新校体育场 | 环形看台',SPORT,'看台',12.8,'轮廓拟合','OSM / P4-05 / P7-08','看台层数、座席色带及标高示意')
     p=G[17880215]
-    m.prism(p,.15,4.8,'wall','plaza')
+    if passages is not None:
+        m.prism(p.difference(passages),.15,4.17,'wall')
+        m.prism(p,4.17,4.8,'wall','plaza')
+    else:
+        m.prism(p,.15,4.8,'wall','plaza')
     inner=Polygon(max(p.interiors,key=lambda i:i.length))
     for n in range(9):
         d=1.6*n+1
@@ -65,6 +69,7 @@ def bowl():
         m.prism(s,4.8+n*.78,5.62+n*.78,'base','play' if n<3 else 'seat')
     for x,y,a,d in dirside(p.simplify(2.3)):
         for u in np.arange(0,d,5):
+            if passages is not None and passages.intersects(Point(*rot(x,y,a,u,.35))):continue
             m.block(*rot(x,y,a,u,.35),.8,.85,.2,5.1,'plaster',a)
     for t in np.linspace(0,2*pi,40,endpoint=False):
         pt=( -673+58*cos(t),-81+92*sin(t),5.5)

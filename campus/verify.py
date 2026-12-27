@@ -1,0 +1,116 @@
+"""End-to-end checks on the *delivered* meshes and register.
+
+No Blender instance, network access or raw photo directory is required.
+These are internal consistency tests, not an external survey.
+"""
+import argparse
+from collections import Counter
+import csv
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+
+from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS
+from model import Model
+import routes
+import sources
+
+
+def read(folder,key):
+    return json.loads((folder/(key+'.json')).read_bytes())
+
+
+def geometry(folder,g):
+    numbers=g.stats()
+    items=g.nodes
+    metrics=read(folder,'metrics')
+    assert np.isfinite(g.bounds).all() and np.max(np.abs(g.bounds))<10000
+    assert numbers['objects']==metrics['objects']
+    assert numbers['triangles']==metrics['triangles']
+    assert metrics['texture_images']==numbers['embedded_images']
+    assert len(set(i['name'] for i in items))==len(items)
+    info=[i['extras'] for i in items]
+    assert all(i['campus'] in NAMES and i['layer'] for i in info)
+    roles=Counter(i['role'] for i in info)
+    assert roles['trees']==metrics['planting']['placements']
+    assert roles['works']>0 and roles['inside']>0
+    expected=metrics['building_parts']
+    assert sum(expected.values())==roles['building']
+    index={(i['osm'],n['name']):i for n,i in zip(items,info) if i['role']=='building'}
+    features=set(k for k,_ in index)
+    assert all(i.get('parent_osm') in features for i in info if 'parent_osm' in i)
+    assert len(features)==metrics['building_features']
+    assert len(ENTRIES)==expected['麓南']+expected['岳麓山']
+    assert metrics['terrain_datum_m']==DATUM
+    with (folder/'parameters.csv').open(encoding='utf-8-sig',newline='') as f:
+        header,*rows=csv.reader(f)
+        assert len(header)==12 and len(rows)==len(index)
+        assert Counter(r[0] for r in rows)==expected
+        for row in rows:
+            assert len(row)==len(header)
+            e=index.pop((row[1],row[2]))
+            assert NAMES[e['campus']]==row[0] and e['refs']==row[10]
+            assert np.isfinite(np.array(row[4:9],float)).all()
+        assert not index
+    counts,links=sources.catalogue()
+    refs=sources.references(items,links)
+    assert all(refs.values())
+    sheet=folder/'Sources.html'
+    if sheet.exists():
+        assert sources.js(counts) in sheet.read_text('utf8')
+    for code,p in BORDERS.items():
+        assert p.is_valid and abs(p.area-metrics['site_m2'][NAMES[code]])<.06
+    # A tiny accidental shift between the parent building and all attached
+    # meshes is hard to see from above. Report obviously separated groups.
+    main={}
+    for i,e in enumerate(info):
+        if e['role']=='building':main.setdefault(e['osm'],[]).append(g.bounds[i])
+    outliers=[]
+    for i,e in enumerate(info):
+        if 'parent_osm' not in e:continue
+        q=g.bounds[i]
+        p=np.stack(main[e['parent_osm']])
+        delta=np.maximum(np.maximum(q[0]-p[:,1],p[:,0]-q[1]),0.)
+        if np.min(np.linalg.norm(delta,axis=1))>20:outliers.append(items[i]['name'])
+    assert not outliers,outliers[:20]
+    return dict(**numbers,roles=roles,building_features=len(features),parts=expected,
+                references=counts['counts'],resolved_reference_groups=len(refs))
+
+
+def sections(folder,g):
+    src=read(folder,'routes')
+    terrain=read(folder,'terrain')
+    assert g.digest==src['source_sha256']==terrain['source_glb']
+    assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
+    sampler=routes.Surface(g)
+    actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
+    assert list(actual.values())==src['profiles']
+    for k,s in actual.items():
+        xyzh=np.asarray(s['points'])
+        assert np.isfinite(xyzh).all() and np.all(np.diff(xyzh[:,0])>0)
+        assert all(0<=i['sample']<len(xyzh) for i in s['labels'])
+        if k in ('Steps','Grove','Bridge'):assert s['max_jump_m']<=.191,(k,s['max_jump_m'])
+        if k in ('Cut','Crossing'):assert s['low_m']<min(xyzh[0,-1],xyzh[-1,-1])-2
+        if k=='Lotus':assert s['high_m']-s['low_m']<.015
+        if k=='Bridge':assert s['high_m']>max(xyzh[0,-1],xyzh[-1,-1])+4
+    assert actual['Steps']['change_m']>0 and actual['Hillside']['change_m']<0
+    return dict(section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
+                section_change_m={k:s['change_m'] for k,s in actual.items()})
+
+
+def verify(folder):
+    g=Model(folder/'CSU.glb')
+    result=geometry(folder,g)
+    result.update(sections(folder,g))
+    blend=folder/'CSU.blend'
+    with blend.open('rb') as f:result['blend_sha256']=hashlib.file_digest(f,'sha256').hexdigest()
+    (folder/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf8')
+    print(json.dumps(result,ensure_ascii=False))
+    return result
+
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--out',type=Path,default=OUT)
+    verify(ap.parse_args().out)

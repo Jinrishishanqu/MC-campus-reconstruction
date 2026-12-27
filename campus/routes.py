@@ -1,0 +1,160 @@
+"""Ground sections measured by vertical intersection with the exported GLB.
+
+Polylines are inspection sections, not surveyed routes or wayfinding advice.
+No part of this script rebuilds paths from an independent terrain surface.
+"""
+from dataclasses import dataclass
+from pathlib import Path
+import argparse
+import json
+import numpy as np
+import shapely as sh
+from shapely.geometry import LineString
+from model import Model,enu
+from layout import ASCENT,OUT,PIERS
+from grove import WALKS,RIDE
+from skybridge import PLAN
+from crossings import TUBES
+from fan import WINGS
+
+
+@dataclass(frozen=True)
+class Section:
+    key:str
+    name:str
+    group:str
+    caption:str
+    labels:tuple
+    path:object
+    step:float=1.
+
+
+def sections():
+    """Named anchors are distances on the specified line, not indices."""
+    east=WINGS[0]
+    a=31.0
+    x,y=east.xy(a,east.r+1.75)
+    lake=PIERS['LN']
+    stations=[(142,-662),(142,-676),(142,-694),(142,-714)]
+    return [
+        Section('Hillside','情人坡 · D 座至柳岸','XX','取草坡纵向断面。末端是沿湖小径，水面标高另计。',
+            ('D 座前','坡脚路','草坪','柳岸'),stations,.5),
+        Section('Fan','D 座东翼 · 覆土与主坡','XX','自覆土坡顶穿过环路，下至柳岸。门口与挡墙会改变邻近断面。',
+            ('覆土高点','环路','坡地','近岸'),[(x,y),east.xy(a,east.out(a)+3), (159,-690),(160,-712)],.35),
+        Section('Bridge','清水路 · 两端踏步与拱顶','LINK','读取可走的桥面和踏步，避开上方棚顶。底图桥线只覆盖主跨。',
+            ('潇湘侧','桥顶','麓南侧'),PLAN,.128),
+        Section('Cycle','麓南 · 西侧骑行道','LN','沿围墙内侧的步行线。两端补线按环境改造资料估计。',
+            ('北段','升华西侧','南段'),RIDE,1.4),
+        Section('Lotus','半月湖 · 曲桥至亭前','LN','桥面剖面体现桥板与水位差。桥位与尺寸由俯拍透视拟合。',
+            ('西南岸','曲桥','六角亭'),lake,.43),
+        Section('Avenue','岳麓山 · 牌楼至图书馆','YL','沿观云池东侧取地面样带。忽略行道树、花池与建筑，反映谷地坡向。',
+            ('南门','南广场','池东岸','云麓园','馆前'),
+            [(-845,1124),(-874,1384),(-842,1429),(-858,1517),(-891,1555),(-897,1614),(-909,1656)],1.55),
+        Section('Grove','憩园 · 南坡至月云亭','YL','南侧曲折山路与广场铺地，局部石阶按地形示意。',
+            ('南麓','山路','转角','月云亭'),[*WALKS[0],(-1294,2040),(-1302.4,2041.75)],.11),
+        Section('Steps','云麓山庄 · 登山口至山林','YL','沿地图中向北延续的山径取样，仅表现校界附近的一段。',
+            ('山庄后','石阶','山径上端'),ASCENT,.11),
+        *[Section(key,t.name,'XX','按下沉道路纵剖取线，只取路面，不含横跨的上层通道。洞口和埋深待工程图校核。',
+            ('北口','最低处','南口'),[(x+2.83,-s) for s,x in t.points],.614)
+           for key,t in zip(('Cut','Crossing'),TUBES)]
+    ]
+
+
+def category(n,mat):
+    e=n['extras']
+    name=n['name']
+    r=e['role']
+    if r in ('ground','land') and mat not in ('soil','hedge','metal','wall','lane','water'):return 'site'
+    if r=='underpass' and mat=='road':return 'cut'
+    if e.get('skybridge') and '主梁' in name and mat in ('stone','paver'):return 'qingshui'
+    if '桥面、栏板' in name and mat in ('paver','road'):return 'deck'
+    if '半月湖' in name and '折桥' in name and mat=='paver':return 'pier'
+    if '登山口与青石步道' in name:return 'steps'
+    if '憩园与月云亭' in name and mat=='paver':return 'garden'
+    if e.get('parent_osm')=='way/381902395' and mat=='field':return 'terrace'
+    return ''
+
+
+class Surface:
+    def __init__(self,glb):
+        pieces=[]
+        tags=[]
+        for i,node in enumerate(glb.nodes):
+            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting'):continue
+            for part in glb.parts(i):
+                tag=category(node,part.material)
+                if not tag:continue
+                p=enu(glb.world(i,part))[part.indices]
+                pieces.append(p)
+                tags.extend([tag]*len(p))
+        t=np.concatenate(pieces)
+        u=t[:,1]-t[:,0]
+        v=t[:,2]-t[:,0]
+        self.det=u[:,0]*v[:,1]-u[:,1]*v[:,0]
+        good=abs(self.det)>1e-8
+        self.det=self.det[good]
+        self.tag=np.array(tags)[good]
+        self.o=t[good,0]
+        self.u,self.v=u[good],v[good]
+        corners=t[good,:,:2]
+        self.tree=sh.STRtree(sh.box(*(corners.min(axis=1)-.0005).T,*(corners.max(axis=1)+.0005).T))
+
+    def query(self,xy,groups):
+        idx,f=self.tree.query(sh.points(xy))
+        ok=np.isin(self.tag[f],groups)
+        idx,f=idx[ok],f[ok]
+        dx,dy=(xy[idx]-self.o[f,:2]).T
+        a=(dx*self.v[f,1]-dy*self.v[f,0])/self.det[f]
+        b=(dy*self.u[f,0]-dx*self.u[f,1])/self.det[f]
+        good=(a>=-1.e-4)&(b>=-1.e-4)&(a+b<=1.0001)
+        heights=self.o[f,2]+a*self.u[f,2]+b*self.v[f,2]
+        z=np.full(len(xy),-np.inf)
+        np.maximum.at(z,idx[good],heights[good])
+        return z
+
+
+def measure(surface,sec):
+    line=sec.path if isinstance(sec.path,LineString) else LineString(sec.path)
+    d=np.linspace(.008,line.length-.008,int(np.ceil(line.length/sec.step))+1)
+    xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
+    targets={'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],
+             'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
+    h=surface.query(xy,targets.get(sec.key,['site']))
+    valid=np.isfinite(h)
+    if not valid.all():
+        missing=np.where(~valid)[0]
+        raise ValueError((sec.key,len(missing),np.round(xy[missing[:5]],2).tolist()))
+    n=len(h)
+    marks=np.linspace(0,n-1,len(sec.labels)).round().astype(int)
+    if sec.key in ('Cut','Crossing'):marks[1]=np.argmin(h)
+    if sec.key=='Bridge':marks[1]=np.argmax(h)
+    if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
+                                    [(-874,1384),(-850,1470),(-891,1555)]]
+    if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
+    if sec.key=='Hillside':marks[1:3]=np.rint([14/sec.step,32/sec.step]).astype(int)
+    return dict(key=sec.key,title=sec.name,campus=sec.group,note=sec.caption,
+        length_m=round(line.length,2),low_m=round(h.min(),3),high_m=round(h.max(),3),
+        change_m=round(h[-1]-h[0],3),max_jump_m=round(np.max(abs(np.diff(h))),3),
+        labels=[dict(label=k,sample=int(i)) for k,i in zip(sec.labels,marks)],
+        # Each row is chainage, east, north, relative elevation.
+        points=np.column_stack((d,xy,h)).round(3).tolist())
+
+
+def write(folder,model=None):
+    if model is None:model=Model(folder/'CSU.glb')
+    surface=Surface(model)
+    items=[]
+    for sec in sections():
+        item=measure(surface,sec)
+        items.append(item)
+        print(sec.key,len(item['points']),[(j['label'],item['points'][j['sample']][-1]) for j in item['labels']],
+              'jump',item['max_jump_m'])
+    data=dict(source_sha256=model.digest,columns=['distance_m','east_m','north_m','height_m'],profiles=items)
+    (folder/'routes.json').write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
+    return data
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('--out',type=Path,default=OUT)
+    write(p.parse_args().out)

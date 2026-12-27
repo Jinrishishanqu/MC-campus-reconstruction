@@ -52,6 +52,10 @@ session.lock
 !/docs/assets/cover.png
 !/采集/手机拍摄卡.png
 
+# 只允许提交建模程序生成或由 CC0 素材派生的材质库。
+!/campus/data/materials/*.jpg
+!/campus/data/materials/*.png
+
 # 只纳入校区生成的工程、浏览页、渲染图和统计表。影像资料包与运行缓存保留在本地。
 !/output/xiaoxiang/
 /output/xiaoxiang/*

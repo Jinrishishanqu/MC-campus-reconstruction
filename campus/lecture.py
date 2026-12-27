@@ -6,6 +6,7 @@ REFS='ZNMAP / ZNMPB / ZNTUAN-01 / ZNDII-01 / ZNSH-01 / ZNSH-04 / ZNGRAD-02'
 def model():
     from geometry import Mesh
     m=Mesh('19 | 潇湘场馆剖看','中南讲堂 · 舞台与座席',campus='XX',role='inside',
+           parent_osm='way/272333087',unit='1F',storey=1,part='中南讲堂舞台与座席',ceiling=False,
         refs=REFS,basis='点位、活动实景与功能拟合',
         notes='南翼位置由地图与资生院活动区核对。棕红座席、木饰面和浅墙取自典礼实景。舞台朝向、走道和排数示意。')
     def cub(x,z,w,d,b,t,p):m.block(x,-z,w,d,b,t,p)

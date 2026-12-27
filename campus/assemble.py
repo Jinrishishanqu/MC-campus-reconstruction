@@ -33,6 +33,7 @@ import crossings
 from works import SITES,build_sites
 
 from frames import VIEWS,SOUTH,STREETS
+from interiors import render as indoor
 ORIGINAL={k:r[-1] for k,r in SOUTH.items()}
 
 
@@ -146,13 +147,14 @@ def studio():
     s=bpy.context.scene
     base.studio(s)
     lighting(s)
+    indoor.lamps()
     for name,(target,width,az,elev,_) in VIEWS.items():
         base.camera(name,target,width,az,elev)
     street_cameras()
     bpy.data.objects['Studio floor'].scale=(2.,2.,1.)
     s.camera=bpy.data.objects['Trio']
     s['attribution']=ATTR+' · '+EXTRA
-    s['model']='中南大学 · 潇湘、麓南、岳麓山 | v0.2 · 跨期外观复原'
+    s['model']='中南大学 · 潇湘、麓南、岳麓山 | v0.3 · 建筑与分层空间'
     s.render.resolution_y=round(s.render.resolution_x*VIEWS['Trio'][-1])
     for screen in bpy.data.screens:
         for area in screen.areas:
@@ -216,7 +218,7 @@ def make(folder,export):
     materials=surfaces.finish(meshes)+len(arboretum.CUTOUTS)
     per_campus,unique=registry(meshes,folder)
     counts={code:dict(Counter(k for c,k,i,g,p in FEATURES if c==code)) for code in ('YL','LN','LINK')}
-    metrics=dict(version='0.2',texture_images=materials,site_m2={NAMES[c]:round(g.area,1) for c,g in BORDERS.items()},
+    metrics=dict(version='0.3',texture_images=materials,site_m2={NAMES[c]:round(g.area,1) for c,g in BORDERS.items()},
         total_m2=round(sum(g.area for g in BORDERS.values()),1),
         terrain_datum_m=DATUM,mountain=mountain,foothills_outside_m2=round(FOOTHILLS.area,1),
         building_features=unique,building_parts=per_campus,skipped_envelopes=OMITTED,
@@ -334,7 +336,8 @@ def render(folder,views,width,samples,suffix,device,clay=False):
         for o in ridge_objects:o.hide_render=not (name.startswith('Walk') or name=='Mountain')
         try:
             for o in hide:o.hide_render=True
-            bpy.ops.render.render(write_still=True)
+            with indoor.prepare(s,name):
+                bpy.ops.render.render(write_still=True)
         finally:
             for o in hide:o.hide_render=False
         msg('Rendered '+name)

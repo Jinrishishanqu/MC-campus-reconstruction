@@ -7,6 +7,7 @@ from pathlib import Path
 import runpy
 import shutil
 import struct
+import sys
 import tarfile
 from urllib.request import urlopen
 
@@ -40,7 +41,11 @@ assert all('indices' in p and p.get('mode',4)==4 for m in g['meshes'] for p in m
 config=out/'views.json'
 views=json.loads(config.read_bytes()) if config.exists() else {}
 if args.frames.exists():
-    frames=runpy.run_path(str(args.frames))
+    sys.path.insert(0,str(args.frames.resolve().parent))
+    try:
+        frames=runpy.run_path(str(args.frames))
+    finally:
+        sys.path.pop(0)
     names={k:t for k,t,_ in frames['MENU']}
     names.update(Fan='D 座扇形教室',NorthA='A 座门廊',GardenB='B 座内院',PortalD='D 座东翼',Mountain='山麓全景')
     views['aerial']={k:[names.get(k,k),*v] for k,v in {**frames['SOUTH'],**frames['VIEWS']}.items()}

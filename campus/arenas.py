@@ -42,6 +42,7 @@ def arc():
 
 def courts():
     m=Mesh(GROUP,'体育馆 · 比赛场与看台示意',campus='XX',role='inside',
+           parent_osm='way/983556518',unit='1F',storey=1,part='比赛场与看台',ceiling=False,
            refs='GYMPHOTO-06 / GYMPHOTO-08 / GYMPHOTO-10 / GYMPHOTO-11 / GYM-SPORT',
            basis='场地实景配色与功能示意',notes='只展示比赛区域，场地尺寸和座席排布为游览示意。')
     l=Local(m,-446,48.5,0)
@@ -79,6 +80,7 @@ def courts():
             l.beam((u,v,27.23 if i%2 else 24.21),(u+4.4,v,24.21 if i%2 else 27.23),.21,'tile')
     m.finish()
     m=Mesh(GROUP,'游泳馆 · 泳道和出发台示意',campus='XX',role='inside',
+           parent_osm='way/1253865410',unit='1F',storey=1,part='泳道与出发台',ceiling=False,
            refs='GYMPHOTO-07 / GYM-SPORT',basis='场地实景配色与功能示意',
            notes='主池十道按常见竞赛池布局示意。没有从照片量取池长或深度。')
     l=Local(m,-541,83,radians(20))

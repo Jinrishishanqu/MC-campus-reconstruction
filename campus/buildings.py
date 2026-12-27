@@ -115,61 +115,13 @@ def marker(m,e,l):
 
 
 def auditorium(m,e,l):
-    # The street facade is a broad upper strip with entrance doors underneath.
-    m.prism(e.shape,.03,10.8,'tile')
-    l.block(4,0,51.5,23.8,10.8,13.27,'pewter')
-    l.block(4,0,52.5,24.8,13.27,13.7,'roof')
-    l.block(-25.5,0,11.1,25,.1,10.92,'ivory')
-    l.block(-31.11,0,.47,20.9,.4,3.93,'red')
-    for j in range(-9,10,3):
-        l.block(-31.35,j,.17,2.4,.41,3.42,'shade')
-        l.block(-31.47,j,.08,.1,.41,3.42,'cocoa')
-    l.block(-32.1,0,4.9,24,4,4.49,'stone')
-    l.block(-32.2,0,5.12,24.3,4.51,4.94,'red')
-    for j in range(-10,11,4):
-        l.block(-31.1,j,.33,3.42,5.53,9.24,'sky')
-        for dy in [-.84,0,.84]:
-            l.block(-31.32,j+dy,.11,.14,5.53,9.32,'tile')
-        l.block(-31.35,j,.22,3.47,7.14,7.37,'tile')
-    for j in range(-12,13,4):
-        l.block(-31.39,j,.77,.62,4.94,10.75,'light')
-    l.block(-31.22,.1,.93,25.8,10.49,11.01,'wall')
-    l.block(-32.31,0,1,5.7,4.2,5.55,'red')
-    l.sign('礼堂',-32.85,0,4.91,1.03,'ivory',turn=-pi/2,spacing=1.38)
-    for s in (-1,1):
-        for j in range(-15,29,5):
-            l.block(j,12.5*s,1.38,.4,.5,8.6,'pewter')
-            l.block(j,12.73*s,1.16,.15,2.7,8.14,'glass')
-    for j in range(4):
-        l.block(-35.48+j*.82,0,.84,21.1,-.26,.25+.13*j,'paver')
+    from interiors import theatre
+    theatre.build(m,e,l)
 
 
 def canteen(m,e,l):
-    facade(m,e.shape,4,18.6,wall='dark',style='campus',pitch=4.3)
-    # Steps and trussed shade on the entry side. Rise and axis are approximate.
-    l=Local(m,*rot(l.x,l.y,l.a,-6,0),l.a)
-    for k in range(4):
-        v=4.5*k
-        l.block(32.5,2,10.9,34,v+.1,v+.49,'wall')
-        for u in (-13,13):
-            l.block(37.1,u,.7,.68,v,v+4.68,'light')
-        s=(-1)**k
-        for j in range(16):
-            l.block(36,s*(-11.25+1.5*j),3,1.6,v+j*.278,v+.43+j*.278,'light')
-    for j in range(14):
-        v=-16+j*2.7
-        z=20.1-.008*v*v
-        l.block(36,v,18,2.72,z-.25,z,'chalk')
-        l.beam((28,v,17.4),(43,v,z-.28),.24,'coping')
-        l.beam((28,v,z),(43,v,17.3),.19,'light')
-        if j%4==1:
-            l.block(42,v,.44,.44,0,z,'light')
-    l.block(37.8,-14.71,1.12,3.28,.13,18.6,'charcoal')
-    l.sign('二食堂',38.45,-14.71,10.8,1.67,'brass',turn=pi/2,vertical=True,spacing=1.91)
-    for j in range(19):
-        l.block(38+j*.44,16.5,.46,5,-.08,4.52-.227*j,'tile')
-    for v in (13.94,19.1):
-        l.beam((38,v,5.3),(46.35,v,1.02),.24,'tile')
+    from interiors import dining
+    dining.build(m,e,l)
 
 
 def other(m,e,l):
@@ -338,7 +290,7 @@ def generate(ground,entries=ENTRIES):
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if e.style not in ('bridge','gate','site','tiered','depot'):
+        if e.style not in ('bridge','gate','site','tiered','depot','canteen'):
             m.prism(g,-3.4,.015,'base')
         if e.style=='depot':
             import approach

@@ -41,6 +41,7 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False):
     if bridge:landscape.skybridge.draw(ground)
     if arboretum.POSITIONS:arboretum.generate()
     fixtures.emit()
+    indoor.lamps()
     for o in bpy.context.scene.objects:
         if (chosen(o) or o not in n0) and o.type=="MESH":surfaces.project(o)
     for k,(target,w,a,b,_) in VIEWS.items():

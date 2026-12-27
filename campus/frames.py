@@ -149,3 +149,6 @@ STREETS={
 
 from interiors.cameras import presets, CUTS, LIGHTS, INTERIOR
 presets(VIEWS,STREETS)
+for key,owner in [('Lecture',272333087),('Court',983556518),('Swim',1253865410)]:
+    CUTS[key]=(owner,1)
+    INTERIOR[key]=(owner,1,next(title for k,title,_ in MENU if k==key))

@@ -9,25 +9,59 @@
 </head>
 <body>
 <main id="stage" aria-label="校园三维模型"></main>
-<header><strong>中南大学 <span>校园复原</span></strong><b id="ver">3D</b><button id="menu" aria-expanded="true">收起</button></header>
-<section id="panel">
-<div id="tabs"></div>
-<label>鸟瞰与剖面<select id="sky"></select></label>
-<label>近景与街道<select id="walk"></select></label>
-<label>建筑定位<input type="search" id="search" placeholder="试试 民主楼、图书馆、三教" autocomplete="off"></label>
-<div id="hits"></div>
-<div id="options">
-<label><input type="checkbox" id="clay">白模</label>
-<label><input type="checkbox" id="tree" checked>植被</label>
-<label><input type="checkbox" id="ridge">山体</label>
-<label><input type="checkbox" id="works" checked>在建</label>
-</div>
-<article id="note"></article>
-<p>左键旋转 · 右键平移 · 滚轮缩放<br>触屏单指旋转，双指缩放或平移</p>
-<div class="row"><button id="reset">重置视角</button><button id="share">复制视角链接</button></div>
-</section>
-<footer>非官方复原 · 尺度及高程含估算　<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · <a href="https://polyhaven.com/license">Poly Haven</a> · <a href="https://github.com/Jinrishishanqu/MC-campus-reconstruction">GitHub</a></footer>
-<div id="splash"><div><small>YUELU　/　LUNAN　/　XIAOXIANG</small><h1>中南大学校园复原</h1><p id="state" role="status">正在准备三校区模型…</p><progress id="load"></progress><button id="retry" hidden>重新加载</button></div></div>
-<script>if(location.protocol==='file:')document.querySelector('#state').textContent='请通过 GitHub Pages 打开，或在项目根目录运行 python -m http.server 8000 --directory docs，然后访问 localhost:8000。'</script>
+<nav id="places" aria-label="校区位置" hidden></nav>
+<header class="card">
+  <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+    <rect width="36" height="36" rx="10" fill="#155448"/>
+    <path d="M5 23 14 9l6 9 4-6 7 11M7 26h22M11 22l3-5 3 5" stroke="#fffcf1" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>
+  <div><strong>中南大学 <span>校园复原</span></strong><small id="ver">三维建筑与地形</small></div>
+  <button id="menu" aria-expanded="true" aria-controls="panel">收起</button>
+</header>
+<aside id="panel" class="card">
+  <nav id="tabs" aria-label="切换校区"></nav>
+  <label class="searchBox" for="search">建筑与室内
+    <input type="search" id="search" placeholder="搜索校区、楼名或房号" autocomplete="off">
+  </label>
+  <div id="hits" aria-live="polite"></div>
+  <div id="modes" role="group" aria-label="浏览方式">
+    <button data-mode="scene">校园</button><button data-mode="room">楼层</button><button data-mode="route">地形</button>
+  </div>
+  <section id="scenePanel">
+    <label>鸟瞰与建筑<select id="sky"></select></label>
+    <label>近景与街道<select id="walk"></select></label>
+    <button id="stepIn" hidden>查看室内</button>
+  </section>
+  <section id="roomPanel" hidden>
+    <label>可分层查看的建筑<select id="host"></select></label>
+    <div id="floors" aria-label="楼层"></div>
+    <label>楼层与室内视角<select id="inside"></select></label>
+    <div class="row"><button id="floorOnly">整层剖面</button><button id="outside">回到楼外</button></div>
+    <div id="parts"></div>
+  </section>
+  <section id="routePanel" hidden>
+    <label>道路与地形断面<select id="line"></select></label>
+    <svg id="profile" viewBox="0 0 310 108" role="img" aria-label="沿线高程变化"></svg>
+    <input id="chain" type="range" min="0" max="1" aria-label="沿线里程">
+    <output id="grade"></output><div id="stops"></div>
+  </section>
+  <div id="options">
+    <label><input type="checkbox" id="clay">白模</label>
+    <label><input type="checkbox" id="tree" checked>植被</label>
+    <label><input type="checkbox" id="ridge">山体</label>
+    <label><input type="checkbox" id="works" checked>在建</label>
+  </div>
+  <article id="note" aria-live="polite"></article>
+  <details id="refs"><summary>建模依据</summary><div id="sources"></div></details>
+  <div class="row bottom"><button id="reset">重置视角</button><button id="share">复制视角链接</button></div>
+  <p class="help">拖动旋转，右键平移，滚轮缩放。点选楼体查看资料。室内可用 W A S D 移动，拖动环视。</p>
+  <a class="sourceLink" target="_blank" rel="noopener" href="./Sources.html">打开全部资料索引 ↗</a>
+</aside>
+<div id="compass" class="card"><button id="north" title="转向正北" aria-label="转向正北"><svg viewBox="0 0 44 44" width="44" height="44" id="needle"><text x="22" y="11" text-anchor="middle">N</text><path fill="#cd583a" d="M22 13 15 29 22 25 29 29Z"/><path fill="#2a5247" d="M22 35 15 29 22 25 29 29Z"/></svg></button>
+<button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button></div>
+<div id="caption" class="card" hidden></div>
+<footer>非官方复原　<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · <a href="https://polyhaven.com/license">Poly Haven</a> · <a href="https://github.com/Jinrishishanqu/MC-campus-reconstruction">GitHub</a></footer>
+<div id="splash"><div><small>岳麓山　/　麓南　/　潇湘</small><h1>中南大学校园复原</h1><p id="state" role="status">正在准备三校区模型…</p><progress id="load"></progress><button id="retry" hidden>重新加载</button></div></div>
 <script type="module" src="./viewer.js"></script>
-</body></html>
+</body>
+</html>

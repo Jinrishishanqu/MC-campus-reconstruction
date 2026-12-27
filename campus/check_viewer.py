@@ -1,0 +1,131 @@
+"""Exercise a file bundle or locally routed copy of Pages, without outside traffic."""
+import argparse
+import mimetypes
+from pathlib import Path
+from urllib.parse import urlsplit
+from PIL import Image,ImageStat
+from playwright.sync_api import sync_playwright
+
+from layout import OUT
+
+
+def check(folder,save,channel='msedge',web=None,quick=False):
+    save.mkdir(exist_ok=True,parents=True)
+    with sync_playwright() as api:
+        browser=api.chromium.launch(channel=channel,headless=True,chromium_sandbox=True,
+          args=['--disable-background-networking','--no-default-browser-check'])
+        try:
+            context=browser.new_context(offline=not web,viewport={'width':1430,'height':902},device_scale_factor=1)
+            failures=[]
+            external=[]
+            if web:
+                def offline(route):
+                    parsed=urlsplit(route.request.url)
+                    if parsed.hostname!='campus.invalid':
+                        external.append(parsed.hostname)
+                        route.abort()
+                        return
+                    path=(web/(parsed.path.lstrip('/') or 'index.html')).resolve()
+                    assert path.is_relative_to(web.resolve())
+                    kind='text/javascript' if path.suffix=='.js' else mimetypes.guess_type(path)[0]
+                    route.fulfill(path=path,content_type=kind or 'application/octet-stream')
+                context.route('**/*',offline)
+            page=context.new_page()
+            page.set_default_timeout(90000)
+            page.on('pageerror',lambda err:failures.append(str(err)[:350]))
+            page.on('console',lambda msg:print('Console',msg.text[:340],flush=True)
+                    if msg.type=='error' or 'WebGL' in msg.text and 'performance' not in msg.text else None)
+            url='https://campus.invalid/' if web else (folder/'CSU.html').resolve().as_uri()
+            page.goto(url,timeout=180000,wait_until='domcontentloaded')
+            page.wait_for_function("()=>document.body.dataset.ready||!document.querySelector('#retry').hidden",
+                                   timeout=180000)
+            if not page.locator('#splash').is_hidden():raise ValueError(page.locator('#state').inner_text())
+            def shot(label):
+                page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                path=save/(label+'.png')
+                page.screenshot(path=str(path),timeout=120000)
+                with Image.open(path) as image:
+                    w,h=image.size
+                    thumb=image.crop((int(w*.42),int(h*.23),int(w*.92),int(h*.8)))
+                    st=ImageStat.Stat(thumb.convert('L'))
+                    assert st.stddev[0]>2,(label,st.stddev)
+                print(label,page.locator('body').get_attribute('data-view'),
+                      page.locator('#note strong').inner_text(),round(st.stddev[0],1),flush=True)
+            def view(key):
+                page.evaluate('key=>{location.hash=key}',key)
+                page.wait_for_function('key=>document.body.dataset.view===key',arg=key)
+            shot('atlas')
+            for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂']:
+                page.fill('#search',name)
+                if not page.locator('#hits button').count():raise AssertionError('Search '+name)
+            page.fill('#search','408')
+            page.locator('#hits button').first.click()
+            assert page.locator('#inside').input_value()=='s/Seminar'
+            shot('seminar')
+            page.locator('#floorOnly').click()
+            assert page.locator('#floors button').count()==6
+            shot('floor')
+            page.locator('#floors button',has_text='3F').click()
+            page.select_option('#inside','s/Immersive')
+            shot('immersive')
+            page.keyboard.press('w')
+            page.locator('#reset').click()
+            page.locator('#outside').click()
+            assert page.locator('#stepIn').is_visible()
+            page.mouse.click(860,452)
+            assert page.locator('#stepIn').is_visible()
+            if not quick:
+                page.locator('#stepIn').click()
+                page.select_option('#host','way/382786877')
+                page.locator('#floors button',has_text='2F').click()
+                page.select_option('#inside','s/Gilded')
+                shot('gilded')
+                page.locator('#clay').check()
+                page.locator('#floorOnly').click()
+                shot('clay')
+                page.locator('#clay').uncheck()
+                page.select_option('#host','way/289010341')
+                page.locator('#floors button',has_text='B1').click()
+                shot('dining')
+                view('a/Trio')
+                for mode in ['Campus','Lunan','Yuelu']:
+                    page.locator('#tabs [data-id="'+mode+'"]').click()
+                    shot(mode)
+                view('s/Fan')
+                shot('fan')
+                for key,owner in [('Lecture',272333087),('Court',983556518),('Swim',1253865410)]:
+                    view('a/'+key)
+                    assert page.locator('#host').input_value()=='way/'+str(owner)
+                    assert page.locator('#floorOnly').is_disabled()
+                    shot(key.lower())
+                view('a/ThirdFloor')
+                assert page.locator('#floors button.active').inner_text()=='3F'
+            page.locator('#modes [data-mode=route]').click()
+            page.select_option('#line','Qiuzhi')
+            assert page.locator('#line option').count()>=12
+            before=page.locator('#grade').inner_text()
+            page.locator('#stops button').first.click()
+            assert page.locator('#grade').inner_text()!=before
+            shot('profile')
+            page.set_viewport_size({'width':393,'height':852})
+            view('s/Forum')
+            shot('mobile')
+            page.locator('#menu').click()
+            assert page.locator('#roomPanel').is_visible()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            view('s/Entrance')
+            shot('phonegate')
+            assert not failures and not external,(failures,external)
+            print('OK',len(page.locator('canvas').all()),'canvas, no outside requests',flush=True)
+        finally:browser.close()
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--out',type=Path,default=OUT)
+    p.add_argument('--save',type=Path,required=True)
+    p.add_argument('--web',type=Path)
+    p.add_argument('--quick',action='store_true')
+    p.add_argument('--channel',default='msedge')
+    a=p.parse_args()
+    check(a.out,a.save,a.channel,a.web,a.quick)

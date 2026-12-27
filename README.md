@@ -2,7 +2,11 @@
 
 **[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)
 
-在线预览采用三校区建模快照，支持搜索楼名、切换近景和白模。下方保留早期单校区工程与试用存档的说明。
+本阶段集中复原三校区的建筑、室内、道路及坡地。可从[麓南三教四层](https://jinrishishanqu.github.io/MC-campus-reconstruction/#f/382796820/4)、[中南讲堂](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lecture)或[求知路剖面](https://jinrishishanqu.github.io/MC-campus-reconstruction/#r/Qiuzhi)进入。各楼精度不同，房间位置和地形含推定。
+
+[三校区建模与复现](campus/README.md) · [室内分层说明](campus/interiors/README.md) · [规划和 CAD 核查](campus/工程图件.md) · [建模记录](campus/工作记录.md) · [模型提取与离线查看](docs/预览说明.md#模型文件)
+
+以下保留早期单校区工程与试用存档的说明。
 
 在游戏外整理校园影像、设计建筑、生成方块，直接导出能在原版 Minecraft 中游览的世界。第一阶段先让六个校区从空中可辨认、主路能走通，后续逐栋补齐外立面、室内路线和陈设。玩家无需在游戏里手建或使用 WorldEdit。
 

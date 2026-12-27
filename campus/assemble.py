@@ -327,20 +327,10 @@ def render(folder,views,width,samples,suffix,device,clay=False):
         s.render.resolution_x=width
         s.render.resolution_y=round(width*ratio)
         s.render.filepath=str(folder/(name+suffix+'.png'))
-        hide=[]
-        if name=='Lecture':
-            hide=[o for o in s.objects if o.get('osm')=='way/272333087' and not o.hide_render]
-        if name in ('Court','Swim'):
-            hide=[o for o in s.objects if (o.get('osm') in ('way/983556518','way/1253865410',
-                        'way/1253865411') or '两馆广场' in o.name) and not o.hide_render]
         ridge_objects=[o for o in s.objects if o.get('role')=='ridge']
         for o in ridge_objects:o.hide_render=not (name.startswith('Walk') or name=='Mountain')
-        try:
-            for o in hide:o.hide_render=True
-            with indoor.prepare(s,name):
-                bpy.ops.render.render(write_still=True)
-        finally:
-            for o in hide:o.hide_render=False
+        with indoor.prepare(s,name):
+            bpy.ops.render.render(write_still=True)
         from PIL import Image, ImageStat
         with Image.open(s.render.filepath) as frame:
             stat=ImageStat.Stat(frame.convert('L'))

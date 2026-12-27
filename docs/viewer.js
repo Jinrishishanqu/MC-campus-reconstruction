@@ -1,331 +1,583 @@
 import * as T from './assets/three.js';
 import {OrbitControls} from './assets/orbit.js';
-const $ = id => document.getElementById(id);
-const scene = new T.Scene(), targets = [], batches = [], forests = [];
-const school = {XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'校际'};
-const labels = {Plan:'潇湘平面',Smart:'智能信息大楼',West:'西南片区',Humanities:'文科楼',Public:'公共教学楼',CrossDiscipline:'交叉学科楼',Medical:'医学生命科学楼',Physics:'物理楼',Arts:'建筑与艺术楼',Chemistry:'化学楼',Faculties:'东南院系楼群',Science:'岳麓山西片区',Shenghua:'升华雕塑',OldLibrary:'老图书馆片区'};
-const vec = ([x,y,z]) => new T.Vector3(x,z,-y);
-const rad = T.MathUtils.degToRad;
-const small = matchMedia('(max-width:660px)');
-let renderer, camera, controls, config, current, resizeCamera, scheduled=false;
-let clay, selected, focusBox, sun;
-const displayName=(e,name)=>name.startsWith(school[e.campus])?name:school[e.campus]+' · '+name;
-const fail = err => {
-  console.error(err);
-  $('splash').hidden=false;
-  $('state').textContent='加载失败，请检查网络和浏览器 WebGL 2 支持。'+err.message;
-  $('load').hidden=true;
-  $('retry').hidden=false;
-  $('retry').onclick=()=>location.reload();
-};
-async function get(path) {
-  const r=await fetch('./assets/'+path);
-  if (!r.ok) throw Error(path+' '+r.status);
-  return r;
-}
-async function loadScene() {
-  config=await (await get('views.json')).json();
-  const {size,sha256}=config;
-  $('ver').textContent=config.version;
-  $('load').max=size;
-  $('load').value=0;
-  let count=0;
-  const stream=(await get('campus.bin?v='+sha256.slice(0,12))).body
-    .pipeThrough(new TransformStream({transform(chunk,c){
-      count+=chunk.length;
-      $('load').value=count;
-      $('state').textContent='下载三维模型　'+(count/1e6).toFixed(1)+' / '+(size/1e6).toFixed(1)+' MB';
-      c.enqueue(chunk);
-    }})).pipeThrough(new DecompressionStream('gzip'));
-  const data=await new Response(stream).arrayBuffer();
-  $('state').textContent='正在组装 '+config.buildings+' 个建筑分件和地形…';
-  if(crypto.subtle) {
-    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data));
-    if(Array.from(digest,n=>n.toString(16).padStart(2,'0')).join('')!==sha256)
-      throw Error('快照校验失败，请刷新页面');
-  }
-  const sizeJSON=new DataView(data).getUint32(12,true);
-  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,sizeJSON)));
-  const offset=i=>28+sizeJSON+(g.bufferViews[i].byteOffset||0);
-  const bitmap=await Promise.all(g.images.map(async im=>{
-    const bytes=new Uint8Array(data,offset(im.bufferView),g.bufferViews[im.bufferView].byteLength);
-    const pic=await createImageBitmap(new Blob([bytes],{type:im.mimeType}),{colorSpaceConversion:'none'});
-    const tex=new T.Texture(pic);
-    tex.wrapS=tex.wrapT=T.RepeatWrapping;
-    tex.flipY=false;
-    tex.needsUpdate=true;
-    return tex;
-  }));
-  const texture=info=>info?bitmap[g.textures[info.index].source]:null;
-  const materials=g.materials.map(m=>{
-    const p=m.pbrMetallicRoughness||{}, [r,b,c,a]=p.baseColorFactor||[1,1,1,1];
-    const map=texture(p.baseColorTexture);
-    if(map)map.colorSpace=T.SRGBColorSpace;
-    const n=m.normalTexture?.scale??1;
-    return new T.MeshStandardMaterial({
-      color:new T.Color(r,b,c),map,roughness:p.roughnessFactor??1,
-      metalness:p.metallicFactor??1,side:T.DoubleSide,
-      normalMap:texture(m.normalTexture),normalScale:new T.Vector2(n,n),
-      opacity:a,transparent:m.alphaMode==='BLEND',depthWrite:m.alphaMode!=='BLEND',
-      alphaTest:m.alphaMode==='MASK'?(m.alphaCutoff??.5):0
-    });
-  });
-  const attr=i=>{
-    const a=g.accessors[i],n={SCALAR:1,VEC2:2,VEC3:3}[a.type];
-    const C={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
-    return new T.BufferAttribute(new C(data,offset(a.bufferView)+(a.byteOffset||0),a.count*n),n);
-  };
-  const geo=g.meshes.map(m=>m.primitives.map(p=>{
-    const q=new T.BufferGeometry();
-    for(const [src,dst] of [['POSITION','position'],['NORMAL','normal'],['TEXCOORD_0','uv']])
-      if(p.attributes[src]!=null)q.setAttribute(dst,attr(p.attributes[src]));
-    q.setIndex(attr(p.indices));
-    q.computeBoundingBox();
-    return [q,materials[p.material]];
-  }));
-  const trees=new Map();
-  for(const node of g.nodes){
-    const {mesh,extras:e,name}=node;
-    const root=new T.Group();
-    if(node.translation)root.position.fromArray(node.translation);
-    if(node.rotation)root.quaternion.fromArray(node.rotation);
-    if(node.scale)root.scale.fromArray(node.scale);
-    root.updateMatrix();
-    if(e.role==='trees'){
-      const key=[mesh,Math.floor(root.position.x/110),Math.floor(root.position.z/110)].join('/');
-      if(!trees.has(key))trees.set(key,{mesh,list:[]});
-      trees.get(key).list.push(root.matrix);
-      continue;
-    }
-    for(const [q,mat] of geo[mesh]){
-      const obj=new T.Mesh(q,mat);
-      obj.castShadow=!mat.transparent;
-      obj.receiveShadow=true;
-      obj.userData.base=mat;
-      root.add(obj);
-    }
-    scene.add(root);
-    batches.push({root,e,name});
-    if(e.role==='building')targets.push({root,e,name});
-  }
-  // A single instanced proxy per distant tree keeps the overview usable.
-  const proxy=new T.IcosahedronGeometry(1,0);
-  const far=new T.InstancedMesh(proxy,new T.MeshLambertMaterial(),g.nodes.length);
-  const temp=new T.Matrix4(),shape=new T.Matrix4().makeScale(3.64,3.23,3.64).setPosition(0,6.1,0);
-  const palette=['#4d713d','#628343','#718847','#506e49'].map(c=>new T.Color(c));
-  const groups=new Map();
-  for(const {mesh,list} of trees.values()){
-    if(!groups.has(mesh))groups.set(mesh,[]);
-    groups.get(mesh).push(...list);
-  }
-  for(const [mesh,list] of groups){
-    const parts=geo[mesh].map(([q,m])=>{
-      const obj=new T.InstancedMesh(q,m,list.length);
-      obj.frustumCulled=false;
-      scene.add(obj);
-      return obj;
-    });
-    forests.push({list,parts,mesh});
-  }
-  far.frustumCulled=false;
-  scene.add(far);
-  return ()=>{
-    let index=0;
-    const active=$('tree').checked&&!$('clay').checked;
-    const eye=camera.isPerspectiveCamera?camera.position:controls.target;
-    const radius=camera.isPerspectiveCamera?150:camera.right/camera.zoom<205?178:0;
-    for(const {list,parts,mesh} of forests){
-      let close=0;
-      if(active)for(const matrix of list){
-        const a=matrix.elements;
-        if((eye.x-a[12])**2+(eye.z-a[14])**2<radius*radius){
-          for(const part of parts)part.setMatrixAt(close,matrix);
-          close++;
-        }else{
-          far.setMatrixAt(index,temp.multiplyMatrices(matrix,shape));
-          far.setColorAt(index++,palette[mesh%4]);
-        }
-      }
-      for(const part of parts){
-        part.count=close;
-        part.visible=close>0;
-        part.instanceMatrix.needsUpdate=true;
-      }
-    }
-    far.count=index;
-    far.visible=index>0;
-    far.instanceMatrix.needsUpdate=true;
-    if(far.instanceColor)far.instanceColor.needsUpdate=true;
-  };
-}
+import {loadScene,unitKey,vec} from './scene.js';
 
-let updateTrees;
-function draw(){
-  if(scheduled)return;
-  scheduled=true;
-  requestAnimationFrame(()=>{
-    scheduled=false;
-    updateTrees();
-    renderer.render(scene,camera);
-    $('splash').hidden=true;
-  });
+const $=id=>document.getElementById(id);
+const names={XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'跨校区'};
+const campus={Trio:'全景',Campus:'潇湘',Lunan:'麓南',Yuelu:'岳麓山'};
+const scene=new T.Scene(),mobile=matchMedia('(max-width:720px)');
+const rad=T.MathUtils.degToRad;
+const north=new T.Vector3(0,0,-1),vertical=new T.Vector3(0,1,0);
+const state={current:'',mode:'scene',cut:null,indoor:null,host:null,selected:null};
+const t=new T.Vector3(),tmp=new T.Vector3();
+const river=new T.Group();
+const anchors=[],levels=new Map(),hosts=new Map(),targets=new Map();
+let renderer,camera,controls,model,cfg,sun,ambient,focus,resizeCamera;
+let scheduled=false,route=null,marker,eyeMode=false,lastRoom,lastRoute,sequence=0;
+
+function titleOf(e,name){
+  const p=names[e.campus];
+  return !p||name.startsWith(p)?name:p+' · '+name;
 }
-function layers(){
-  renderer.shadowMap.needsUpdate=true;
-  for(const {root,e,name} of batches){
-    const id=e.parent_osm||e.osm;
-    root.visible=!(e.role==='ridge'&&!$('ridge').checked ||
-      e.role==='works'&&!$('works').checked ||
-      e.role==='planting'&&(!$('tree').checked||$('clay').checked) ||
-      current==='a/Lecture'&&id==='way/272333087' ||
-      ['a/Court','a/Swim'].includes(current)&&
-      (['way/983556518','way/1253865410','way/1253865411'].includes(id)||name.includes('两馆广场')));
-    for(const obj of root.children)obj.material=$('clay').checked?clay:obj.userData.base;
-  }
-  draw();
+const shortName=u=>u.name.replace('麓南 · 麓南校区','麓南 · ').replace('（文法楼位置）',' · 文法楼').replace(/（马克思主义学院）$/,'');
+const label=n=>n<0?'B'+(-n):n+'F';
+const floorKey=unit=>'f/'+unit.parent.replace(/^way\//,'')+'/'+unit.storey;
+const floorFor=(id,n)=>levels.get(unitKey(id,n));
+const aliasFor=key=>key.startsWith('s/')?'Walk'+key.slice(2):key.slice(2);
+function roomFor(key){
+  const pair=cfg.rooms[aliasFor(key)];
+  return pair?floorFor('way/'+pair[0],pair[1]):null;
+}
+function button(text,fn,active=false){
+  const b=document.createElement('button');
+  b.textContent=text;
+  b.classList.toggle('active',active);
+  b.onclick=fn;
+  return b;
+}
+function link(text,url){
+  const a=document.createElement('a');
+  a.textContent=text;
+  a.href=url;
+  if(!url.startsWith('#')){a.target='_blank';a.rel='noopener noreferrer'}
+  return a;
 }
 function menu(show){
   $('panel').hidden=!show;
   $('menu').textContent=show?'收起':'浏览';
-  $('menu').setAttribute('aria-expanded',show);
+  $('menu').setAttribute('aria-expanded',String(show));
+  $('caption').hidden=show;
 }
-function openView(key){
-  let [mode,id]=key.split('/'), title, info, target, size, tilt, az, ratio;
-  let eye,lens;
-  selected=null;
-  if(mode==='s'&&Object.hasOwn(config.street,id)){
-    [title,eye,target,lens]=config.street[id];
-  }else if(mode==='b'&&targets[Number(id)]){
-    selected=targets[Number(id)];
-    const box=new T.Box3().setFromObject(selected.root);
-    const center=box.getCenter(new T.Vector3());
-    target=[center.x,-center.z,center.y];
-    size=Math.max(48,box.getSize(new T.Vector3()).length()*1.5);
-    az=17;tilt=28;ratio=.72;
-    title=displayName(selected.e,selected.name);
-    info=[selected.e.basis,selected.e.notes].filter(Boolean).join('。');
-  }else{
-    if(mode!=='a'||!Object.hasOwn(config.aerial,id))return openView('a/Trio');
-    [title,target,size,az,tilt,ratio]=config.aerial[id];
-    title=labels[id]||title;
-  }
-  current=key;
-  if(focusBox){scene.remove(focusBox);focusBox.dispose();focusBox=null}
-  if(selected){
-    focusBox=new T.BoxHelper(selected.root,0xc46526);
-    scene.add(focusBox);
-  }
-  $('ridge').checked=mode==='s'||id==='Mountain';
-  $('sky').value=mode==='a'?id:'';
-  $('walk').value=mode==='s'?id:'';
-  $('note').replaceChildren(document.createElement('strong'),document.createTextNode(info||'地貌按公开高程拟合，建筑细节与在建状态取自不同时间的资料。'));
-  $('note').firstChild.textContent=title;
-  for(const b of $('tabs').children)b.classList.toggle('active',b.dataset.id===id);
-  controls?.dispose();
-  const t=vec(target);
-  renderer.shadowMap.enabled=Boolean(eye||size<430);
-  const r=eye?90:Math.max(size*.65,55);
-  sun.target.position.copy(t);
-  sun.position.set(-500,850,420).add(t);
-  Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:2200});
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.normalBias=r/1200;
-  if(eye){
-    camera=new T.PerspectiveCamera(55,1,.1,8400);
-    camera.position.copy(vec(eye));
-    resizeCamera=a=>{
-      camera.aspect=a;
-      camera.fov=T.MathUtils.radToDeg(2*Math.atan(18/lens/Math.max(a,1.22)));
-    };
-  }else{
-    camera=new T.OrthographicCamera(-1,1,1,-1,.1,12000);
-    camera.position.setFromSphericalCoords(4800,rad(90-tilt),rad(az)).add(t);
-    resizeCamera=a=>{
-      const side=!$('panel').hidden&&!small.matches?320:0;
-      const w=size*Math.max(innerWidth/(innerWidth-side),a*ratio)*.53;
-      camera.left=-w;camera.right=w;camera.top=w/a;camera.bottom=-w/a;
-      if(side)camera.setViewOffset(innerWidth,innerHeight,-side/2,0,innerWidth,innerHeight);
-      else camera.clearViewOffset();
-    };
-  }
-  controls=new OrbitControls(camera,renderer.domElement);
-  controls.target.copy(t);
-  controls.maxPolarAngle=Math.PI*.49999;
-  controls.zoomToCursor=true;
-  controls.minDistance=.6;controls.maxDistance=6000;
-  controls.minZoom=.1;controls.maxZoom=Math.max(12,(size||10)/4);
-  controls.update();
-  controls.addEventListener('change',draw);
-  if(small.matches)menu(false);
-  history.replaceState(null,'','#'+key);
-  resize();
-  layers();
+function panel(mode){
+  for(const m of ['scene','room','route'])$(m+'Panel').hidden=m!==mode;
+  for(const b of $('modes').children)b.classList.toggle('active',b.dataset.mode===mode);
+  for(const id of ['tree','works','ridge'])$(id).parentElement.hidden=!!state.cut;
+  for(const b of $('tabs').children)b.classList.toggle('active',state.current==='a/'+b.dataset.id);
 }
+function note(title,text='',basis=[]){
+  const strong=document.createElement('strong');
+  strong.textContent=title;
+  $('caption').textContent=title;
+  $('note').replaceChildren(strong,document.createTextNode(text));
+  const refs=new Map();
+  for(const ref of basis){
+    for(const k of (ref||'').split(' / ')){
+      for(const [url,desc] of cfg.links[k]||[]){
+        if(!refs.has(url))refs.set(url,k+' · '+desc);
+      }
+    }
+  }
+  const pane=$('refs');
+  pane.hidden=!refs.size;
+  pane.open=false;
+  pane.querySelector('summary').textContent='建模依据 · '+refs.size+' 个来源';
+  $('sources').replaceChildren(...Array.from(refs,([u,x])=>link(x+' ↗',u)));
+}
+function displayRoom(unit,key){
+  const {parent,storey,parts}=unit;
+  $('host').value=parent;
+  const floorBtns=hosts.get(parent).map(u=>button(label(u.storey),()=>openView(floorKey(u)),u===unit));
+  $('floors').replaceChildren(...floorBtns);
+  const select=$('inside');
+  select.replaceChildren(new Option('本层剖面',floorKey(unit)));
+  for(const a of anchors.filter(v=>v.room===unit&&v.key.startsWith('s/'))){
+    select.add(new Option(a.caption,a.key));
+  }
+  select.value=key.startsWith('s/')?key:floorKey(unit);
+  $('parts').textContent=[...new Set(parts.filter(p=>!p.includes('推定')))].join('、');
+  $('floorOnly').disabled=!!state.cut;
+  $('floorOnly').onclick=()=>openView(floorKey(unit));
+  $('outside').onclick=()=>openView('b/'+targets.get(parent));
+  const title=state.cut?shortName(unit)+' · '+label(storey):cfg.street[key.slice(2)][0];
+  const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
+  let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if(state.cut)text+='已移开屋顶和其余楼层。';
+  else text+='移动为自由观察，不含碰撞限制。';
+  note(title,text,unit.refs);
+}
+function clean(x){
+  return x.normalize('NFKC').toLowerCase()
+    .replace(/麓南校区|南校区|南校(?=[一二三四五六七八九第礼])/g,'麓南')
+    .replace(/校本部|本部|岳麓山校区/g,'岳麓山').replace(/新校区|潇湘校区/g,'潇湘')
+    .replace(/第?([一二三])教(?:学楼)?/g,'$1教').replace(/马克思主义学院|马院/g,'马院')
+    .replace(/第?二食堂|升华餐饮楼/g,'二食堂').replace(/荷花塘/g,'荷花池')
+    .replace(/[。，·\s/\-（）()|、]/g,'');
+}
+function search(){
+  const hits=$('hits');
+  hits.replaceChildren();
+  const q=clean($('search').value);
+  if(!q)return;
+  const candidates=[];
+  function add(key,text,haystack,bias,unit){
+    let words=clean(haystack);
+    const roomNumber=q.match(/\d{3}$/)?.[0];
+    const campusId={潇湘:'XX',麓南:'LN',岳麓山:'YL'};
+    let query=q;
+    for(const [name,c] of Object.entries(campusId)){
+      if(query.startsWith(name)&&c===unit?.campus)query=query.slice(name.length);
+    }
+    if(!words.includes(query)&&!(roomNumber&&words.includes(roomNumber)&&words.includes(query.slice(0,-3))))return;
+    const score=clean(text)===q?-10:clean(text).includes(q)?bias:bias+2;
+    candidates.push([score,key,text]);
+  }
+  for(const a of anchors){
+    const u=a.room;
+    const extra=u?shortName(u)+' '+a.caption:'';
+    if(u&&/^\d{3}$/.test(q)&&!a.caption.includes(q))continue;
+    add(a.key,a.caption,a.caption+' '+extra,a.key.startsWith('s/')?1:3,u);
+  }
+  for(const u of levels.values()){
+    const h=shortName(u);
+    add(floorKey(u),h+' · '+label(u.storey)+' 剖面',h+' '+label(u.storey)+' '+u.parts.join(' '),5,u);
+  }
+  model.buildings.forEach(({e,name},i)=>{
+    const text=titleOf(e,name);
+    add('b/'+i,text,text,0,e);
+  });
+  const unique=new Set();
+  for(const [,key,text] of candidates.sort((a,b)=>a[0]-b[0])){
+    if(unique.has(text))continue;
+    unique.add(text);
+    hits.append(button(text,()=>{hits.replaceChildren();$('search').value='';openView(key)}));
+    if(unique.size>=40)break;
+  }
+  if(!unique.size)hits.textContent='未收录该名称。可以试试旧校区名或更短的楼名。';
+}
+function populate(){
+  for(const [id,title] of Object.entries(campus)){
+    const b=button(title,()=>openView('a/'+id));b.dataset.id=id;$('tabs').append(b);
+  }
+  for(const [key,[name,old,point]] of Object.entries({
+    Yuelu:['岳麓山校区','原校本部',[-1009,1716,66]],
+    Lunan:['麓南校区','原南校区',[-516,630,49]],
+    Campus:['潇湘校区','原新校区',[276,-519,56]]
+  })){
+    const el=button(name,()=>openView('a/'+key));
+    const sub=document.createElement('small');
+    sub.textContent=old;
+    el.append(sub);
+    el.campusPoint=vec(point);
+    $('places').append(el);
+  }
+  for(const [i,v] of model.buildings.entries())targets.set(v.id,i);
+  for(const u of cfg.levels){
+    levels.set(unitKey(u.parent,u.storey),u);
+    if(!hosts.has(u.parent))hosts.set(u.parent,[]);
+    hosts.get(u.parent).push(u);
+  }
+  for(const [id,items] of hosts){
+    items.sort((a,b)=>a.storey-b.storey);
+    $('host').add(new Option(shortName(items[0]),id));
+  }
+  for(const [id,mode,items] of [['sky','a',cfg.aerial],['walk','s',cfg.street]]){
+    const el=$(id);
+    el.add(new Option('选择视角…',''));
+    for(const [name,[caption]] of Object.entries(items)){
+      const key=mode+'/'+name;
+      const room=roomFor(key);
+      anchors.push({key,caption,room});
+      if(!room)el.add(new Option(caption,name));
+    }
+    el.onchange=()=>{if(el.value)openView(mode+'/'+el.value)};
+  }
+  for(const trip of cfg.routes)$('line').add(new Option(trip.title,trip.key));
+  lastRoom=roomFor('a/ThirdFloor')||cfg.levels[0];
+  lastRoute=cfg.routes[0].key;
+}
+
+function clearProfile(){
+  for(const o of [...river.children]){
+    o.geometry.dispose();
+    o.material.dispose();
+    river.remove(o);
+  }
+  route=null;
+  marker=null;
+}
+function sectionKey(key){return 'r/'+key}
+function atDistance(j){
+  if(!route||!marker)return;
+  const points=route.points;
+  j=T.MathUtils.clamp(Math.round(j),0,points.length-1);
+  const [s,x,y,z]=points[j];
+  $('chain').value=j;
+  marker.position.set(x,z+1.115,-y);
+  const a=points[Math.max(0,j-Math.round(5/route.step))],b=points[Math.min(points.length-1,j+Math.round(5/route.step))];
+  $('grade').textContent='里程 '+s.toFixed(1)+' m　相对高 '+z.toFixed(2)+' m　坡度 '+(100*(b[3]-a[3])/(b[0]-a[0])).toFixed(1)+'%';
+  const q=route.x(s),h=route.y(z);
+  $('ruler').setAttribute('x1',q);$('ruler').setAttribute('x2',q);
+  $('tick').setAttribute('cx',q);$('tick').setAttribute('cy',h);
+  draw();
+}
+function profile(key){
+  route=cfg.routes.find(j=>j.key===key)||cfg.routes[0];
+  lastRoute=route.key;
+  const {points,low_m:low,high_m:high}=route;
+  const n=points.length;
+  const rise=Math.max(high-low,.5);
+  route.step=route.length_m/(n-1);
+  route.x=s=>12+286*s/route.length_m;
+  route.y=z=>82-58*(z-low)/rise;
+  $('line').value=route.key;
+  const p=points.map(([s,x,y,h])=>route.x(s).toFixed(2)+','+route.y(h).toFixed(2));
+  const graph=$('profile');
+  graph.setAttribute('aria-label',route.title+'，地形断面，纵向单独缩放');
+  graph.replaceChildren();
+  function shape(name,attrs,caption){
+    const g=document.createElementNS('http://www.w3.org/2000/svg',name);
+    for(const [k,v] of Object.entries(attrs))g.setAttribute(k,v);
+    if(caption)g.textContent=caption;
+    graph.append(g);
+  }
+  const txt={fill:'#526d65','font-size':11};
+  shape('text',{...txt,x:10,y:13},'净升降 '+route.change_m.toFixed(2)+' m');
+  shape('text',{...txt,x:298,y:13,'text-anchor':'end'},'纵向单独缩放');
+  shape('polygon',{points:'12,89 '+p.join(' ')+' 298,89',fill:'#d9e9df'});
+  shape('polyline',{points:p.join(' '),fill:'none',stroke:'#245849','stroke-width':2});
+  shape('line',{id:'ruler',y1:21,y2:89,stroke:'#ca633a','stroke-width':1});
+  shape('circle',{id:'tick',r:4.2,fill:'#d74c2b',stroke:'#fff'});
+  shape('text',{...txt,x:10,y:103},'0 m');
+  shape('text',{...txt,x:298,y:103,'text-anchor':'end'},route.length_m.toFixed(1)+' m');
+  $('stops').replaceChildren(...route.labels.map(o=>button(o.label,()=>atDistance(o.sample))));
+  $('chain').max=n-1;
+  const vertices=points.map(([s,x,y,h])=>new T.Vector3(x,h+.27,-y));
+  const box=new T.Box3().setFromPoints(vertices);
+  const span=T.MathUtils.clamp(box.getSize(tmp).length()*1.51,70,1580);
+  const pipe=new T.TubeGeometry(new T.CatmullRomCurve3(vertices),Math.max(n-1,20),span/816,6,false);
+  const line=new T.Mesh(pipe,new T.MeshBasicMaterial({color:0xc45429,depthTest:false,transparent:true,opacity:.91}));
+  line.renderOrder=40;
+  marker=new T.Mesh(new T.SphereGeometry(Math.max(.66,span/84),20,14),
+    new T.MeshBasicMaterial({color:0xfaad39,depthTest:false,transparent:true}));
+  marker.renderOrder=42;
+  river.add(line,marker);
+  atDistance(Math.floor(n/2));
+  note(route.title,route.note+' 高度以模型基准 '+cfg.datum+' m 为零。坡度按前后约 5 米估算。',['TERRAIN','OSM']);
+  return {center:box.getCenter(new T.Vector3()),span};
+}
+
+function draw(){
+  if(scheduled||!camera)return;
+  scheduled=true;
+  requestAnimationFrame(()=>{
+    scheduled=false;
+    try{
+      const span=camera.isPerspectiveCamera?0:(camera.right-camera.left)/camera.zoom;
+      model.update(camera,{...state,tree:$('tree').checked,white:$('clay').checked,
+        works:$('works').checked,ridge:$('ridge').checked,eye:eyeMode?camera.position:controls.target,span});
+      renderer.render(scene,camera);
+      const names=$('places');
+      names.hidden=!['a/Trio','a/Atlas'].includes(state.current);
+      if(!names.hidden){
+        for(const b of names.children){
+          const q=b.campusPoint.clone().project(camera);
+          b.style.left=((1+q.x)*50)+'%';
+          b.style.top=((1-q.y)*50)+'%';
+        }
+      }
+      $('needle').style.transform='rotate('+Math.round(-T.MathUtils.radToDeg(
+        Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10])))+'deg)';
+      $('splash').hidden=true;
+      document.body.dataset.ready=String(++sequence);
+    }catch(error){fail(error)}
+  });
+}
+
 function resize(){
+  if(!camera)return;
   renderer.setSize(innerWidth,innerHeight);
   resizeCamera(innerWidth/innerHeight);
   camera.updateProjectionMatrix();
   draw();
 }
+function disposeFocus(){
+  if(!focus)return;
+  scene.remove(focus);
+  focus.geometry.dispose();focus.material.dispose();
+  focus=null;
+}
+function setCamera(center,span,azimuth,incline,ratio,position,lens){
+  controls?.dispose();
+  controls=null;
+  t.copy(center);
+  eyeMode=!!position;
+  if(eyeMode){
+    camera=new T.PerspectiveCamera(55,1,.059,9000);
+    camera.position.copy(position);
+    camera.rotation.order='YXZ';
+    camera.lookAt(t);
+    resizeCamera=a=>{
+      camera.aspect=a;
+      camera.fov=T.MathUtils.radToDeg(2*Math.atan(18/lens/Math.max(a,1.075)));
+      camera.clearViewOffset();
+      const side=panelWidth();
+      if(side)camera.setViewOffset(innerWidth,innerHeight,-side/2,0,innerWidth,innerHeight);
+    };
+  }else{
+    camera=new T.OrthographicCamera(-1,1,1,-1,.1,12500);
+    camera.position.setFromSphericalCoords(5050,rad(90-incline),rad(azimuth)).add(t);
+    resizeCamera=a=>{
+      const side=panelWidth(), width=span*Math.max(innerWidth/(innerWidth-side),a*ratio)*.531;
+      camera.left=-width;camera.right=width;camera.top=width/a;camera.bottom=-width/a;
+      camera.clearViewOffset();
+      if(side)camera.setViewOffset(innerWidth,innerHeight,-side/2,0,innerWidth,innerHeight);
+    };
+    controls=new OrbitControls(camera,renderer.domElement);
+    controls.target.copy(t);
+    controls.maxPolarAngle=Math.PI*.49998;
+    controls.zoomToCursor=true;
+    controls.minZoom=.11;
+    controls.maxZoom=Math.max(15,span/3);
+    controls.update();
+    controls.addEventListener('change',draw);
+  }
+  const indoor=!!state.indoor;
+  ambient.intensity=eyeMode&&indoor?2.235:state.cut?1.76:1.59;
+  sun.intensity=indoor&&eyeMode ? .31 : 2.046;
+  const radius=eyeMode?(indoor?26:90):Math.max(span*.685,43);
+  renderer.shadowMap.enabled=eyeMode||span<380;
+  renderer.shadowMap.needsUpdate=true;
+  sun.target.position.copy(t);
+  sun.position.set(-460,843,411).add(t);
+  sun.shadow.normalBias=radius/1680;
+  Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:2110});
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.background=eyeMode?new T.Color(0xd6e6ec):null;
+}
+function panelWidth(){
+  return !$('panel').hidden&&!mobile.matches?Math.min(innerWidth*.41,$('panel').getBoundingClientRect().right+10):0;
+}
+function openView(key,collapse=true){
+  if(typeof key!=='string')key='';
+  const [mode,id,number]=key.split('/');
+  const active=roomFor(key);
+  const unit=mode==='f'?floorFor('way/'+id,Number(number)):active;
+  const cut=unit&&mode!=='s'?unit:null;
+  const selected=mode==='b'?model.buildings[Number(id)]:null;
+  const isA=mode==='a'&&Object.hasOwn(cfg.aerial,id);
+  const isS=mode==='s'&&Object.hasOwn(cfg.street,id);
+  const isRoute=mode==='r'&&cfg.routes.some(o=>o.key===id);
+  if(!isA&&!isS&&!isRoute&&!selected&&!(mode==='f'&&unit))return openView('a/Trio');
+  disposeFocus();
+  clearProfile();
+  const category=isRoute?'route':unit?'room':'scene';
+  Object.assign(state,{current:key,mode:category,cut,indoor:unit,selected});
+  let center,span=0,az=15,tilt=38,ratio=.63,position,lens,title;
+  $('sky').value=isA&&!unit?id:'';
+  $('walk').value=isS&&!unit?id:'';
+  $('ridge').checked=!unit&&(isS||['Mountain','Ridge','Steps'].includes(id));
+  $('stepIn').hidden=true;
+  if(unit){
+    lastRoom=unit;
+    displayRoom(unit,key);
+  }
+  if(isS){
+    let xyz,at;
+    [title,xyz,at,lens]=cfg.street[id];
+    center=vec(at);position=vec(xyz);
+  }else if(isA){
+    let xyz;
+    [title,xyz,span,az,tilt,ratio]=cfg.aerial[id];
+    center=vec(xyz);
+  }else if(cut){
+    const box=model.floors.get(unitKey(unit.parent,unit.storey));
+    center=box.getCenter(new T.Vector3());
+    const size=box.getSize(tmp);
+    span=Math.max(15,Math.hypot(size.x,size.z)*1.134);
+    az=-6;tilt=66;
+    ratio=Math.max(.35,(size.z+.13*size.x)/span);
+  }else if(selected){
+    const {e,name}=selected;
+    const box=selected.box;
+    center=box.getCenter(new T.Vector3());
+    span=Math.max(33,box.getSize(tmp).length()*1.376);
+    tilt=32;az=13;
+    focus=new T.Box3Helper(box,0xa4462e);
+    scene.add(focus);
+    const details=[e.floors&&'楼层 '+e.floors,e.height_m&&'控制高 '+e.height_m+' m',e.basis].filter(Boolean);
+    note(titleOf(e,name),details.join(' · ')+'。'+(e.notes||''),[e.refs]);
+    const rooms=hosts.get(selected.id);
+    if(rooms){
+      $('stepIn').hidden=false;
+      $('stepIn').textContent='查看室内 · '+rooms.length+' 层';
+      $('stepIn').onclick=()=>openView(floorKey(rooms.find(x=>x.storey===1)||rooms[0]),false);
+    }
+  }else if(isRoute){
+    ({center,span}=profile(id));
+    az=-18;tilt=55;ratio=.826;
+  }
+  if(!unit&&(isA||isS)){
+    const extra=Object.hasOwn(campus,id)?'可切换校区、搜索建筑，或在楼层页查看室内。':'';
+    note(title,extra+'地形与建筑按多时期公开资料拟合。点选楼体查看依据。');
+  }
+  panel(category);
+  if(mobile.matches&&collapse)menu(false);
+  setCamera(center,span,az,tilt,ratio,position,lens);
+  if(location.hash.slice(1)!==key)history.replaceState(null,'','#'+key);
+  document.body.dataset.view=key;
+  resize();
+}
+
+function move(side,forward){
+  const direction=camera.getWorldDirection(tmp);
+  direction.y=0;
+  if(direction.lengthSq()<1e-7)return;
+  direction.normalize();
+  camera.position.addScaledVector(direction,forward);
+  camera.position.addScaledVector(direction.cross(vertical),side);
+  draw();
+}
+function zoom(factor){
+  camera.zoom=T.MathUtils.clamp(camera.zoom*factor,eyeMode ? .42 : controls.minZoom,eyeMode?5:controls.maxZoom);
+  camera.updateProjectionMatrix();
+  draw();
+}
+function snapNorth(){
+  if(eyeMode)camera.lookAt(tmp.copy(camera.position).add(north));
+  else{
+    const delta=tmp.copy(camera.position).sub(controls.target);
+    delta.z=Math.max(.08,Math.hypot(delta.x,delta.z));
+    delta.x=0;
+    camera.position.copy(controls.target).add(delta);
+    controls.update();
+  }
+  draw();
+}
+function interact(){
+  const canvas=renderer.domElement;
+  const drag=new Map();
+  let first=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    canvas.setPointerCapture(e.pointerId);
+    if(drag.size===0)first=[e.clientX,e.clientY];
+    else first=null;
+    drag.set(e.pointerId,[e.clientX,e.clientY]);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag.has(e.pointerId))return;
+    const [a,b]=drag.get(e.pointerId);
+    if(first&&Math.hypot(first[0]-e.clientX,first[1]-e.clientY)>5)first=null;
+    drag.set(e.pointerId,[e.clientX,e.clientY]);
+    if(!eyeMode)return;
+    if(drag.size>1){
+      const [u,v]=[...drag.entries()].find(([k])=>k!==e.pointerId)[1];
+      const last=Math.hypot(u-a,v-b);
+      if(last>3)zoom(Math.hypot(u-e.clientX,v-e.clientY)/last);
+      return;
+    }
+    camera.rotation.y+=(e.clientX-a)*.0038;
+    camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+(e.clientY-b)*.0038,-1.48,1.48);
+    draw();
+  });
+  canvas.addEventListener('pointerup',e=>{
+    drag.delete(e.pointerId);
+    if(!first||e.button!==0)return;
+    first=null;
+    const v=model.pick(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
+    if(!v)return;
+    if(state.indoor){
+      const e=v.e;
+      const host=state.indoor;
+      note(e.part||v.name,[e.basis,e.notes].filter(Boolean).join('。')||'楼层构件，数量和位置见该层资料。',e.refs?[e.refs]:host.refs);
+      if(mobile.matches){menu(true);resize()}
+    }else if(targets.has(v.id)){
+      const idx=v.e.role==='building'?model.buildings.findIndex(p=>p===v):targets.get(v.id);
+      openView('b/'+idx,false);
+      if(mobile.matches){menu(true);resize()}
+    }
+  });
+  canvas.addEventListener('pointercancel',e=>{first=null;drag.delete(e.pointerId)});
+  canvas.addEventListener('wheel',e=>{
+    if(!eyeMode)return;
+    e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(-e.deltaY*.001,-.45,.45)));
+  },{passive:false});
+  addEventListener('keydown',e=>{
+    if(e.target.matches('input,select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.key==='Escape'){menu($('panel').hidden);resize();return}
+    if(!eyeMode)return;
+    const keys={w:[0,1],a:[-1,0],s:[0,-1],d:[1,0],arrowup:[0,1],arrowleft:[-1,0],arrowdown:[0,-1],arrowright:[1,0]};
+    const d=keys[e.key.toLowerCase()];
+    if(!d)return;
+    e.preventDefault();
+    const length=e.shiftKey?1.13:.281;
+    move(d[0]*length,d[1]*length);
+  });
+}
 function wire(){
-  for(const [id,text] of Object.entries({Trio:'全景',Campus:'潇湘',Lunan:'麓南',Yuelu:'岳麓山'})){
-    const b=document.createElement('button');
-    b.textContent=text;b.dataset.id=id;b.onclick=()=>openView('a/'+id);
-    $('tabs').append(b);
-  }
-  for(const [name,mode,data] of [['sky','a',config.aerial],['walk','s',config.street]]){
-    const el=$(name);
-    el.add(new Option('选择视角…',''));
-    for(const [key,[caption]] of Object.entries(data))
-      el.add(new Option(mode==='a'?labels[key]||caption:caption,key));
-    el.onchange=()=>{if(el.value)openView(mode+'/'+el.value)};
-  }
-  $('search').oninput=()=>{
-    const hits=$('hits');
-    hits.replaceChildren();
-    const norm=x=>x.toLowerCase().replace(/\s/g,'').replace('三教','第三教').replace('新校区','潇湘').replace('南校区','麓南').replace('校本部','岳麓山');
-    const q=norm($('search').value);
-    if(!q)return;
-    targets.forEach(({name,e},index)=>{
-      const text=displayName(e,name);
-      if(!norm(text).includes(q))return;
-      const b=document.createElement('button');b.textContent=text;
-      b.onclick=()=>{hits.replaceChildren();$('search').value='';openView('b/'+index)};
-      hits.append(b);
-    });
-    if(!hits.childElementCount)hits.textContent='没有匹配的建筑，试试更短的名称。';
+  populate();
+  $('search').oninput=search;
+  $('search').onkeydown=e=>{
+    if(e.key==='Enter')$('hits').querySelector('button')?.click();
+    if(e.key==='Escape'){$('search').value='';search();$('search').blur()}
   };
   $('menu').onclick=()=>{menu($('panel').hidden);resize()};
-  $('reset').onclick=()=>openView(current);
+  $('reset').onclick=()=>openView(state.current,false);
   $('share').onclick=async()=>{
     try{
       await navigator.clipboard.writeText(location.href);
       $('share').textContent='已复制预设链接';
-      setTimeout(()=>$('share').textContent='复制视角链接',1700);
+      setTimeout(()=>$('share').textContent='复制视角链接',1500);
     }catch{prompt('复制预设视角链接',location.href)}
   };
-  $('options').onchange=layers;
+  for(const b of $('modes').children){
+    b.onclick=()=>{
+      const mode=b.dataset.mode;
+      if(mode===state.mode)return;
+      if(mode==='room')openView(floorKey(lastRoom),false);
+      else if(mode==='route')openView(sectionKey(lastRoute),false);
+      else if(state.indoor)openView('b/'+targets.get(state.indoor.parent),false);
+      else openView('a/Trio',false);
+    };
+  }
+  $('host').onchange=()=>{
+    const rooms=hosts.get($('host').value);
+    openView(floorKey(rooms.find(v=>v.storey===1)||rooms[0]),false);
+  };
+  $('inside').onchange=()=>openView($('inside').value);
+  $('line').onchange=()=>openView(sectionKey($('line').value),false);
+  $('chain').oninput=()=>atDistance(Number($('chain').value));
+  function scrub(e){
+    const box=$('profile').getBoundingClientRect();
+    atDistance(((e.clientX-box.left)*310/box.width-12)/286*(route.points.length-1));
+  }
+  $('profile').onpointerdown=e=>{$('profile').setPointerCapture(e.pointerId);scrub(e)};
+  $('profile').onpointermove=e=>{if($('profile').hasPointerCapture(e.pointerId))scrub(e)};
+  $('options').onchange=()=>{renderer.shadowMap.needsUpdate=true;draw()};
+  $('north').onclick=snapNorth;
+  $('plus').onclick=()=>zoom(1.34);$('minus').onclick=()=>zoom(1/1.34);
   addEventListener('resize',resize);
   addEventListener('hashchange',()=>openView(location.hash.slice(1)));
+  if(mobile.matches)menu(false);
+  interact();
   openView(location.hash.slice(1)||'a/Trio');
 }
+function fail(error){
+  console.error(error);
+  $('splash').hidden=false;
+  $('state').textContent='未能加载模型。'+error.message;
+  $('load').hidden=true;
+  $('retry').hidden=false;
+  $('retry').onclick=()=>location.reload();
+}
 async function start(){
-  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  if(location.protocol==='file:'&&!$('localConfig'))throw Error('请打开打包的 CSU.html，或使用网页服务。');
+  renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
   $('stage').append(renderer.domElement);
-  scene.background=new T.Color(0xdbe9ef);
-  scene.add(new T.HemisphereLight(0xfffaff,0xded7c8,1.92));
-  sun=new T.DirectionalLight(0xfff5df,2.13);
+  renderer.domElement.addEventListener('webglcontextlost',()=>fail(Error('浏览器图形上下文已丢失。')));
+  scene.add(ambient=new T.HemisphereLight(0xfffaff,0xece7dd,1.82));
+  sun=new T.DirectionalLight(0xfff5e6,2.02);
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.type=T.PCFShadowMap;
   sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.bias=-.000018;
-  scene.add(sun.target);
-  sun.position.set(-5,8,4);
-  scene.add(sun);
-  clay=new T.MeshStandardMaterial({color:0xe1dbce,roughness:1,side:T.DoubleSide});
-  updateTrees=await loadScene();
+  sun.shadow.bias=-.000019;
+  scene.add(sun.target,sun,river);
+  model=await loadScene(scene);
+  cfg=model.config;
+  $('ver').title='模型版本 '+cfg.version;
+  $('ver').textContent=cfg.buildings+' 个建筑分件 · '+cfg.levels.length+' 个分层视图';
   wire();
 }
-if(location.protocol!=='file:')start().catch(fail);
+start().catch(fail);

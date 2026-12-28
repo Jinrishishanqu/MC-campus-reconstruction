@@ -619,7 +619,7 @@ async function start(){
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.bias=-.000019;
   scene.add(sun.target,sun,river);
-  model=await loadScene(scene);
+  model=await loadScene(scene,()=>{renderer.shadowMap.needsUpdate=true;draw()});
   cfg=model.config;
   $('ver').title='模型版本 '+cfg.version;
   $('ver').textContent=cfg.buildings+' 个建筑分件 · '+cfg.levels.length+' 个分层视图';

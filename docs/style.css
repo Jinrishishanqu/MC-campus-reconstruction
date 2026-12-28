@@ -58,7 +58,7 @@ footer a{color:#526963;text-decoration:none}
 #needle text{font:bold 9px system-ui;fill:#1b4c40}
 #compass button+button{border-top:1px solid var(--edge)}
 #caption{bottom:58px;right:var(--g);padding:8px 14px;font-size:13px;max-width:calc(100% - 36px)}
-#splash{display:grid;z-index:2;place-items:center;text-align:center;background:#40655b url('./assets/cover.png') center/cover no-repeat}
+#splash{display:grid;z-index:2;place-items:center;text-align:center;background:linear-gradient(145deg,#254c48,#608779)}
 #splash>div{width:min(422px,90%);padding:30px;border-radius:20px;color:var(--ink);background:#fdfdf9f7;box-shadow:0 8px 48px #1a372732}
 #splash small{letter-spacing:3px}
 #state{font-size:13px;overflow-wrap:anywhere;color:var(--soft);margin:10px auto}

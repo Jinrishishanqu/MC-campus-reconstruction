@@ -29,11 +29,149 @@ function embedded(node){
   });
 }
 
+// Geometry pages and maps are content checked before attaching to the scene.
+async function packet(name,[length,sha],progress){
+  const r=await get('lod/'+name+'.bin?v='+sha.slice(0,16));
+  let total=0;
+  const stream=r.body.pipeThrough(new TransformStream({transform(bytes,c){
+    total+=bytes.length;
+    if(progress){
+      progress.value=total;
+      $('state').textContent='加载校园总览　'+(total/1e6).toFixed(1)+' / '+(length/1e6).toFixed(1)+' MB';
+    }
+    c.enqueue(bytes);
+  }})).pipeThrough(new DecompressionStream('gzip'));
+  const buf=await new Response(stream).arrayBuffer();
+  if(total!==length)throw Error('分片长度异常');
+  if(crypto.subtle){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',buf));
+    if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==sha)throw Error('数据版本不符');
+  }
+  const n=new DataView(buf).getUint32(0,true);
+  return {...JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),buf,start:n+4};
+}
+
+function scheduler(g,meshes,materials,install,refresh){
+  const pending=new Map(),active=new Set(),loaded=new Set(),failed=new Set();
+  g.pages.forEach(([ids,info],i)=>{
+    const page={ids,info,key:'p'+i};
+    for(const id of ids)meshes[id].page=page;
+  });
+  const maps=g.images.map(([mean,info],i)=>({info,key:'im'+i,uses:[]}));
+  g.materials.forEach((spec,i)=>{
+    const p=spec.pbrMetallicRoughness||{};
+    const mat=materials[i];
+    mat.userData.maps=[];
+    for(const [key,tex] of [['map',p.baseColorTexture],['normalMap',spec.normalTexture]]){
+      if(!tex)continue;
+      const page=maps[g.textures[tex.index].source];
+      page.uses.push([mat,key]);
+      mat.userData.maps.push(page);
+    }
+  });
+  const badge=document.createElement('button');
+  badge.style.cssText='position:fixed;bottom:50px;right:12px;z-index:2;padding:6px 11px;border-radius:12px;background:#fffef6;color:#20554d;font-size:12px';
+  badge.hidden=true;
+  document.body.append(badge);
+  badge.onclick=()=>{failed.clear();refresh()};
+  let timer, redraw;
+  function pump(){
+    while(active.size<3&&pending.size){
+      const [page]=Array.from(pending).sort((a,b)=>a[1]-b[1])[0];
+      pending.delete(page);
+      active.add(page);
+      packet(page.key,page.info).then(async data=>{
+        const {buf,start,entries}=data;
+        if(!page.ids){
+          const image=await createImageBitmap(new Blob([new Uint8Array(buf,start)],{type:data.mime}),{colorSpaceConversion:'none'});
+          const tex=new T.Texture(image);
+          tex.wrapS=tex.wrapT=T.RepeatWrapping;
+          tex.flipY=false;
+          if(page.uses.some(([,key])=>key==='map'))tex.colorSpace=T.SRGBColorSpace;
+          tex.needsUpdate=true;
+          for(const [m,key] of page.uses){
+            m[key]=tex;
+            if(key==='map')m.color.copy(m.userData.original);
+            m.needsUpdate=true;
+          }
+        }else{
+          function attr([pos,len,kind],dim){
+            const C={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[kind];
+            return new T.BufferAttribute(new C(buf,start+pos,len/C.BYTES_PER_ELEMENT),dim);
+          }
+          for(const [id,parts] of entries){
+            const pieces=parts.map(([material,idx,pos,normal,uv])=>{
+              const q=new T.BufferGeometry();
+              q.setIndex(attr(idx,1));
+              q.setAttribute('position',attr(pos,3));
+              if(normal)q.setAttribute('normal',attr(normal,3));
+              if(uv)q.setAttribute('uv',attr(uv,2));
+              q.computeBoundingSphere();
+              return [q,materials[material]];
+            });
+            install(meshes[id],pieces);
+          }
+        }
+        loaded.add(page);
+      }).catch(e=>{console.warn(page.key,e);failed.add(page)}).finally(()=>{
+        active.delete(page);
+        pump();
+        if(!redraw)redraw=setTimeout(()=>{redraw=null;refresh()},100);
+      });
+    }
+    const count=pending.size+active.size;
+    badge.hidden=!count&&!failed.size;
+    badge.textContent=count?'补充近景 · 剩余 '+count+' 包':failed.size?'部分细节未加载，点此重试':'';
+  }
+  function want(page,score){
+    if(!page||active.has(page)||loaded.has(page)||failed.has(page))return;
+    pending.set(page,Math.min(score,pending.get(page)??Infinity));
+  }
+  return (camera,o,frustum)=>{
+    clearTimeout(timer);
+    pending.clear();
+    const {span,eye,cut,indoor,selected,white}=o;
+    if(span<650||cut||indoor||selected){
+      for(const m of meshes){
+        let nearest=Infinity;
+        for(const r of m.instances){
+          if(!r.visible&&!r.near)continue;
+          const self=selected&&r.id===selected.id;
+          const room=indoor&&r.id===indoor.parent&&r.e.storey===indoor.storey;
+          if(!room&&!self&&!frustum.intersectsBox(r.box))continue;
+          if(r.e.role==='inside'&&!room&&!['academicwindow','outdoorunit'].includes(r.e.family)&&
+              (r.e.family||indoor||r.e.storey!=null))continue;
+          if(cut&&!room)continue;
+          if(indoor&&!room&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
+          const d=r.box.distanceToPoint(eye);
+          if(!room&&!self&&d>(indoor?12:camera.isPerspectiveCamera?85:Math.min(200,span*.58)))continue;
+          const base=['ground','land','ridge'].includes(r.e.role);
+          if(base&&span>240)continue;
+          nearest=Math.min(nearest,room?-100:self?-40:base?120:d);
+        }
+        if(nearest===Infinity)continue;
+        want(m.page,nearest);
+        if(!white&&m.detailed)for(const [,mat] of m.pieces)
+          for(const page of mat.userData.maps)want(page,nearest+(mat.alphaTest?0:170));
+      }
+    }
+    timer=setTimeout(pump,220);
+  };
+}
+
 async function readModel(){
   const local=$('localConfig');
   const cfg=local?JSON.parse(local.textContent):await (await get('views.json')).json();
   const {size,sha256,rawBytes}=cfg;
   const progress=$('load');
+  if(!local&&!new URLSearchParams(location.search).has('full')){
+    const info=await (await get('lod/index.json')).json();
+    if(info.sha256!==sha256)throw Error('预览正在切换版本，稍后请刷新或使用 ?full=1 打开完整模型。');
+    progress.max=info.overview[0];
+    progress.value=0;
+    const quick=await packet('overview',info.overview,progress);
+    return [cfg,null,quick];
+  }
   progress.max=size;
   progress.value=0;
   const source=local?embedded($('localModel')):(await get('campus.bin?v='+sha256.slice(0,12))).body;
@@ -62,11 +200,13 @@ async function readModel(){
   return [cfg,bytes.buffer];
 }
 
-async function parse(data){
+async function parse(data,quick){
+  let g=quick,bitmap=[];
+  if(!quick){
   const sizeJSON=new DataView(data).getUint32(12,true);
-  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,sizeJSON)));
+  g=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,sizeJSON)));
   const offset=i=>28+sizeJSON+(g.bufferViews[i].byteOffset||0);
-  const bitmap=await Promise.all(g.images.map(async im=>{
+  bitmap=await Promise.all(g.images.map(async im=>{
     const bytes=new Uint8Array(data,offset(im.bufferView),g.bufferViews[im.bufferView].byteLength);
     const image=await createImageBitmap(new Blob([bytes],{type:im.mimeType}),{colorSpaceConversion:'none'});
     const tex=new T.Texture(image);
@@ -75,7 +215,8 @@ async function parse(data){
     tex.needsUpdate=true;
     return tex;
   }));
-  const texture=info=>info?bitmap[g.textures[info.index].source]:null;
+  }
+  const texture=info=>info&&!quick?bitmap[g.textures[info.index].source]:null;
   const materials=g.materials.map(m=>{
     const p=m.pbrMetallicRoughness||{}, [r,b,c,a]=p.baseColorFactor||[1,1,1,1];
     const map=texture(p.baseColorTexture);
@@ -91,6 +232,11 @@ async function parse(data){
       emissiveIntensity:m.extensions?.KHR_materials_emissive_strength?.emissiveStrength||1
     });
     result.name=m.name;
+    result.userData.original=result.color.clone();
+    if(quick&&p.baseColorTexture){
+      const [mean]=g.images[g.textures[p.baseColorTexture.index].source];
+      result.color.multiply(new T.Color(...mean));
+    }
     return result;
   });
   const attributes=new Map();
@@ -98,11 +244,21 @@ async function parse(data){
     if(attributes.has(i))return attributes.get(i);
     const a=g.accessors[i], n={SCALAR:1,VEC2:2,VEC3:3}[a.type];
     const C={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
-    const out=new T.BufferAttribute(new C(data,offset(a.bufferView)+(a.byteOffset||0),a.count*n),n);
+    const out=new T.BufferAttribute(new C(data,28+new DataView(data).getUint32(12,true)+(g.bufferViews[a.bufferView].byteOffset||0)+(a.byteOffset||0),a.count*n),n);
     attributes.set(i,out);
     return out;
   }
-  const meshes=g.meshes.map(mesh=>{
+  const meshes=quick?g.entries.map((list,i)=>{
+    const box=new T.Box3(...g.bounds[i].map(x=>new T.Vector3().fromArray(x)));
+    const pieces=list.map(([mat,pos,len])=>{
+      const xyz=new Int16Array(g.buf,g.start+pos,len/2);
+      const q=new T.BufferGeometry();
+      q.setAttribute('position',new T.BufferAttribute(Float32Array.from(xyz,x=>x*.1),3));
+      q.computeVertexNormals();
+      return [q,materials[mat]];
+    });
+    return {box,pieces,instances:[],parts:[]};
+  }):g.meshes.map(mesh=>{
     const box=new T.Box3();
     const pieces=mesh.primitives.map(p=>{
       const geo=new T.BufferGeometry();
@@ -126,12 +282,12 @@ async function parse(data){
     b.instances.push(rec);
     return rec;
   });
-  return {records,meshes};
+  return {records,meshes,materials};
 }
 
-export async function loadScene(scene){
-  const [config,data]=await readModel();
-  const {records,meshes}=await parse(data);
+export async function loadScene(scene,refresh){
+  const [config,data,quick]=await readModel();
+  const {records,meshes,materials}=await parse(data,quick);
   const clay=new T.MeshStandardMaterial({color:0xe3e0d5,roughness:1,side:T.DoubleSide});
   const buildings=records.filter(v=>v.e.role==='building');
   const floors=new Map(),places=new Map();
@@ -149,8 +305,19 @@ export async function loadScene(scene){
     }
   }
   const grouped=[],single=[];
-  for(const m of meshes){
-    if(!m.instances.length)continue;
+  function install(m,pieces){
+    if(pieces){
+      for(const obj of m.parts){
+        scene.remove(obj);
+        obj.geometry.dispose();
+        obj.dispose?.();
+      }
+      m.pieces=pieces;
+      m.parts=[];
+      m.detailed=true;
+      lastClay=null;
+    }
+    if(!m.instances.length)return;
     const instanced=m.instances.length>1;
     for(const [geo,material] of m.pieces){
       const obj=instanced?new T.InstancedMesh(geo,material,m.instances.length):new T.Mesh(geo,material);
@@ -167,8 +334,10 @@ export async function loadScene(scene){
       scene.add(obj);
       m.parts.push(obj);
     }
-    (instanced?grouped:single).push(m);
+    if(!pieces)(instanced?grouped:single).push(m);
   }
+  for(const m of meshes)install(m);
+  const stream=quick?scheduler(quick,meshes,materials,install,refresh):null;
   const proxy=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),treeCount);
   const temp=new T.Matrix4(),shape=new T.Matrix4().makeScale(3.78,3.49,3.89).setPosition(0,6.01,0);
   const palette=['#4d713d','#628343','#718847','#506e49'].map(c=>new T.Color(c));
@@ -206,6 +375,7 @@ export async function loadScene(scene){
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const visible=r=>{
       const {e}=r;
+      r.near=false;
       if(options.sport&&e.folds)return false;
       if(cut)return e.role==='inside'&&!e.ceiling&&r.id===cut.parent&&e.storey===cut.storey;
       if(e.role==='ridge')return ridge;
@@ -221,7 +391,8 @@ export async function loadScene(scene){
       }
       if(e.role==='trees'){
         const a=r.matrix.elements;
-        if((at.x-a[12])**2+(at.z-a[14])**2>reach*reach){
+        if(!meshes[r.mesh].parts.length||(at.x-a[12])**2+(at.z-a[14])**2>reach*reach){
+          if(!meshes[r.mesh].parts.length&&reach>0&&(at.x-a[12])**2+(at.z-a[14])**2<=reach*reach)r.near=true;
           proxy.setMatrixAt(far,temp.multiplyMatrices(r.matrix,shape));
           proxy.setColorAt(far++,palette[r.mesh%4]);
           return false;
@@ -247,11 +418,12 @@ export async function loadScene(scene){
       for(const r of m.instances){
         r.visible=visible(r);
         if(!r.visible||!frustum.intersectsBox(r.box))continue;
-        main.setMatrixAt(n++,r.matrix);
+        main?.setMatrixAt(n++,r.matrix);
       }
-      if(n)main.instanceMatrix.needsUpdate=true;
+      if(n&&main)main.instanceMatrix.needsUpdate=true;
       apply(m,n);
     }
+    stream?.(camera,options,frustum);
     proxy.count=far;
     proxy.visible=far>0;
     if(far){

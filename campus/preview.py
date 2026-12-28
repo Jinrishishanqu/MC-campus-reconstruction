@@ -132,6 +132,8 @@ def publish(folder,dest,data,packed,engine,poster):
     shutil.copyfile(folder/poster,assets/'cover.png')
     shutil.copyfile(folder/'Sources.html',dest/'Sources.html')
     (assets/'campus.bin').write_bytes(packed)
+    from streaming import publish_tiles
+    publish_tiles(assets,packed)
     (assets/'views.json').write_text(sources.js(data)+'\n','utf8')
     print('Web viewer',dest,data['version'],data['buildings'],len(packed),data['sha256'])
 

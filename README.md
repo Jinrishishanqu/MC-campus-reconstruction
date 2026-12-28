@@ -1,5 +1,7 @@
 # 中南大学校园复原 · Minecraft Java 版
 
+**[Java 26.3 三校区虚空存档 · 转换与导览](minecraft/README.md)**　潇湘、麓南、岳麓山同图，校内每米 2 格，含已建室内、坡地和 20 个传送点。可用本机已安装的 26.3 和仓库发布的 GLB 生成存档。
+
 **[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三个校区的六个起点间切换。
 
 **[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)

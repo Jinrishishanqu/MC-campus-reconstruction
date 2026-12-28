@@ -3,7 +3,8 @@ from contextlib import contextmanager
 
 import bpy
 
-from .cameras import CUTS,LIGHTS,SPORT_LAYOUTS
+from .cameras import CUTS,LIGHTS,SPORT_LAYOUTS,INTERIOR
+from . import studies
 from geometry import MATERIALS
 
 
@@ -25,7 +26,7 @@ def lamps():
                             ('gallerytile',.38,.081),('darkfloor',.352,.147),('specgold',.238,.551),
                             ('speccopper',.36,.64),('specsilver',.36,.433),('specquartz',.239,.152),
                             ('specsage',.251,.132),('specsalt',.265,.069),('bonecast',.53,.013),
-                            ('striplight',.19,.03)]:
+                            ('spheremetal',.147,.88),('minegranite',.404,.079),('striplight',.19,.03)]:
         m=MATERIALS.get(key)
         if m:
             bs=m.node_tree.nodes.get('Principled BSDF')
@@ -47,7 +48,22 @@ def prepare(scene,name):
     isolated=None
     moved=[]
     mode=SPORT_LAYOUTS.get(name)
+    study=INTERIOR.get(name,(None,None))[1]
+    if study not in studies.LABELS:study=None
+    added=None
     try:
+        # --reuse opens a file with the unplaced rooms in their own scenes.
+        if study:
+            group=bpy.data.collections[studies.group(study)]
+            if group.name not in scene.collection.children:
+                scene.collection.children.link(group)
+                added=group
+        else:
+            for key in studies.LABELS:
+                group=scene.collection.children.get(studies.group(key))
+                if group and not group.hide_render:
+                    group.hide_render=True
+                    hidden.append(group)
         if mode:
             for o in scene.objects:
                 if name not in CUTS and o.get('folds') and not o.hide_render:
@@ -57,15 +73,15 @@ def prepare(scene,name):
                     moved.append((o,o.location.copy()))
                     o.location.x+=o['practice_dx']
                     o.location.y+=o['practice_dy']
-        if name in CUTS:
-            building,level=CUTS[name]
+        if name in CUTS or study:
+            building,level=INTERIOR[name][:2]
             owner='way/'+str(building)
             # Changing hide_render on 20,000+ instances invalidates the graph
             # 20,000+ times. Hide their root layers and link the selected
             # storey into a temporary, visible collection instead.
             selected=[o for o in scene.objects if o.type=='MESH' and not o.hide_render and
                       o.get('role')=='inside' and o.get('parent_osm')==owner and
-                      o.get('storey')==level and not o.get('ceiling') and not (mode and o.get('folds'))]
+                      o.get('storey')==level and (name not in CUTS or not o.get('ceiling')) and not (mode and o.get('folds'))]
             assert selected,name
             isolated=bpy.data.collections.new('Section · '+name)
             for o in selected:isolated.objects.link(o)
@@ -95,6 +111,7 @@ def prepare(scene,name):
     finally:
         for o,pos in moved:o.location=pos
         if isolated:bpy.data.collections.remove(isolated)
+        if added:scene.collection.children.unlink(added)
         for o in hidden:o.hide_render=False
         for o in temp:
             lamp=o.data

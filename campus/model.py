@@ -53,9 +53,8 @@ class Model:
         self.nodes=g['nodes']
         self.materials=g['materials']
         assert g['asset']['version']=='2.0' and not g.get('extensionsRequired')
-        assert len(g['scenes'])==1
-        scene=g['scenes'][g.get('scene',0)]
-        assert sorted(scene['nodes'])==list(range(len(self.nodes)))
+        from interiors.studies import check
+        check(g)
         for item in g.get('images',[]):
             v=g['bufferViews'][item['bufferView']]
             assert 'uri' not in item and v['buffer']==0

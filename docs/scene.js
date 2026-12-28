@@ -1,6 +1,7 @@
 // Only the flat GLB layout validated in campus/preview.py is accepted.
 // Coordinates in project files are east, north, height. Three.js is Y-up.
 import * as T from './assets/three.js';
+const skinFamily=name=>['academicwindow','outdoorunit','mineframe'].includes(name);
 
 export const vec = ([x,y,z]) => new T.Vector3(x,z,-y);
 const $ = id => document.getElementById(id);
@@ -139,8 +140,8 @@ function scheduler(g,meshes,materials,install,refresh){
           const self=selected&&r.id===selected.id;
           const room=indoor&&r.id===indoor.parent&&r.e.storey===indoor.storey;
           if(!room&&!self&&!frustum.intersectsBox(r.box))continue;
-          const shell=!indoor&&/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||'');
-          if(r.e.role==='inside'&&!room&&!shell&&!['academicwindow','outdoorunit'].includes(r.e.family)&&
+          const shell=!indoor&&(r.e.outer_shell||/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||''));
+          if(r.e.role==='inside'&&!room&&!shell&&!skinFamily(r.e.family)&&
               (r.e.family||indoor||r.e.storey!=null))continue;
           if(cut&&!room)continue;
           if(indoor&&!room&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
@@ -295,7 +296,7 @@ export async function loadScene(scene,refresh){
   let treeCount=0;
   for(const r of records){
     if(r.e.role==='trees')treeCount++;
-    if(r.id){
+    if(r.id&&!r.e.study){
       if(!places.has(r.id))places.set(r.id,[]);
       places.get(r.id).push(r);
     }
@@ -379,6 +380,11 @@ export async function loadScene(scene,refresh){
     const visible=r=>{
       const {e}=r;
       r.near=false;
+      // A photographed room without a known position lives in its own
+      // glTF scene. Its local metres must never enter campus views.
+      if(e.study||typeof indoor?.storey==='string'){
+        return !!e.study&&indoor?.storey===e.study&&r.id===indoor.parent&&(!cut||!e.ceiling);
+      }
       if(options.sport&&e.folds)return false;
       if(cut)return e.role==='inside'&&!e.ceiling&&r.id===cut.parent&&e.storey===cut.storey;
       if(e.role==='ridge')return ridge;
@@ -387,10 +393,10 @@ export async function loadScene(scene,refresh){
       if(isGreen&&(white||!tree))return false;
       if(e.role==='inside'){
         // These four classes include exterior walls and glazed openings.
-        if(e.family&&!['outdoorunit','academicwindow'].includes(e.family)&&
+        if(e.family&&!skinFamily(e.family)&&
            !indoor&&span>420)return false;
         if(indoor&&e.family&&r.id===indoor.parent&&e.storey!==indoor.storey&&
-           !['academicwindow','outdoorunit','tier','shotclock','game_net','shuttle'].includes(e.family))return false;
+           !skinFamily(e.family)&&!['tier','shotclock','game_net','shuttle'].includes(e.family))return false;
       }
       if(e.role==='trees'){
         const a=r.matrix.elements;

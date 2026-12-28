@@ -10,6 +10,7 @@ from geometry import Mesh, PALETTE, dirside, disk, ring, rot
 from architecture import facade
 from axis import gate
 from interiors import library_plan as ylib
+from interiors import mining_plan as mine
 from heritage import historic
 import residence
 
@@ -158,19 +159,6 @@ def other(m,e,l):
             for u in (-10.45,10.45):
                 l.beam((u,-23.4,.99),(u,-12.78,3.2),.28,'ivory')
             l.beam((0,-23.4,.2),(0,-12.78,2.46),1.96,'paver',.14)
-        elif e.i==218454589:
-            l.hip(-1,0,97,18.35,z,2.52,'ridge')
-            l.block(-2,-2.6,21,20,.06,z+1.6,'clay')
-            l.hip(-2,-2.6,22,22,z+1.6,1.62,'ridge',vertical=True)
-            for dx in np.arange(-8,6,3.15):
-                l.block(dx,-12.83,2.33,.48,.87,z+1.21,'glass')
-                for t in np.arange(1.5,z+1,3.42):
-                    l.block(dx,-13.11,2.46,.29,t,t+.52,'tile')
-            l.block(-2,-14.5,19,5,3.81,4.39,'pewter')
-            l.block(-2,-13,13,.99,.31,3.79,'dark')
-            for dx in (-10,-6,2,6):
-                l.block(dx,-16.2,.66,.55,.02,3.91,'tile')
-            l.sign('采矿楼',-2,-17.08,4.11,.5,'ivory',spacing=1.21)
         else:
             # Eaves follow each footprint. Nested bands handle irregular wings.
             for j in range(12):
@@ -270,23 +258,27 @@ def generate(ground,entries=ENTRIES):
         label=NAMES[e.code]+' · '+e.name
         library=e.style in ('library','booktower')
         base=ylib.BASE if library else ground.base(g)
+        if e.i==mine.OWNER:base=mine.BASE
         m=Mesh(group,label,campus=e.code,role='building',osm=OIDS[e.i],
                floors=str(e.floors) if e.floors else '在建',basis=e.basis,
                height_m=e.height,refs=e.refs,notes=e.notes,base_m=base,style=e.style)
         a={'first':4.7,'heritage':7.2,'office':7.2,'gate':5.4,
            'gym':9.6,'hall':6.3,'depot':7.43,'shenghua':6.9,'canteen':-132,'yunlu':7.1}.get(e.style)
-        if e.i in (218454589,382877670):a=8.1
+        if e.i==382877670:a=8.1
         if e.i in PLANS:a=PLANS[e.i].angle
         if a is None:
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm','taohua'):
+        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm','taohua','mining'):
             # The western wall of B faces the lower C terrace.
             m.prism(g,-5.3 if e.i==476828022 else -3.4,.015,'base')
         if library:
             from interiors import yuelu_library
             yuelu_library.build(m,e,Local(m,*ylib.ORIGIN,ylib.A))
+        elif e.i==mine.OWNER:
+            from interiors import mining
+            mining.build(Local(m,*mine.ORIGIN,mine.A),ground)
         elif e.i in PLANS:
             from interiors import first,second,third
             {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)

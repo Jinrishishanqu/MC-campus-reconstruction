@@ -190,8 +190,11 @@ def verify(folder,g):
         identifier=p['parent_osm']
         assert identifier in owners
         assert props[owners[identifier]]['campus']==p['campus']
-        j=int(p['storey'])
-        assert j and p['unit']==('B'+str(-j) if j<0 else str(j)+'F')
+        j=p['storey']
+        if p.get('study'):
+            assert j==p['unit']==p['study'] and j in ('T301','T302')
+        else:
+            assert isinstance(j,int) and j and p['unit']==('B'+str(-j) if j<0 else str(j)+'F')
         floors[identifier,j].append(i)
     assert all(('way/'+str(owner),level) in floors for owner,level in CUTS.values())
     seats={}
@@ -199,7 +202,7 @@ def verify(folder,g):
     items=[]
     probes=0
     worst=0.
-    for (owner,level),nodes in sorted(floors.items()):
+    for (owner,level),nodes in sorted(floors.items(),key=lambda kv:(kv[0][0],isinstance(kv[0][1],str),kv[0][1])):
         parts=[i for i in nodes if not props[i].get('ceiling') and not props[i].get('family')]
         assert parts,(owner,level)
         count=sum(props[i].get('positions',0) for i in nodes)
@@ -253,17 +256,19 @@ def verify(folder,g):
         probes3d=list(building.probes(origin,base))
         step_error=max(step_error,Faces(g,structural).inspect(probes3d,clearance=1.95))
         step_total+=len(probes3d)
-    from . import library_audit,arena_audit,taohua_audit,alumni_audit,earth_audit
+    from . import library_audit,arena_audit,taohua_audit,alumni_audit,earth_audit,mining_audit
+    mining=mining_audit.inspect(g,props)
     geology=earth_audit.inspect(g,props)
     alumni=alumni_audit.inspect(g,props)
     peach=taohua_audit.inspect(g,props)
     halls=arena_audit.inspect(g,props)
     library=library_audit.inspect(g,props)
     dorms=residences(g,props)
-    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,
+    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,mining=mining,
         caution='房间边界、数量和布局含推测。座位数为模型摆放数量。踏步中心检查不等同于整条路径的碰撞或安全检查。')
     (folder/'interiors.json').write_text(json.dumps(report,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
-    return dict(storeys=len(floors),owners=len({k for k,j in floors}),support_checks=probes,
+    return dict(storeys=sum(isinstance(j,int) for _,j in floors),studies=sum(isinstance(j,str) for _,j in floors),
+                owners=len({k for k,j in floors}),support_checks=probes,
                 max_support_delta_m=round(worst,6),tread_checks=step_total,
                 max_tread_delta_m=round(step_error,6),furniture_checks=sum(measured.values()),
-                corridor_spans=checked_spans,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls)
+                corridor_spans=checked_spans,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,mining=mining)

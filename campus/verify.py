@@ -70,6 +70,9 @@ def geometry(folder,g):
     outliers=[]
     for i,e in enumerate(info):
         if 'parent_osm' not in e:continue
+        # Independently rooted local-coordinate study scenes are validated
+        # in Model and by the seating audit. They have no campus transform.
+        if e.get('study'):continue
         q=g.bounds[i]
         p=np.stack(main[e['parent_osm']])
         delta=np.maximum(np.maximum(q[0]-p[:,1],p[:,0]-q[1]),0.)
@@ -280,7 +283,7 @@ def sections(folder,g):
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
     assert all(state['over_15_pct']==0 for state in terrain['streets'].values()),terrain['streets']
     assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua','alumni','geoscience')}
+                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua','alumni','geoscience','mining')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']
@@ -317,8 +320,11 @@ def sections(folder,g):
     assert abs(ramp['change_m']-1.06)<.02 and ramp['max_jump_m']<.02
     assert .566<actual['EarthCourt']['change_m']<.621
     assert .36<actual['EarthSlope']['high_m']-actual['EarthSlope']['low_m']<.431
-    from interiors import library_audit,taohua_audit,alumni_audit,earth_audit
+    assert -3.038<actual['MineYard']['change_m']<-2.984 and actual['MineYard']['max_jump_m']<.18
+    assert .51<actual['MineGate']['change_m']<1.032 and actual['MineGate']['max_jump_m']<.18
+    from interiors import library_audit,taohua_audit,alumni_audit,earth_audit,mining_audit
     return dict(west_walks=west_walks(sampler,actual,g),earth_site=earth_audit.campus_paths(sampler),
+                mining_site=mining_audit.site(sampler),
                 crossings=crossings(sampler),alumni_site=alumni_audit.site(sampler),
                 taohua_site=taohua_audit.site(sampler),
                 library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),

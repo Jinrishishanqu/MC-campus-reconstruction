@@ -83,14 +83,14 @@ def publish_tiles(assets, packed):
             xyz = array(p['attributes']['POSITION']).reshape(-1,3)
             idx = array(p['indices']).reshape(-1,3)
             lo,hi = np.minimum(lo,xyz.min(0)),np.maximum(hi,xyz.max(0))
-            if role in ('inside','trees','planting','amenity','fenestration'):
+            if role in ('inside','trees','planting','amenity','fenestration') and not e.get('outer_shell'):
                 continue
             tri = xyz[idx]
             # Keep terrain boundaries coincident across adjoining patches.
             if role not in ('ground','land','ridge'):
                 a,b,c = tri.transpose(1,0,2)
                 area = np.linalg.norm(np.cross(b-a,c-a),axis=1)
-                tri = tri[area>(1.6 if role=='building' else 4.)]
+                tri = tri[area>(.76 if e.get('outer_shell') else 1.6 if role=='building' else 4.)]
             if len(tri):
                 q = np.rint(tri*10)
                 assert abs(q).max()<32768

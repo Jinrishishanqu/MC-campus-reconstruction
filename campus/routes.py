@@ -14,6 +14,7 @@ from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
 from lunan import COURT,DORM
 from interiors import library_plan as lib, taohua_plan as peach, alumni_plan as centre
+from interiors import mining_plan as mine
 from layout import WEST
 from west_road import PARK
 import northwest
@@ -52,6 +53,10 @@ def sections():
     east_lane,west_lane=northwest.routes(GEOM)
     ln={i:g for c,i,g,p in NORTH_ROADS if c=='LN'}
     return [
+        Section('MineYard','采矿楼 · 上坪至南侧下庭院','YL','东侧四个有窗开间向下延伸。级数、庭院落差和步道接点按地形与校方影像拟合。',
+            ('门廊东','上坪','梯脚','夹层南侧'),[mine.at(x,mine.STEP_Y)[:2] for x in (9.83,21.25,27.77,41.78)],.058),
+        Section('MineGate','采矿楼 · 前坪至门厅','YL','依入口实景设三道浅阶，绕过纪念球后从西侧上阶。台阶进深和场地坡度推定。',
+            ('纪念球西','阶下','门厅西侧'),[mine.at(-3.641,y)[:2] for y in (-19.872,-14.12,-8.702)],.047),
         Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','毓秀楼场坪参考总图标高 35.50 米。地信楼东路按总图 36.20、36.90 和 37.80 米调整，东北角接原路。',
             ('毓秀楼东南','毓秀楼东北','冶金楼群','地球科学楼南','东路折角'),east_lane,.72),
         Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北门前场和总图半径 15.5 米的弧形转弯回到毓秀楼西北。设计坡度与现状可能有差异。',
@@ -126,6 +131,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if e.get('mine_steps') and mat=='stone':return 'mine'
     if e.get('museum_entry') and mat in ('plaza','bmarble','paver'):return 'museum'
     if e.get('peach_entry') and mat in ('paver','creamfloor'):return 'peach'
     if e.get('library_entry') and mat in ('stone','ylbase','ylfloor','yljoint'):return 'library'
@@ -193,6 +199,7 @@ def measure(surface,sec):
     targets={'BookNorth':['site','library'],'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
     if sec.key in ('CentreSteps','CentreRamp'):targets[sec.key]=['site','museum']
+    if sec.key in ('MineYard','MineGate'):targets[sec.key]=['site','mine']
     if sec.key=='PeachSteps':targets[sec.key]=['site','peach']
     if sec.key in SPANS:targets[sec.key]=['site','deck']
     h=surface.query(xy,targets.get(sec.key,['site']))
@@ -212,6 +219,9 @@ def measure(surface,sec):
         marks[1:-1]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in picks]
     if sec.key in ('Cut','Crossing'):marks[1]=np.argmin(h)
     if sec.key=='Bridge':marks[1]=np.argmax(h)
+    if sec.key=='MineYard':
+        marks[1:3]=[np.argmin(abs(d-t)) for t in (11.42,17.94)]
+    if sec.key=='MineGate':marks[1]=np.argmin(abs(d-5.752))
     if sec.key=='Qiuzhi':marks[1:3]=[np.argmin(h),np.argmin(abs(xy[:,1]-1251))]
     if sec.key in ('PeachGrade','PeachSteps'):
         x,y=peach.local(*xy.T)

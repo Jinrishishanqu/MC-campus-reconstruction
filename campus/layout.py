@@ -16,6 +16,7 @@ import xiao_grade
 import northwest
 import earth_site
 from interiors import library_plan as ylib, taohua_plan as peach, alumni_plan as history
+from interiors import mining_plan as mine
 import lunan
 from west_road import Approach
 
@@ -47,7 +48,7 @@ SPECIAL = {
     382877669:(4,18.3,'red','YL3-07 / PR1215-01'),
     382877676:(4,18.2,'red','YL3-07 / PR1220-01'),
     382877671:(4,18.1,'red','YL3-07 / PR1218-01'),
-    218454589:(4,18.5,'red','PR1214-01 / PR1214-02 / SAFETY'),
+    mine.OWNER:(4,mine.TOP,'mining',mine.REFS),
     382877677:(5,22.2,'shenghua','YL1-06 / YL3-07 / YL6-02'),
     382877678:(6,24.1,'modern','YL3-07'),
     382987492:(6,26.8,'sanyi','YL1-07 / YL3-07'),
@@ -88,6 +89,7 @@ NOTES = {
     **dict.fromkeys((382869894,1536430951,1536430952),'七食堂东侧。后勤清单五层五站，基建近照可见五排窗和栏杆。灰瓦斜檐、立面模块按照片推测，高度与背面未测。'),
     **dict.fromkeys((1536430953,1536430948),'紧邻两栋宿舍，地图无层数，按低层联接体处理。用途、楼层和立面待核。'),
     peach.OWNER:peach.NOTE,
+    mine.OWNER:mine.NOTE,
     382987023:'维保清单所载九食堂电梯服务三层。建筑高度及设备位置示意。',
     1536430950:'地图标为施工中。地上形态可在设计推演图层查看。',
     382863608:'5 舍。七层，层高 3.2 米，主屋面相对首层 22.4 米。模型楼高计入室外地坪和入口上方局部高点。按修缮图拟合，床具参考同类宿舍。',
@@ -182,7 +184,7 @@ def entry(c,i,g,p):
     name=re.sub(r'(?<!麓)南校区','麓南校区',name).replace('中南大学','').replace(' ','')
     if i in SPECIAL:
         n,h,style,refs=SPECIAL[i]
-        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower','taohua') else '范围示意' if style=='pool'
+        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower','taohua','mining') else '范围示意' if style=='pool'
                else '轮廓＋地形拟合' if style=='tiered' else '照片与资料推定')
         notes=NOTES.get(i,'位置取地图轮廓，外观为近似值，楼高未测。')
     else:
@@ -279,7 +281,8 @@ def width(tag):
 # A level area is needed for each connected structure. Distinct lakes may
 # have different levels. A one-metre offset places the boardwalks above water.
 DATUM=35
-PADS={peach.OWNER:peach.BASE,382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
+PADS={peach.OWNER:peach.BASE,mine.OWNER:mine.BASE+mine.GROUND,
+      382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       **lunan.PADS,
       **xiao_grade.PADS,
       **northwest.PADS,
@@ -642,6 +645,7 @@ class Ground:
             height=ylib.grade(x,y,height,self.library_edges)
             height=peach.landing_grade(x,y,height)
             height=history.landing_grade(x,y,height)
+            height=mine.grade(x,y,height)
             height=earth_site.grade(x,y,height)
         return lunan.graded(x,y,height,court_edge)
 

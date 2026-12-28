@@ -213,3 +213,14 @@ node --max-old-space-size=5152 campus/research/drawings.mjs --master
 将 GSTART、GSAM 与 GRESULT 对应的公开页原文分别记为本地 GSTART.html、GSAM.html、GRESULT.html，在仓库根目录运行 `python campus/research/specimens.py local/tri`。按项目号和成交表列数核对，逐行展开第一列跨行的包号，保留原始尺寸顺序。另加 `--save` 会更新尺寸表。在公告列表页按文章类别拼接的地址可能返回 404，遇到同号标题先按招标编号检索校方正式条目。
 
 地球仪采用 [Natural Earth 1:110m 陆地面](https://www.naturalearthdata.com/downloads/110m-physical-vectors/)。将[原始 GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson)存为 `local/tri/ne_110m_land.geojson`，运行 `python campus/research/globe.py` 复核。缩小到直径约 1.7 米后简化外圈，不表示行政区划。另加 `--save` 可重建 [coasts.json](../data/coasts.json)。
+
+### 采矿楼图纸到模型
+
+```powershell
+node --max-old-space-size=4096 campus/research/drawings.mjs --extract ylMiningPlan ylMineFrame ylMineBase
+.venv/Scripts/python.exe -B -X utf8 campus/research/mining_fit.py --check
+```
+
+本地先保留原始来源包，模型只读 [mining.json](../data/mining.json)。生成时去掉 `--check`。以结构图八对相互垂直的总尺寸分别恢复各图框原点。四层墙柱图、四张梁板图同为 92.8 × 16.8 米控制轴线，翼部 14.4 米。读取走道两侧墙线时先合并柱截面。例如 1F37F 覆盖 660 毫米，墙线上 1660 毫米的断口可能只剩 1000 毫米。保留单独的柱列，不能把每道空白都解释成门。窗组开间 3.4 米，首层洞宽 1.9 米，二至四层 2.4 米。短轴的端窗分层另取。
+
+4F543 至 4F56D 依次为 −2.08、0、1.95、3.9、5.7、7.5、9.3、11.1 米。用 4F537 至 4F53D 的级高、级数和 4F58D 等水平分格交叉校核，半跑的踏面数比立面数少一。闷顶楼板 14.7 米，翼部屋架从 14.5 到 18.792 米，中央从 19.3 到 24.191 米。结构标高、实体压脊最高点和暖通底图的建筑高度是不同对象。57C9 与 57EB 的夹层轴线长 24 米，含朝西两个无窗基础开间。没有取得下庭院的实测绝对高程。

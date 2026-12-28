@@ -12,6 +12,7 @@ from buildings import Local
 from geometry import Mesh,PALETTE
 from craft import pipe,wall
 from fixtures import place,LIBRARY,lathe
+from . import studies
 
 PALETTE.update(
     roomwall='eee9d9',ceiltile='e7e5da',sectionwall='ddd5c7',chalkboard='254440',
@@ -48,11 +49,13 @@ def room(l,number,label,*,refs=None,evidence='平面拟合',notes=None,ceiling=F
     owner=p.get('osm') or p.get('parent_osm')
     name=p.get('parent_name',l.m.name)
     base=float(p.get('base_m',0))
-    unit='B'+str(abs(number)) if number<0 else str(number)+'F'
-    m=Mesh(GROUP,name+' · '+unit+' '+label,role='inside',campus=p.get('campus','XX'),
+    detached=number in studies.LABELS
+    unit=number if detached else 'B'+str(abs(number)) if number<0 else str(number)+'F'
+    m=Mesh(studies.group(number) if detached else GROUP,name+' · '+unit+' '+label,role='inside',campus=p.get('campus','XX'),
         parent_osm=owner,parent_name=name,base_m=base,storey=number,part=label,
         ceiling=ceiling,unit=unit,basis=evidence,refs=refs or p.get('refs',''),
         notes=notes or '功能与布置见资料索引。平面位置、尺寸和数量按照片及可用空间拟合，未经现场测量。')
+    if detached:m.props['study']=number
     yield Local(m,l.x,l.y,l.a)
     ob=m.finish()
     if ob:ob.location.z=base
@@ -64,6 +67,7 @@ def item(l,key,x,y,z,angle=0,variant=0,scale=1,*,name=None,**fields):
     p=l.xyz(x,y,z+e.get('base_m',0))
     meta=dict(parent_osm=e['parent_osm'],storey=e['storey'],unit=unit,group=DETAIL,
               ceiling=e.get('ceiling',False))
+    if 'study' in e:meta.update(study=e['study'],group=studies.group(e['study']))
     if name:meta['assembly']=name
     if key=='audience':meta['positions']=variant[0]
     if key in ('meal','vrchairs','libdesk'):meta['positions']=4

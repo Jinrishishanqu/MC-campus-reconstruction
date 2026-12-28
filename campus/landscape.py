@@ -9,6 +9,7 @@ import west_road
 from layout import WEST
 from terrain_cells import Cells
 from interiors import library_plan as ylib, taohua_plan as peach
+from interiors import mining_plan as mine
 import grove
 import waterside
 import skybridge
@@ -190,12 +191,13 @@ def grounds(ground):
         box(-1163,1806,-1079,1838),forecourt.paving(),
         box(-529,495,-435,544),box(-394,1014,-367,1047),box(-1141,1957,-1083,1992),
         box(-593,503,-524,556),box(-569,497,-534,513),box(-1113,1618,-1080,1642),
-        box(-1044,1806,-1002,1830),box(-882,1831,-847,1852),box(-1108,1383,-1071,1402),
+        box(-1044,1806,-1002,1830),box(-882,1831,-847,1852),mine.PAVING,
         box(-543,712,-525,722.7),box(-330,961,-314,970),
         box(-400,341,-376,351),box(-349,497,-321,505)])
     tr=[LineString([rot(x,y,a,0,-41*s),rot(x,y,a,0,41*s)]).buffer(47.55*s)
         for x,y,a,s in TRACKS.values()]
     paths.append(peach.apron())
+    paths.append(mine.PATHS)
     roads=sh.union_all(roads)
     paths=sh.union_all(paths)
     wet=sh.union_all(list(NORTH_WATER.values()))
@@ -229,7 +231,8 @@ def grounds(ground):
     layers.insert(0,(sh.union_all([*tr,courts.LNCOURTS]),'base'))
     flights=list(trails.flights(ground))
     # The basement now has an open stair to the ground floor.
-    left=total.difference(OPEN).difference(ylib.PIT).difference(sh.union_all([f[1] for f in flights]))
+    left=total.difference(OPEN).difference(ylib.PIT).difference(mine.PIT)
+    left=left.difference(sh.union_all([f[1] for f in flights]))
     groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
                     basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC / LNCAD / S58CAD / YRCAD',
                     notes='南门和麓南东部以历史图校正。转盘西南的三角形绿地为跨校区环境，未扩张校界。')
@@ -239,8 +242,8 @@ def grounds(ground):
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
     tc=peach.apron().buffer(.9)
-    cells=Cells(total.bounds,terraces.FINE.union(WEST.fine).union(ylib.SITE).union(tc.buffer(3)),
-                terraces.STEPS.union(ylib.BANKS).union(tc))
+    cells=Cells(total.bounds,terraces.FINE.union(WEST.fine).union(ylib.SITE).union(tc.buffer(3)).union(mine.SITE),
+                terraces.STEPS.union(ylib.BANKS).union(tc).union(mine.BANKS))
     for patch,key in layers:
         s=left.intersection(patch)
         left=left.difference(patch)
@@ -276,6 +279,7 @@ def grounds(ground):
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
     excludes.append(WEST.fine.buffer(1.6))
+    excludes.append(mine.world(box(-49,-22.7,51,15)))
     excludes.append(ylib.world(box(-42.15,-43,42.15,32.34)))
     excludes.append(ylib.world(box(-11.,31.,11.,57.72)))
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])

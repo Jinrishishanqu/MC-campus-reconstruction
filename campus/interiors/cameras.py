@@ -250,6 +250,8 @@ def presets(views,streets):
         [((x,y,5.96),161,3.17,(.945,.959,1.)) for x in (-34.91,-39.24) for y in (12.42,16.37,20.43)])
     from . import earth_views
     earth_views.register(building,INTERIOR)
+    from . import mining_views
+    mining_views.register(building,INTERIOR)
     from . import alumni_plan as history
     cut,eye=building(history.OWNER,*history.ORIGIN,history.ANGLE,history.BASE)
     for k,title,e,t,f in [

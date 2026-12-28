@@ -37,6 +37,8 @@ from works import SITES,build_sites
 
 from frames import VIEWS,SOUTH,STREETS
 from interiors import render as indoor
+from interiors import studies
+from interiors.cameras import INTERIOR
 ORIGINAL={k:r[-1] for k,r in SOUTH.items()}
 
 
@@ -244,7 +246,8 @@ def make(folder,export):
             ob.hide_render=True
             ob.hide_set(True)
     bpy.context.preferences.filepaths.save_version=0
-    bpy.ops.wm.save_as_mainfile(filepath=str(folder/'CSU.blend'),compress=True)
+    with studies.separate(bpy.context.scene,INTERIOR):
+        bpy.ops.wm.save_as_mainfile(filepath=str(folder/'CSU.blend'),compress=True)
     if export:
         bpy.ops.object.select_all(action='DESELECT')
         for ob in meshes:
@@ -256,6 +259,7 @@ def make(folder,export):
             export_yup=True,export_animations=False,export_texcoords=True,export_normals=True,
             export_copyright=bpy.context.scene['attribution'])
         assert 'FINISHED' in result,result
+        studies.partition(folder/'CSU.glb')
         bpy.ops.object.select_all(action='DESELECT')
     msg('Saved')
 

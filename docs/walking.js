@@ -2,7 +2,7 @@ import * as T from './assets/three.js';
 
 const $=id=>document.getElementById(id);
 const V=T.Vector3, clamp=T.MathUtils.clamp;
-export const starts={PortalD:'潇湘 · D 座草坡',Teaching:'潇湘 · 教学楼前',Third:'麓南 · 三教前坪',Hall:'麓南 · 礼堂',Gate:'岳麓山 · 牌楼',Entrance:'岳麓山 · 民主楼'};
+export const starts={PortalD:'潇湘 · D 座草坡',Teaching:'潇湘 · 教学楼前',Third:'麓南 · 三教前坪',Hall:'麓南 · 礼堂',Gate:'岳麓山 · 牌楼',Entrance:'岳麓山 · 民主楼',MineFront:'岳麓山 · 采矿楼前坪'};
 
 function student(){
   const root=new T.Group(),body=new T.Group(),limbs=[];
@@ -73,7 +73,7 @@ function terrain(model){
     if(center.distanceToSquared(pos)<144&&revision===model.revision)return;
     revision=model.revision;center.copy(pos);triangles.length=0;trunks.length=0;
     for(const r of model.records){
-      if(r.box.distanceToPoint(pos)>28)continue;
+      if(r.e.study||r.box.distanceToPoint(pos)>28)continue;
       if(r.e.role==='trees'&&$('tree').checked&&!$('clay').checked){
         trunks.push(new V().setFromMatrixPosition(r.matrix));
         continue;

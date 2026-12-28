@@ -2,7 +2,8 @@ import * as T from './assets/three.js';
 import {OrbitControls} from './assets/orbit.js';
 import {loadScene,unitKey,vec} from './scene.js';
 
-import {walking,starts} from './walking.js';
+import {walking,starts as allStarts} from './walking.js';
+let starts={};
 let walker,previous='a/Trio',sampled=0;
 const $=id=>document.getElementById(id);
 const names={XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'跨校区'};
@@ -22,7 +23,9 @@ function titleOf(e,name){
   return !p||name.startsWith(p)?name:p+' · '+name;
 }
 const shortName=u=>u.name.replace('麓南 · 麓南校区','麓南 · ').replace('（文法楼位置）',' · 文法楼').replace(/（马克思主义学院）$/,'');
-const label=n=>n<0?'B'+(-n):n+'F';
+const label=({storey:n,parent})=>typeof n==='string'?n:
+  parent==='way/218454589'&&n===-1?'夹层':parent==='way/218454589'&&n===5?'闷顶':
+  n<0?'B'+(-n):n+'F';
 const floorKey=unit=>'f/'+unit.parent.replace(/^way\//,'')+'/'+unit.storey;
 const floorFor=(id,n)=>levels.get(unitKey(id,n));
 const aliasFor=key=>key.startsWith('s/')?'Walk'+key.slice(2):key.slice(2);
@@ -78,7 +81,7 @@ function note(title,text='',basis=[]){
 function displayRoom(unit,key){
   const {parent,storey,parts}=unit;
   $('host').value=parent;
-  const floorBtns=hosts.get(parent).map(u=>button(label(u.storey),()=>openView(floorKey(u)),u===unit));
+  const floorBtns=hosts.get(parent).map(u=>button(label(u),()=>openView(floorKey(u)),u===unit));
   $('floors').replaceChildren(...floorBtns);
   const select=$('inside');
   select.replaceChildren(new Option('本层剖面',floorKey(unit)));
@@ -90,7 +93,7 @@ function displayRoom(unit,key){
   $('floorOnly').disabled=!!state.cut;
   $('floorOnly').onclick=()=>openView(floorKey(unit));
   $('outside').onclick=()=>openView('b/'+targets.get(parent));
-  const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(storey)):cfg.street[key.slice(2)][0];
+  const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(unit)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
   if(parent==='way/660915680'){
@@ -98,6 +101,11 @@ function displayRoom(unit,key){
       '南北两翼室内零点分别为 37.15 和 37.75 米。连廊如何接续、楼层净高和房间所在开间为推定。';
     if(storey===3)text+=' 338 会议室确认在南楼。';
     if(storey===4)text+=' 424 与 422 是同一间活动室。';
+  }
+  if(parent==='way/218454589'){
+    text=typeof storey==='string'?'独立室内模型。照片可辨认座席、台口和开窗，尚不能确定所在楼翼。排数与尺寸为估计。':
+      storey===-1?'东侧夹层只在有窗的四个开间布置教学用房。西梯的 −2.08 米与夹层地坪分开处理，东侧标高推定。':
+      '墙柱与楼梯参照维修图，西梯和电梯展示设计方案。房号落位、轻隔墙、位置和陈设含推定。';
   }
   if(parent==='way/1029393709'){
     text='总图标一层、高 5.30 米。学院清单列 127 报告厅 180 人。所在连体、排数和舞台位置据照片与尺寸拟合。';
@@ -122,7 +130,7 @@ function displayRoom(unit,key){
   if(parent==='way/983556518'&&cfg.sports){
     text=state.sport?'红、蓝活动看台已收起。练习场和移动器材位置按可用空间拟合。':'采用开馆时的看台总数，分区排布为推定。切换到训练视角可收起红、蓝看台。';
   }
-  if(state.cut)text+='已移开屋顶和其余楼层。';
+  if(state.cut)text+=typeof storey==='string'?'已移开顶棚。':'已移开屋顶和其余楼层。';
   else text+='移动为自由观察，不含碰撞限制。';
   note(title,text,cfg.inventory?.[key.slice(2)]?['GSAM / GRESULT / GSTART',...unit.refs]:unit.refs);
 }
@@ -164,7 +172,7 @@ function search(){
   }
   for(const u of levels.values()){
     const h=shortName(u);
-    add(floorKey(u),h+' · '+label(u.storey)+' 剖面',h+' '+label(u.storey)+' '+u.parts.join(' ')+
+    add(floorKey(u),h+' · '+label(u)+' 剖面',h+' '+label(u)+' '+u.parts.join(' ')+
       (u.parent==='way/660915680'&&u.storey===4?' 422活动室':''),5,u);
   }
   model.buildings.forEach(({e,name},i)=>{
@@ -203,7 +211,9 @@ function populate(){
     hosts.get(u.parent).push(u);
   }
   for(const [id,items] of hosts){
-    items.sort((a,b)=>a.storey-b.storey);
+    items.sort((a,b)=>typeof a.storey===typeof b.storey?
+      (typeof a.storey==='string'?a.storey.localeCompare(b.storey):a.storey-b.storey):
+      (typeof a.storey==='string'?1:-1));
     $('host').add(new Option(shortName(items[0]),id));
   }
   for(const [id,mode,items] of [['sky','a',cfg.aerial],['walk','s',cfg.street]]){
@@ -415,7 +425,7 @@ function openView(key,collapse=true){
   if(walker?.active){walker.stop();menu(!mobile.matches)}
   const [mode,id,number]=key.split('/');
   const active=roomFor(key);
-  const unit=mode==='f'?floorFor('way/'+id,Number(number)):active;
+  const unit=mode==='f'?floorFor('way/'+id,number):active;
   const cut=unit&&mode!=='s'?unit:null;
   const selected=mode==='b'?model.buildings[Number(id)]:null;
   const isA=mode==='a'&&Object.hasOwn(cfg.aerial,id);
@@ -654,8 +664,11 @@ async function start(){
   model=await loadScene(scene,()=>{renderer.shadowMap.needsUpdate=true;sampled=0;walker?.refresh();draw()});
   walker=walking(scene,model,draw,()=>openView(previous));
   cfg=model.config;
+  starts=Object.fromEntries(Object.entries(allStarts).filter(([id])=>cfg.street[id]));
   $('ver').title='模型版本 '+cfg.version;
-  $('ver').textContent=cfg.buildings+' 个建筑分件 · '+cfg.levels.length+' 个分层视图';
+  const studies=cfg.levels.filter(u=>typeof u.storey==='string').length;
+  $('ver').textContent=cfg.buildings+' 个建筑分件 · '+(cfg.levels.length-studies)+' 个分层视图'+
+    (studies?' · '+studies+' 个独立室内':'');
   wire();
 }
 start().catch(fail);

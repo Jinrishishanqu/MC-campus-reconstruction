@@ -8,7 +8,8 @@ from shapely.geometry import Point,box
 from layout import DATA, ENTRIES, ENTRANCES, NAMES, OIDS
 from geometry import Mesh, PALETTE, dirside, disk, ring, rot
 from architecture import facade
-from axis import gate,library
+from axis import gate
+from interiors import library_plan as ylib
 from heritage import historic
 import residence
 
@@ -253,11 +254,12 @@ def generate(ground,entries=ENTRIES):
         g=e.shape
         group=('10 | 岳麓山建筑' if e.code=='YL' else '11 | 麓南建筑')
         label=NAMES[e.code]+' · '+e.name
-        base=ground.base(g)
+        library=e.style in ('library','booktower')
+        base=ylib.BASE if library else ground.base(g)
         m=Mesh(group,label,campus=e.code,role='building',osm=OIDS[e.i],
                floors=str(e.floors) if e.floors else '在建',basis=e.basis,
                height_m=e.height,refs=e.refs,notes=e.notes,base_m=base,style=e.style)
-        a={'first':4.7,'heritage':7.2,'office':7.2,'library':8.2,'gate':5.4,
+        a={'first':4.7,'heritage':7.2,'office':7.2,'gate':5.4,
            'gym':9.6,'hall':6.3,'depot':7.43,'shenghua':6.9,'canteen':-132,'yunlu':7.1}.get(e.style)
         if e.i in (218454589,382877670):a=8.1
         if e.i in PLANS:a=PLANS[e.i].angle
@@ -265,9 +267,12 @@ def generate(ground,entries=ENTRIES):
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm'):
+        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm'):
             m.prism(g,-3.4,.015,'base')
-        if e.i in PLANS:
+        if library:
+            from interiors import yuelu_library
+            yuelu_library.build(m,e,Local(m,*ylib.ORIGIN,ylib.A))
+        elif e.i in PLANS:
             from interiors import first,second,third
             {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)
         elif e.style=='dorm':
@@ -293,7 +298,7 @@ def generate(ground,entries=ENTRIES):
             m.prism(g.buffer(-2),.24,.4,'pool')
             m.prism(ring(g,.45),.3,2.1,'tile')
         else:
-            func={'heritage':historic, 'gate':gate,'library':library,
+            func={'heritage':historic, 'gate':gate,
                   'southhall':residence.cluster,'foyer':residence.foyer,
                   'gym':gym,'site':marker,'canteen':canteen,'hall':auditorium,
                   'yunlu':yunlu}.get(e.style,other)

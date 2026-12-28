@@ -13,12 +13,13 @@ const keys = new Set(inventory.map(([key]) => key));
 assert.equal(keys.size,inventory.length);
 const names = {lnMaster:'hythxfftggt',lnPlace:'ghyjt'};
 const survey = process.argv.includes('--survey');
+const library = process.argv.includes('--library');
 const dorms = process.argv.includes('--dorms');
 const residences = ['lnDorm5','lnDorm8'];
 const folder = resolve('local/tri/trade');
 const pkg = resolve('local/tri/cad/node_modules/@mlightcad/libredwg-web');
-const args = process.argv.slice(2).filter(k => !['--survey','--dorms'].includes(k));
-const defaults = [...(survey ? Object.keys(names) : []), ...(dorms ? residences : [])];
+const args = process.argv.slice(2).filter(k => !['--survey','--dorms','--library'].includes(k));
+const defaults = [...(survey ? Object.keys(names) : []), ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
 const selected = args.length ? args : defaults.length ? defaults : [...keys];
 for (const key of selected) {
     assert(keys.has(key),key);
@@ -27,7 +28,7 @@ for (const key of selected) {
     assert.equal(data.subarray(0,6).toString('ascii'),format);
     assert.equal(createHash('sha256').update(data).digest('hex'),hash,key);
     console.info(key,ref,format,data.length);
-    if ((survey && names[key]) || (dorms && residences.includes(key))) await measure(key,hash,data);
+    if ((survey && names[key]) || (library && key==='ylLibrary') || (dorms && residences.includes(key))) await measure(key,hash,data);
 }
 
 async function measure(key,hash,input) {
@@ -39,6 +40,7 @@ async function measure(key,hash,input) {
     const doc = core.dwg_read_data(raw,api.Dwg_File_Type.DWG);
     try {
         const map = core.convert(doc);
+        if (key==='ylLibrary') return checkLibrary(map.entities);
         if (residences.includes(key)) return checkResidence(key,map.entities);
         const name = names[key];
         const instances = map.entities.filter(e => e.type==='INSERT' && e.name===name);
@@ -123,4 +125,34 @@ function checkResidence(key,entities) {
     }
     console.info(key,'north',Math.sign(b.y-a.y),'width',Math.round(axes.at(-1)-axes[0]),
                  'corridor',Math.round(y[1]-y[0]),'four-bed labels',counts);
+}
+
+function checkLibrary(entities) {
+    const byId = new Map(entities.map(e=>[e.handle,e]));
+    const check = JSON.parse(readFileSync(new URL('../data/library.json',import.meta.url),'utf8'));
+    const levels = ['17F2F','17E91','17E95','17E9D','17EA5','17EAD','17EB5','17EBD','17EC5','18A9E'];
+    assert.deepEqual(levels.map(id=>Number(byId.get(id).text)),[-6,4.5,9,13.2,17.4,21.6,25.8,30,34.2,46.3]);
+    // Each row is drawn as an outer rectangle, a smaller rectangle and
+    // two diagonals. Only recognise the complete outer boundary once.
+    for (const n of [3,4,5,6]) {
+        const X=446460.94858+126150*(n-1), Y=354021.17199;
+        const rows=[];
+        let well=false;
+        for (const e of entities) {
+            if (e.type!=='LWPOLYLINE'||e.vertices.length!==4) continue;
+            const xy=e.vertices.map(p=>[p.x-X,p.y-Y]);
+            const x=xy.map(v=>v[0]),y=xy.map(v=>v[1]);
+            if (Math.abs(x[0])>36000 || Math.abs(y[0])>25300) continue;
+            const a=Math.min(...x),b=Math.min(...y),c=Math.max(...x),d=Math.max(...y);
+            if (Math.abs(a+5468)<1 && Math.abs(b+5869)<1 && Math.abs(c-5500)<1 && Math.abs(d-10139)<1)
+                well=true;
+            if (Math.abs(c-a-600)>1 || d-b<5000 || d-b>7500) continue;
+            rows.push([Math.round((a+c)/2),Math.round(b),Math.round(d)]);
+        }
+        assert(well,'atrium');
+        rows.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+        const digest=createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+        assert.deepEqual([rows.length,digest],check.row_checks[n]);
+        console.info('library',n,'atrium ok, stack rows',rows.length,digest.slice(0,10));
+    }
 }

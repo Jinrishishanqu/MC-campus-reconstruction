@@ -132,3 +132,34 @@ def presets(views,streets):
         eye(code+'Stairs',3,nm+' · 楼梯间',(p.stairs[0],p.side*1.066,p.elevation(3)+1.633),
             (p.stairs[0],p.side*5.983,p.elevation(3)+1.634),19,
             [((p.stairs[0],p.side*v,p.elevation(3)+2.82),103,2.3,(1,.931,.866)) for v in (1,4.4)])
+
+    from . import library_plan as lib
+    cut,eye=building(lib.OWNER,*lib.ORIGIN,lib.ANGLE,lib.BASE)
+    for level,label in zip(lib.LEVELS,('南翼基础','两侧花园与报告厅','入口层与书吧','门厅上空与阅览区',
+               '工具书和北侧书库','采光中庭','密集书库','北翼屋面天窗','外文阅览区','顶层接待')):
+        south=level in (-1,8,9)
+        cut('YueLib'+('B' if level<0 else str(level)),level,'岳麓山图书馆 · '+label,
+            (0,-16.78 if south else 0,lib.LEVELS[level]+1.286),48 if level==9 else 87,
+            -5 if south else -7,60 if south else 55,.602 if south else .713)
+    def reading_lights(n,xs,ys,power=285):
+        return [((x,y,lib.TOP[n]-.764),power,3.51,(1,.96,.883)) for x in xs for y in ys]
+    eye('BookAerial',2,'岳麓山图书馆 · 云麓园上空',(5.664,-133.12,39.111),(0,-2.76,17.66),31)
+    INTERIOR.pop('WalkBookAerial')
+    eye('BookCourt',1,'首层 · 下沉阅读花园',(10.62,-6.851,1.021),(22.661,6.119,4.26),17,
+        [((18,.7,12.4),4260,14.99,(.866,.94,1)),((14.1,-4.47,6.67),782,7.21,(1,.94,.84))])
+    eye('BookReport',1,'首层 · 报告厅',(-2.296,-7.711,1.551),(.418,6.484,1.735),20,
+        reading_lights(1,[-4.721,0,4.721],[-4.,1.37,7.22],370))
+    eye('BookSteps',2,'岳麓山图书馆 · 大台阶',(-7.957,-45.784,.688),(.12,-19.574,9.377),18)
+    INTERIOR.pop('WalkBookSteps')
+    eye('BookHall',2,'二层 · 入口至服务大厅',(-1.15,-20.345,6.124),(.69,-5.534,6.872),16,
+        reading_lights(2,[-3.,3.],[-16.1,-9.85,-3.25,3.21],199))
+    eye('BookDesk',2,'二层 · 总服务台与中庭',(-3.748,-7.766,6.114),(3.683,1.873,7.697),18,
+        reading_lights(2,[-5.,1.,6.59],[-6.704,1.384,8.64],394))
+    eye('BookBar',2,'二层 · 书吧布置推定',(14.334,18.937,6.085),(32.571,18.865,5.951),21,
+        reading_lights(2,[16.,21.,26.,31.,34.],[12.42,18.52,23.18],155))
+    eye('BookWell',4,'四层 · 中庭回廊',(4.308,-6.999,14.801),(-1.076,5.176,16.271),16,
+        [((x,y,b),353,4.106,(1,.955,.831)) for x in (-4.371,4.371) for y in (-4.75,6.58) for b in (8.14,16.77,24.90)])
+    eye('BookRows',3,'三层 · 北侧书库',(-15.375,17.119,10.554),(-15.381,10.592,10.329),19,
+        reading_lights(3,[-31.,-24.,-18.,-12.,-6.],[13.1,17.26,22.462],196))
+    eye('BookForeign',8,'八层 · 南侧外文阅览室',(-10.911,-17.481,31.633),(1.103,-22.897,31.582),19,
+        reading_lights(8,[-10.2,-5.,0,5.,10.2],[-18.659,-22.331],139))

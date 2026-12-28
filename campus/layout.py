@@ -12,6 +12,7 @@ from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_e
 from shapely.geometry import box, shape, LineString, Point
 from extract import DATA, HERE, LOCAL, IDS
 import northwest
+from interiors import library_plan as ylib
 import lunan
 
 ROOT = HERE.parent
@@ -46,7 +47,8 @@ SPECIAL = {
     382877677:(5,22.2,'shenghua','YL1-06 / YL3-07 / YL6-02'),
     382877678:(6,24.1,'modern','YL3-07'),
     382987492:(6,26.8,'sanyi','YL1-07 / YL3-07'),
-    791601351:(9,43.6,'library','YL1-04 / YL3-08 / LIB-YL / FLAGMB-01 / FLAGM-01'),
+    791601351:(9,46.3,'library','YL1-04 / YL3-08 / LIB-YL / FLAGMB-01 / FLAGM-01 / YRWORK / YRLATE / YRCAD'),
+    **{i:(7,29.45,'booktower','YRCAD / YRWORK') for i in ylib.TOWERS},
     1023634498:(1,10.6,'gate','YL1-01 / YL4-01 / QUIZ-03 / EXPLOT'),
     712603885:(1,5.6,'depot','OSM / FLEETG'),
     278010222:(1,15.6,'gym','YL1-05'),
@@ -71,7 +73,7 @@ SPECIAL = {
     1536430948:(1,4.85,'foyer','OSM / SHNET'),
     1536430950:(0,.6,'site','LN-BUILD / LN-HEIGHT / NEWL-02 / OSM'),
 }
-LABELS = {791601351:'岳麓山校区图书馆',382877672:'第二办公楼',382877673:'第一办公楼',
+LABELS = {1032071233:'图书馆东侧梯廊',1032071234:'图书馆西侧梯廊',791601351:'岳麓山校区图书馆',382877672:'第二办公楼',382877673:'第一办公楼',
           1536430953:'升华 42、43 栋间连接体（推定）',1536430948:'升华 38、39 栋间配套（推定）',
           1023634498:'南门牌楼',382987492:'三一大楼',382863602:'麓南校区礼堂',
           1536430950:'施工地块（公共教学楼候选）',382786877:'第一教学楼（文法楼位置）',
@@ -91,7 +93,8 @@ NOTES = {
     382863566:'校方确认教学功能及 101 教室。以现有轮廓拟合四层，层数、坡顶、门窗、分隔与室内陈设待核。',
     381465646:'一层改造有后勤记录，上层数量及窗口布置为估计。',
     381465668:'按后勤资料设三层。三层自选区域、档口和座椅只取活动照片色调。',
-    791601351:'按地面和空中照片核对五道窗带、上层开廊和坡顶。主楼宽约 70 米，两翼上部拟合约 28 米。总高度和楼层仍属推定。',
+    791601351:'按维修前现状图和原图分层。首层以上最高标高 46.30 米，公告建筑高度 47.3 米，两个起算面未联测。室内用途兼参服务表和改造报道，布置推定。',
+    **{i:'主馆两侧梯廊的独立地图轮廓。六层通廊及其屋面梯间，楼板和梯段并入主馆分层。' for i in ylib.TOWERS},
     1023634498:'两张近远照片估计总高约为双柱中心距的 1.12 倍。柱饰、灯具和安全岛拟合，绝对高度依赖地图尺度。',
     712603885:'地图以车库标记汽车队整片轮廓，东侧支路伸入。按低层敞棚和停车坪处理，覆盖范围、棚高与泊位仅为推测。',
     224711918:'地图把泳池范围标作建筑，按露天场地示意，池型待核。',
@@ -175,7 +178,7 @@ def entry(c,i,g,p):
     name=re.sub(r'(?<!麓)南校区','麓南校区',name).replace('中南大学','').replace(' ','')
     if i in SPECIAL:
         n,h,style,refs=SPECIAL[i]
-        basis=('在建标记' if style=='site' else '维修图及实景参照' if style=='dorm' else '范围示意' if style=='pool'
+        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower') else '范围示意' if style=='pool'
                else '轮廓＋地形拟合' if style=='tiered' else '照片与资料推定')
         notes=NOTES.get(i,'位置取地图轮廓，外观为近似值，楼高未测。')
     else:
@@ -276,7 +279,7 @@ PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       1546451604:2,983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
       983566665:0,1257104114:0,1257104115:0,272333087:0,
       289010341:4,382863602:12,1023634498:7.06,
-      791601351:21,382877674:27,382877694:28}
+      791601351:ylib.BASE,**dict.fromkeys(ylib.TOWERS,ylib.BASE),382877674:27,382877694:28}
 # Approximate the local apron 25 cm below the first floor, before easing.
 PADS.update({int(k):round(z-.25,2) for k,(_,z,_) in ENTRANCE['buildings'].items()})
 # Banks are terrain levels. Free water is lower, see terraces.site.
@@ -455,6 +458,7 @@ class Ground:
             self.z=np.where(fixed,pads,smooth+(start-smooth)*ties)
         self.z=gaussian_filter(self.z,.89)
         self.smooth_roads(X,Y)
+        self.library_edges=None
         self.blend_grades(X,Y)
         # The smoothing pass can otherwise bring the uphill shoulder back
         # through the outer lanes. Restore the subgrade under the slab and
@@ -473,6 +477,7 @@ class Ground:
         self.sport_approach(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
         self.z=np.where(np.abs(self.z-np.rint(self.z))<.015,np.rint(self.z),self.z)
+        self.library_edges=ylib.profiles(self)
 
     def hardscape(self,X,Y,bed,h):
         region=sh.intersects_xy(bed.buffer(9),X,Y)
@@ -614,6 +619,8 @@ class Ground:
 
     def __call__(self,x,y):
         height=self.interpolate(self.z,x,y)
+        if self.library_edges is not None:
+            height=ylib.grade(x,y,height,self.library_edges)
         return lunan.graded(x,y,height,court_edge)
 
     def base(self,g):

@@ -13,6 +13,7 @@ from shapely.geometry import LineString
 from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM
 from lunan import COURT,DORM
+from interiors import library_plan as lib
 import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
@@ -73,6 +74,8 @@ def sections():
         Section('Avenue','岳麓山 · 牌楼至图书馆','YL','沿观云池东侧取地面样带。忽略行道树、花池与建筑，反映谷地坡向。',
             ('南门','南广场','池东岸','云麓园','馆前'),
             [(-845,1124),(-874,1384),(-842,1429),(-858,1517),(-891,1555),(-897,1614),(-909,1656)],1.55),
+        Section('BookSteps','岳麓山图书馆 · 前坪至二层','YL','从车位间隙穿过前坪，取中段平台及两段主梯。级数依蓝图分格拟合，首层基准为估计。',
+            ('前坪','梯脚','中段平台','门廊','二层大厅'),[lib.enu(.21,v,0)[:2] for v in (-51.6,-40,-33,-25,-20.32)],.075),
         Section('Grove','憩园 · 南坡至月云亭','YL','南侧曲折山路与广场铺地，局部石阶按地形示意。',
             ('南麓','山路','转角','月云亭'),[*WALKS[0],(-1294,2040),(-1302.4,2041.75)],.11),
         Section('Steps','云麓山庄 · 登山口至山林','YL','沿地图中向北延续的山径取样，仅表现校界附近的一段。',
@@ -87,6 +90,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if e.get('library_entry') and mat in ('stone','ylbase','ylfloor','yljoint'):return 'library'
     if e.get('field_steps') and r=='detail' and mat in ('stone','paver','ivory'):return 'external_stairs'
     if r=='pitch' and 'family' not in e:return 'sport'
     if r in ('ground','land') and mat not in ('soil','hedge','metal','wall','lane','water'):return 'site'
@@ -105,7 +109,7 @@ class Surface:
         pieces=[]
         tags=[]
         for i,node in enumerate(glb.nodes):
-            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch'):continue
+            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not node['extras'].get('library_entry'):continue
             if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
             for part in glb.parts(i):
                 tag=category(node,part.material)
@@ -143,7 +147,7 @@ def measure(surface,sec):
     line=sec.path if isinstance(sec.path,LineString) else LineString(sec.path)
     d=np.linspace(.008,line.length-.008,int(np.ceil(line.length/sec.step))+1)
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
-    targets={'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
+    targets={'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
     h=surface.query(xy,targets.get(sec.key,['site']))
     valid=np.isfinite(h)
@@ -161,6 +165,8 @@ def measure(surface,sec):
     if sec.key=='Xinmin':marks[1:3]=[np.argmin(abs(xy[:,1]-1265)),np.argmin(abs(xy[:,1]-1352))]
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
+    if sec.key=='BookSteps':
+        marks[1:-1]=[int(np.argmin(abs(d-line.project(sh.Point(p))))) for p in line.coords[1:-1]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
     if sec.key in ('Sideline','DormSteps'):
         marks[1:3]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in line.coords[1:3]]

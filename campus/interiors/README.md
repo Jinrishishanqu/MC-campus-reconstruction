@@ -55,3 +55,18 @@ $py = '.venv/Scripts/python.exe'
 | 剖面与人视 | Five1、Five2、Five7、FiveRoom、WalkFiveRoom、WalkFiveStairs | Eight1、Eight2、Eight6、EightRoom、WalkEightHall、WalkEightLobby |
 
 朝向以建筑图指北针为准，地图缺角和入口突出部分作复核。位置以地图长边方向及最小化平面不重合面积拟合。楼板、楼梯和门洞均为有厚度的独立几何。上铺和桌柜参考[学工部迎新导览](https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/231008/1862287.shtml)、[公共管理学院走访](https://xgw.csu.edu.cn/info/1114/16953.htm)及[计算机学院宿舍照片](https://cse.csu.edu.cn/info/1110/5725.htm)。报道中有多栋宿舍，照片没有逐栋对应。卫浴内部、开门角度、床具与活动室布置含推定。模型内房间数由图面上“四人间”的计数展开，不代表实际住宿人数。
+
+## 岳麓山图书馆
+
+入口面朝云麓园。主馆沿用 791601351，两个独立的地图构件 1032071233、1032071234 保存东、西梯廊的外屏，梯段与楼板按主馆的层号组织。三者共用首层。主馆高程起点为模型相对值 21 米，图内室外地坪低 0.60 米，主入口在二楼。首层以上的坡顶和设备间最高到 46.30 米，北翼在七层退成屋面。详见[图件说明](../工程图件.md#岳麓山图书馆)。
+
+| 楼层 | 模型内容 | 依据与限制 |
+| --- | --- | --- |
+| B1、首层 | 南翼箱形基础、两部贯通楼梯、报告厅、前厅、下沉阅读花园、会议与采编分区 | 维修前平面。仅作地下空间体量和分格，内部设备从略。厅内排椅、花池及陈设推定 |
+| 二层 | 大台阶、门厅、东侧服务台、新书架、自助机、两处原电子阅览室 | 二层总台方位有馆方依据。书吧在图中两间旧阅览室内示意，未给 218、222 强行贴方位。桌面插座和门材质依改造报道 |
+| 三至六层 | 门厅局部上空、通高中庭、两侧内天井、南侧阅览区、北翼书库 | 层间开口、各排书架位置和尺寸取图。存书类型参照现行服务信息，书籍、手轮、书架高度和桌椅为示意 |
+| 七至九层 | 采光顶、北翼屋面、南翼办公室、八层外文阅读、顶层接待 | 上层房间边界取近似投影。玻璃折面、檐下分格、办公陈设含拟合 |
+
+在 [library_plan.py](library_plan.py) 维护层标高、洞口、梯跑、庭院和书架排布。构建入口为 [yuelu_library.py](yuelu_library.py)。[library_flow.py](library_flow.py) 处理连通，[library_skin.py](library_skin.py) 处理立面，[library_rooms.py](library_rooms.py) 划分阅览及服务空间，[library_furniture.py](library_furniture.py) 建立共享家具。[library_audit.py](library_audit.py) 对导出几何、屋面开口、台阶和地面做抽样检查。
+
+快速核对可用视图 `WalkBookAerial`、`WalkBookSteps`、`WalkBookCourt`、`WalkBookReport`、`WalkBookDesk`、`WalkBookBar`、`WalkBookRows`、`WalkBookWell` 和 `WalkBookForeign`。楼层图从 `YueLibB` 到 `YueLib9`，入口剖面为 `BookSteps`。

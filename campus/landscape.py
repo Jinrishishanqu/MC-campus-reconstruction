@@ -3,8 +3,10 @@ from math import floor as math_floor, atan2, ceil, cos, hypot, radians, pi, sin
 import random
 import approach
 import forecourt
+import library_green
 import lunan_gardens as terraces
 from terrain_cells import Cells
+from interiors import library_plan as ylib
 import grove
 import waterside
 import skybridge
@@ -169,7 +171,7 @@ def grounds(ground):
         (3.3,[(-1102,2006),(-1101,2012),(-1132,2015),(-1183,2006),(-1195,2008)])]])
     lawn=GEOM[532664588]
     greens=[g for _,k,i,g,p in FEATURES if k=='green']
-    roads.append(grove.RIDE.buffer(1.87))
+    roads.extend([grove.RIDE.buffer(1.87),library_green.PARKING])
     paths.extend(grove.TRAIL)
     paths.extend(residence.CROSSINGS)
     paths.extend(terraces.paths())
@@ -219,16 +221,17 @@ def grounds(ground):
             (plaza,'plaza'),(sh.union_all(greens),'lime')]
     layers.insert(0,(sh.union_all([*tr,courts.LNCOURTS]),'base'))
     flights=list(trails.flights(ground))
-    left=total.difference(OPEN).difference(sh.union_all([f[1] for f in flights]))
+    # The basement now has an open stair to the ground floor.
+    left=total.difference(OPEN).difference(ylib.PIT).difference(sh.union_all([f[1] for f in flights]))
     groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
-                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC / LNCAD / S58CAD',
+                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC / LNCAD / S58CAD / YRCAD',
                     notes='南门和麓南东部以历史图校正。转盘西南的三角形绿地为跨校区环境，未扩张校界。')
     bank(groundmesh,total,ground)
     # End and side faces must follow the crossfall at the cut, even where
     # the hillside rises above one edge of a horizontal riser.
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
-    cells=Cells(total.bounds,terraces.FINE,terraces.STEPS)
+    cells=Cells(total.bounds,terraces.FINE.union(ylib.SITE),terraces.STEPS.union(ylib.BANKS))
     for patch,key in layers:
         s=left.intersection(patch)
         left=left.difference(patch)
@@ -253,6 +256,7 @@ def grounds(ground):
             m.beam((a.x,a.y,ground(a.x,a.y)+.084),(b.x,b.y,ground(b.x,b.y)+.084),.17,'lane',.04)
     m.finish()
     forecourt.draw(ground)
+    library_green.build(ground)
     terraces.draw(ground)
     games(ground)
     landmarks(ground)
@@ -260,6 +264,7 @@ def grounds(ground):
     grove.draw(ground,flights)
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
+    excludes.append(ylib.world(box(-42.15,-43,42.15,32.34)))
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
     excludes.extend([g.buffer(2) for g in tr])
     excludes.extend([g.buffer(3.7) for g in SITES.values()])

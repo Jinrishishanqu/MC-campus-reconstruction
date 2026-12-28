@@ -128,7 +128,7 @@ function scheduler(g,meshes,materials,install,refresh){
     pending.set(page,Math.min(score,pending.get(page)??Infinity));
   }
   return (camera,o,frustum)=>{
-    clearTimeout(timer);
+    if(!o.current?.startsWith('p/')){clearTimeout(timer);timer=null}
     pending.clear();
     const {span,eye,cut,indoor,selected,white}=o;
     if(span<650||cut||indoor||selected){
@@ -139,7 +139,8 @@ function scheduler(g,meshes,materials,install,refresh){
           const self=selected&&r.id===selected.id;
           const room=indoor&&r.id===indoor.parent&&r.e.storey===indoor.storey;
           if(!room&&!self&&!frustum.intersectsBox(r.box))continue;
-          if(r.e.role==='inside'&&!room&&!['academicwindow','outdoorunit'].includes(r.e.family)&&
+          const shell=!indoor&&/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||'');
+          if(r.e.role==='inside'&&!room&&!shell&&!['academicwindow','outdoorunit'].includes(r.e.family)&&
               (r.e.family||indoor||r.e.storey!=null))continue;
           if(cut&&!room)continue;
           if(indoor&&!room&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
@@ -155,7 +156,7 @@ function scheduler(g,meshes,materials,install,refresh){
           for(const page of mat.userData.maps)want(page,nearest+(mat.alphaTest?0:170));
       }
     }
-    timer=setTimeout(pump,220);
+    if(!timer)timer=setTimeout(()=>{timer=null;pump()},220);
   };
 }
 
@@ -305,8 +306,10 @@ export async function loadScene(scene,refresh){
     }
   }
   const grouped=[],single=[];
+  let revision=0;
   function install(m,pieces){
     if(pieces){
+      revision++;
       for(const obj of m.parts){
         scene.remove(obj);
         obj.geometry.dispose();
@@ -452,7 +455,7 @@ export async function loadScene(scene,refresh){
     }
     return hit;
   }
-  return {config,records,buildings,places,floors,update,pick};
+  return {config,records,buildings,places,floors,update,pick,meshes,get revision(){return revision}};
 }
 
 export const unitKey=(id,level)=>id+'/'+level;

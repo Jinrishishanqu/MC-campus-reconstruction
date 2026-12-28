@@ -94,9 +94,10 @@ def offline(folder,data,packed,engine):
     def module(src):
         src=src.replace("'./assets/three.js'","'three'").replace("'./three.js'","'three'")
         src=src.replace("'./assets/orbit.js'","'orbit'").replace("'./scene.js'","'scene'")
+        src=src.replace("'./walking.js'","'walking'")
         return 'data:text/javascript;base64,'+b64(src.encode('utf8'))
     imports={'three':module(engine['three.js'].decode()),'orbit':module(engine['orbit.js'].decode()),
-             'scene':module(read('scene.js')),'app':module(read('viewer.js'))}
+             'scene':module(read('scene.js')),'walking':module(read('walking.js')),'app':module(read('viewer.js'))}
     html=read('index.html')
     tag='<link rel="stylesheet" href="./style.css">'
     assert html.count(tag)==1
@@ -127,7 +128,7 @@ def publish(folder,dest,data,packed,engine,poster):
     for name,src in engine.items():
         (assets/name).write_bytes(src)
     if dest.resolve()!=DOCS.resolve():
-        for key in ('viewer.js','scene.js','style.css','index.html'):
+        for key in ('viewer.js','scene.js','walking.js','style.css','index.html'):
             shutil.copyfile(DOCS/key,dest/key)
     shutil.copyfile(folder/poster,assets/'cover.png')
     shutil.copyfile(folder/'Sources.html',dest/'Sources.html')

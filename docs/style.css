@@ -87,3 +87,12 @@ body[data-view="a/Trio"] #stage:before,body[data-view="a/Atlas"] #stage:before{c
 #places small{font-size:10px;color:#cee4d7;letter-spacing:.2px;margin-top:3px}
 #compass{z-index:1}
 @media(max-width:720px){#places button{font-size:12px;padding:6px 8px}#places small{display:none}}
+#play{width:100%;background:var(--pine);color:white;font-weight:600;padding:9px}
+body:has(#roam:not([hidden])) :is(header,#caption,#panel,#places){display:none}
+#walkBar{left:var(--g);top:var(--g);padding:10px;display:grid;grid-template-columns:1fr auto auto;gap:7px;max-width:calc(100vw - 90px)}
+#walkBar select{margin:0;min-width:0}
+#walkBar small{grid-column:1/-1;font-size:12px}
+#quit{background:#155448;color:white}
+#stick{position:fixed;bottom:max(62px,env(safe-area-inset-bottom));left:26px;width:112px;height:112px;border-radius:50%;background:#17484470;border:2px solid #ffffffae;box-shadow:0 4px 20px #14343224;display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab}
+#stick i{display:block;width:44px;height:44px;background:#fffff5e8;border-radius:50%;box-shadow:0 2px 8px #1434326e;pointer-events:none}
+@media(max-width:650px){#walkBar{grid-template-columns:1fr 1fr}#walkBar select{grid-column:1/-1}#walkBar small{font-size:0}#walkBar small:after{content:"摇杆移动 · 拖动转向";font-size:12px}#stick{left:15px;bottom:54px}}

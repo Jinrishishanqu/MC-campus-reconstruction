@@ -1,5 +1,7 @@
 # 中南大学校园复原 · Minecraft Java 版
 
+**[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三个校区的六个起点间切换。
+
 **[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)
 
 本阶段集中复原三校区的建筑、室内、道路及坡地。可从[麓南三教四层](https://jinrishishanqu.github.io/MC-campus-reconstruction/#f/382796820/4)、[中南讲堂](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lecture)或[求知路剖面](https://jinrishishanqu.github.io/MC-campus-reconstruction/#r/Qiuzhi)进入。各楼精度不同，房间位置和地形含推定。

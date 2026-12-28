@@ -2,6 +2,8 @@ import * as T from './assets/three.js';
 import {OrbitControls} from './assets/orbit.js';
 import {loadScene,unitKey,vec} from './scene.js';
 
+import {walking,starts} from './walking.js';
+let walker,previous='a/Trio',sampled=0;
 const $=id=>document.getElementById(id);
 const names={XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'跨校区'};
 const campus={Trio:'全景',Campus:'潇湘',Lunan:'麓南',Yuelu:'岳麓山'};
@@ -307,8 +309,11 @@ function draw(){
     scheduled=false;
     try{
       const span=camera.isPerspectiveCamera?0:(camera.right-camera.left)/camera.zoom;
-      model.update(camera,{...state,tree:$('tree').checked,white:$('clay').checked,
+      if(!walker?.active||performance.now()-sampled>150){
+        sampled=performance.now();
+        model.update(camera,{...state,tree:$('tree').checked,white:$('clay').checked,
         works:$('works').checked,ridge:$('ridge').checked,eye:eyeMode?camera.position:controls.target,span});
+      }
       renderer.render(scene,camera);
       const names=$('places');
       names.hidden=!['a/Trio','a/Atlas'].includes(state.current);
@@ -353,6 +358,7 @@ function setCamera(center,span,azimuth,incline,ratio,position,lens){
     resizeCamera=a=>{
       camera.aspect=a;
       camera.fov=T.MathUtils.radToDeg(2*Math.atan(18/lens/Math.max(a,1.075)));
+      if(walker?.active)camera.fov=60;
       camera.clearViewOffset();
       const side=panelWidth();
       if(side)camera.setViewOffset(innerWidth,innerHeight,-side/2,0,innerWidth,innerHeight);
@@ -393,6 +399,20 @@ function panelWidth(){
 }
 function openView(key,collapse=true){
   if(typeof key!=='string')key='';
+  const spawn=key.startsWith('p/')?key.slice(2):null;
+  if(spawn&&Object.hasOwn(starts,spawn)){
+    if(!walker.active)previous=state.current||'a/Trio';
+    openView('s/'+spawn);
+    menu(false);
+    state.current=key;
+    document.body.dataset.view=key;
+    history.replaceState(null,'','#'+key);
+    walker.start(camera,spawn);
+    sampled=0;
+    resize();
+    return;
+  }
+  if(walker?.active){walker.stop();menu(!mobile.matches)}
   const [mode,id,number]=key.split('/');
   const active=roomFor(key);
   const unit=mode==='f'?floorFor('way/'+id,Number(number)):active;
@@ -473,11 +493,13 @@ function move(side,forward){
   draw();
 }
 function zoom(factor){
+  if(walker.active)return walker.zoom(factor);
   camera.zoom=T.MathUtils.clamp(camera.zoom*factor,eyeMode ? .42 : controls.minZoom,eyeMode?5:controls.maxZoom);
   camera.updateProjectionMatrix();
   draw();
 }
 function snapNorth(){
+  if(walker.active)return walker.north();
   if(eyeMode)camera.lookAt(tmp.copy(camera.position).add(north));
   else{
     const delta=tmp.copy(camera.position).sub(controls.target);
@@ -511,13 +533,14 @@ function interact(){
       if(last>3)zoom(Math.hypot(u-e.clientX,v-e.clientY)/last);
       return;
     }
+    if(walker.active)return walker.aim(e.clientX-a,e.clientY-b);
     camera.rotation.y+=(e.clientX-a)*.0038;
     camera.rotation.x=T.MathUtils.clamp(camera.rotation.x+(e.clientY-b)*.0038,-1.48,1.48);
     draw();
   });
   canvas.addEventListener('pointerup',e=>{
     drag.delete(e.pointerId);
-    if(!first||e.button!==0)return;
+    if(walker.active||!first||e.button!==0)return;
     first=null;
     const v=model.pick(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),camera);
     if(!v)return;
@@ -538,6 +561,7 @@ function interact(){
     e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(-e.deltaY*.001,-.45,.45)));
   },{passive:false});
   addEventListener('keydown',e=>{
+    if(walker.active)return;
     if(e.target.matches('input,select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;
     if(e.key==='Escape'){menu($('panel').hidden);resize();return}
     if(!eyeMode)return;
@@ -550,6 +574,14 @@ function interact(){
   });
 }
 function wire(){
+  for(const [id,name] of Object.entries(starts))$('spawn').add(new Option(name,id));
+  $('spawn').onchange=()=>{const id=$('spawn').value;$('spawn').blur();openView('p/'+id)};
+  $('play').onclick=()=>{
+    const id=state.current.split('/')[1];
+    const center=eyeMode?camera.position:controls.target;
+    const best=Object.keys(starts).sort((a,b)=>vec(cfg.street[a][1]).distanceTo(center)-vec(cfg.street[b][1]).distanceTo(center))[0];
+    openView('p/'+(Object.hasOwn(starts,id)?id:id==='Trio'?'PortalD':best));
+  };
   populate();
   $('search').oninput=search;
   $('search').onkeydown=e=>{
@@ -619,7 +651,8 @@ async function start(){
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.bias=-.000019;
   scene.add(sun.target,sun,river);
-  model=await loadScene(scene,()=>{renderer.shadowMap.needsUpdate=true;draw()});
+  model=await loadScene(scene,()=>{renderer.shadowMap.needsUpdate=true;sampled=0;walker?.refresh();draw()});
+  walker=walking(scene,model,draw,()=>openView(previous));
   cfg=model.config;
   $('ver').title='模型版本 '+cfg.version;
   $('ver').textContent=cfg.buildings+' 个建筑分件 · '+cfg.levels.length+' 个分层视图';

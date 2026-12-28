@@ -14,7 +14,7 @@ from extract import DATA, HERE, LOCAL, IDS
 import spans
 import xiao_grade
 import northwest
-from interiors import library_plan as ylib
+from interiors import library_plan as ylib, taohua_plan as peach
 import lunan
 
 ROOT = HERE.parent
@@ -67,7 +67,7 @@ SPECIAL = {
     381465646:(3,14.4,'dining','MAP / BS / FOOD7 / FOOD7-2 / CAN7'),
     381465668:(3,14.4,'dining','MAP / BS / CEILINGS / CAN8-03 / CAN8B-02'),
     382987023:(3,13.6,'dining','OSM / CEILINGS'),
-    476828024:(6,19.8,'flat','OSM / HTC / HTW / GREEN'),
+    peach.OWNER:(6,peach.TOP,'taohua',peach.REFS),
     382869894:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
     1536430951:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
     1536430952:(5,17.2,'southhall','OSM / SHAC / SHAC-01 / SHAC-02 / CEILINGS'),
@@ -85,7 +85,7 @@ LABELS = {1032071233:'图书馆东侧梯廊',1032071234:'图书馆西侧梯廊',
 NOTES = {
     **dict.fromkeys((382869894,1536430951,1536430952),'七食堂东侧。后勤清单五层五站，基建近照可见五排窗和栏杆。灰瓦斜檐、立面模块按照片推测，高度与背面未测。'),
     **dict.fromkeys((1536430953,1536430948),'紧邻两栋宿舍，地图无层数，按低层联接体处理。用途、楼层和立面待核。'),
-    476828024:'维修公告列 1–6 层，北面阳台铝合金推拉窗按外墙维修公告。开间与女儿墙高度推定。',
+    peach.OWNER:peach.NOTE,
     382987023:'维保清单所载九食堂电梯服务三层。建筑高度及设备位置示意。',
     1536430950:'地图标为施工中。地上形态可在设计推演图层查看。',
     382863608:'5 舍。七层，层高 3.2 米，主屋面相对首层 22.4 米。模型楼高计入室外地坪和入口上方局部高点。按修缮图拟合，床具参考同类宿舍。',
@@ -180,7 +180,7 @@ def entry(c,i,g,p):
     name=re.sub(r'(?<!麓)南校区','麓南校区',name).replace('中南大学','').replace(' ','')
     if i in SPECIAL:
         n,h,style,refs=SPECIAL[i]
-        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower') else '范围示意' if style=='pool'
+        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower','taohua') else '范围示意' if style=='pool'
                else '轮廓＋地形拟合' if style=='tiered' else '照片与资料推定')
         notes=NOTES.get(i,'位置取地图轮廓，外观为近似值，楼高未测。')
     else:
@@ -238,7 +238,7 @@ ENTRIES=[entry(c,i,g,p) for c,k,i,g,p in FEATURES if k=='building' and i not in 
 NORTH={e.i:e for e in ENTRIES}
 assert len(NORTH)==len(ENTRIES)
 NORTH_WATER={i:g for _,k,i,g,p in FEATURES if k=='water'}
-NORTH_ROADS=list(lunan.lanes((c,i,g,p) for c,k,i,g,p in FEATURES if k=='street'))
+NORTH_ROADS=list(lunan.lanes(peach.road(c,i,g,p) for c,k,i,g,p in FEATURES if k=='street'))
 # The southern carriageway of Jinjiang Road lies just outside the northern
 # download. Use the section from XX, excluding the part already paved there.
 for g in sh.get_parts(GEOM[1030743549].difference(BORDERS['XX'])):
@@ -273,7 +273,7 @@ def width(tag):
 # A level area is needed for each connected structure. Distinct lakes may
 # have different levels. A one-metre offset places the boardwalks above water.
 DATUM=35
-PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
+PADS={peach.OWNER:peach.BASE,382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       **lunan.PADS,
       **xiao_grade.PADS,
       **northwest.PADS,
@@ -483,6 +483,7 @@ class Ground:
         self.hardscape(X,Y,sh.union_all([GEOM[382863552],GEOM[1029568860],
                          box(-837,191,-702,232),box(-822,190,-679,193),
                          box(-681,123,-658,128)]),0)
+        peach.terrace(self.z,X,Y)
         lunan.arrange(self.z,X,Y,NORTH_ROADS)
         self.sport_approach(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
@@ -631,6 +632,7 @@ class Ground:
         height=self.interpolate(self.z,x,y)
         if self.library_edges is not None:
             height=ylib.grade(x,y,height,self.library_edges)
+            height=peach.landing_grade(x,y,height)
         return lunan.graded(x,y,height,court_edge)
 
     def base(self,g):

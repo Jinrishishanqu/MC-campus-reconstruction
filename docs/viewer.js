@@ -91,6 +91,9 @@ function displayRoom(unit,key){
   const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(storey)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if(parent==='way/476828024'){
+    text='修缮图有 130 间宿舍、616 个学生床位。采购文件列 604 人位，实际入住数待核。';
+  }
   if(parent==='way/983556518'&&cfg.sports){
     text=state.sport?'红、蓝活动看台已收起。练习场和移动器材位置按可用空间拟合。':'采用开馆时的看台总数，分区排布为推定。切换到训练视角可收起红、蓝看台。';
   }
@@ -103,6 +106,7 @@ function clean(x){
     .replace(/麓南校区|南校区|南校(?=[一二三四五六七八九第礼])/g,'麓南')
     .replace(/校本部|本部|岳麓山校区/g,'岳麓山').replace(/新校区|潇湘校区/g,'潇湘')
     .replace(/第?([一二三])教(?:学楼)?/g,'$1教').replace(/马克思主义学院|马院/g,'马院')
+    .replace(/桃花学生公寓/g,'桃花公寓').replace(/桃(?:花)?(?:公寓)?\s*c(?:栋)?(?:公寓)?/g,'桃花公寓c')
     .replace(/第?二食堂|升华餐饮楼/g,'二食堂').replace(/荷花塘/g,'荷花池')
     .replace(/[。，·\s/\-（）()|、]/g,'');
 }

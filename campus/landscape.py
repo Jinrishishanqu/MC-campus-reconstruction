@@ -6,7 +6,7 @@ import forecourt
 import library_green
 import lunan_gardens as terraces
 from terrain_cells import Cells
-from interiors import library_plan as ylib
+from interiors import library_plan as ylib, taohua_plan as peach
 import grove
 import waterside
 import skybridge
@@ -193,6 +193,7 @@ def grounds(ground):
         box(-400,341,-376,351),box(-349,497,-321,505)])
     tr=[LineString([rot(x,y,a,0,-41*s),rot(x,y,a,0,41*s)]).buffer(47.55*s)
         for x,y,a,s in TRACKS.values()]
+    paths.append(peach.apron())
     roads=sh.union_all(roads)
     paths=sh.union_all(paths)
     wet=sh.union_all(list(NORTH_WATER.values()))
@@ -233,7 +234,9 @@ def grounds(ground):
     # the hillside rises above one edge of a horizontal riser.
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
-    cells=Cells(total.bounds,terraces.FINE.union(ylib.SITE),terraces.STEPS.union(ylib.BANKS))
+    tc=peach.apron().buffer(.9)
+    cells=Cells(total.bounds,terraces.FINE.union(ylib.SITE).union(tc.buffer(3)),
+                terraces.STEPS.union(ylib.BANKS).union(tc))
     for patch,key in layers:
         s=left.intersection(patch)
         left=left.difference(patch)

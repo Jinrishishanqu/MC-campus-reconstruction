@@ -55,7 +55,7 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                 page.evaluate('key=>{location.hash=key}',key)
                 page.wait_for_function('key=>document.body.dataset.view===key',arg=key)
             shot('atlas')
-            for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂']:
+            for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间']:
                 page.fill('#search',name)
                 if not page.locator('#hits button').count():raise AssertionError('Search '+name)
             page.fill('#search','408')
@@ -119,9 +119,22 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     delta=ImageChops.difference(before.convert('RGB'),after.convert('RGB'))
                     diff=ImageStat.Stat(delta.crop((605,60,1390,850))).mean
                     assert max(diff)<.5,('changed after training',diff)
+                for tag,key,level in [('peach','a/Peach3','3F'),('wash','s/PeachWash','2F'),
+                                      ('bed','s/PeachSix','3F')]:
+                    view(key)
+                    assert page.locator('#host').input_value()=='way/476828024'
+                    assert page.locator('#floors button').count()==6
+                    assert page.locator('#floors button.active').inner_text()==level
+                    assert '604' in page.locator('#note').inner_text()
+                    shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()
+            if not quick:
+                for key in ['PeachGrade','PeachSteps']:
+                    page.select_option('#line',key)
+                    assert page.locator('#stops button').count()==5
+                    shot(key)
             page.select_option('#line','Qiuzhi')
             assert page.locator('#line option').count()>=12
             before=page.locator('#grade').inner_text()

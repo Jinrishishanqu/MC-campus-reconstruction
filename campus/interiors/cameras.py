@@ -135,6 +135,33 @@ def presets(views,streets):
             (p.stairs[0],p.side*5.983,p.elevation(3)+1.634),19,
             [((p.stairs[0],p.side*v,p.elevation(3)+2.82),103,2.3,(1,.931,.866)) for v in (1,4.4)])
 
+    from . import taohua_plan as tc
+    cut,eye=building(tc.OWNER,*tc.ORIGIN,tc.ANGLE,tc.BASE)
+    for n in (1,2,3,6):
+        cut('Peach'+str(n),n,'桃花 C 栋 · '+str(n)+' 层',
+            (0,-1.,tc.FLOOR[n-1]+1.13),68,0,68,.486)
+    z=tc.FLOOR[2]
+    cut('PeachBays',3,'桃花 C · 四人与六人间',(-17.,.13,z+.68),33,-6,62,.76)
+    cut('PeachCore',2,'桃花 C · 洗衣房与端梯',(24.95,-.15,tc.FLOOR[1]+1.),22,23,63,.86)
+    cool=(.823,.936,1.)
+    warm=(1.,.922,.827)
+    for key,title,x,y,d in [('PeachSix','六人间',-16.2,.15,1),('PeachFour','四人间',-12.6,-1.95,-1)]:
+        eye(key,3,'桃花 C · '+title,(x+.019,y+d*2.963,z+1.552),(x-.05,y+d*7.3,z+1.398),15,
+            [((x,y+d*4.26,z+2.726),106,1.734,warm),((x,y+d*6.77,z+2.714),117,1.53,cool)])
+    eye('PeachHall',3,'桃花 C · 中走廊',(-21.54,-.914,z+1.525),(-11.85,-.811,z+1.39),20,
+        [((x,-.9,z+2.74),124,1.904,warm) for x in range(-22,26,4)])
+    eye('PeachLounge',3,'桃花 C · 弧窗活动室',(.038,-2.683,z+1.608),(-.324,-8.93,z+1.284),17,
+        [((x,y,z+2.79),101,2.24,warm) for x in (-1.78,1.78) for y in (-4.4,-7.53)])
+    eye('PeachWash',2,'桃花 C · 二层洗衣房',(26.091,-3.264,tc.FLOOR[1]+1.798),
+        (26.10,-5.384,tc.FLOOR[1]+.846),9.6,[((26.1,-4.519,tc.FLOOR[1]+2.66),163,2.39,warm)])
+    eye('PeachGate',1,'桃花 C · 桃花路入口',(-5.031,-24.926,2.031),(-.988,-9.311,5.671),17)
+    INTERIOR.pop('WalkPeachGate')
+    eye('PeachLobby',1,'桃花 C · 门厅',(1.946,-7.613,2.52),(-1.26,-2.29,2.153),16,
+        [((.2,y,3.635),151,2.464,warm) for y in (-7.648,-4.044,-.565)])
+    eye('PeachVanity',3,'桃花 C · 入户盥洗区',(-16.756,2.844,z+1.526),
+        (-15.168,1.759,z+1.242),16,[((-16.157,1.915,z+2.683),73,1.2,cool)])
+    eye('PeachStair',3,'桃花 C · 西梯',(-26.753,1.808,z+1.515),(-27,7.088,z+1.81),16,
+        [((-27,y,z+2.756),105,1.64,cool) for y in (2.208,5.998)])
     from . import library_plan as lib
     cut,eye=building(lib.OWNER,*lib.ORIGIN,lib.ANGLE,lib.BASE)
     for level,label in zip(lib.LEVELS,('南翼基础','两侧花园与报告厅','入口层与书吧','门厅上空与阅览区',

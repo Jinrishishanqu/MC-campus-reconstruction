@@ -23,7 +23,7 @@ EXTRA=dict(Plan='潇湘平面',Smart='智能信息大楼',West='潇湘西南片�
     Fan='D 座扇形教室',NorthA='A 座门廊',GardenB='B 座内院',PortalD='D 座东翼',
     Mountain='山麓全景',Pavilion='半月湖亭台',MoonGate='半月湖月洞门',Roof='重檐屋顶',
     SouthHalls='升华公寓东区',Gables='升华公寓西区',Apt14='升华 14 栋',
-    Taohua='桃花公寓',Pond='观云池')
+    PeachFront='桃花 C 栋 · 南立面',Taohua='桃花公寓',Pond='观云池')
 
 
 def engine_files(archive):

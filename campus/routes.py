@@ -13,7 +13,7 @@ from shapely.geometry import LineString
 from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
 from lunan import COURT,DORM
-from interiors import library_plan as lib
+from interiors import library_plan as lib, taohua_plan as peach
 import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
@@ -42,6 +42,9 @@ def sections():
     x,y=east.xy(a,east.r+1.75)
     lake=PIERS['LN']
     lanes={i:g for c,i,g,p in NORTH_ROADS if c=='YL'}
+    frontage=next(g for c,i,g,p in NORTH_ROADS if i==1024565705 and g.distance(GEOM[peach.OWNER])<30)
+    if peach.local(*frontage.coords[0])[0]>peach.local(*frontage.coords[-1])[0]:
+        frontage=sh.reverse(frontage)
     stations=[(142,-662),(142,-676),(142,-694),(142,-714)]
     east_lane,west_lane=northwest.routes(GEOM)
     ln={i:g for c,i,g,p in NORTH_ROADS if c=='LN'}
@@ -74,6 +77,11 @@ def sections():
             ('西南岸','曲桥','六角亭'),lake,.43),
         Section('Qiuzhi','求知路 · 南门至校碑东侧','YL','单行道中心线。前段下凹后爬升，局部坡向按 2022 年附图校准。',
             ('分流处','低点','东西岔路','碑前'),lanes[601172632],.85),
+        Section('PeachGrade','桃花路 · C 栋向东','YL','沿公寓南面的车道取样。为避开修缮图入口踏步局部移线，坡度为地形模型插值。',
+            ('路西端','C 栋入口','B 栋西首','B 栋中段','东端弯道'),frontage,.46),
+        Section('PeachSteps','桃花 C 栋 · 南门六级台阶','YL','入口分上下两组，平台接弧形踏步。总高差 0.85 米来自修缮图，按六级均分。',
+            ('桃花路侧','下部直梯','中部平台','弧梯','门前'),
+            [peach.at(1.12,y)[:2] for y in (-15.12,-9.706)],.048),
         Section('Xinmin','新民路 · 胜利村至观云池东','YL','从麓山南路向北沿道路取线。北端接近水池处为模型内插。',
             ('路口','东西岔路','转弯前','池东路口'),lanes[220084797],.9),
         Section('Avenue','岳麓山 · 牌楼至图书馆','YL','沿观云池东侧取地面样带。忽略行道树、花池与建筑，反映谷地坡向。',
@@ -100,6 +108,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if e.get('peach_entry') and mat in ('paver','creamfloor'):return 'peach'
     if e.get('library_entry') and mat in ('stone','ylbase','ylfloor','yljoint'):return 'library'
     if e.get('field_steps') and r=='detail' and mat in ('stone','paver','ivory'):return 'external_stairs'
     if r=='pitch' and 'family' not in e:return 'sport'
@@ -120,7 +129,7 @@ class Surface:
         pieces=[]
         tags=[]
         for i,node in enumerate(glb.nodes):
-            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not node['extras'].get('library_entry'):continue
+            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (node['extras'].get('library_entry') or node['extras'].get('peach_entry')):continue
             if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
             for part in glb.parts(i):
                 tag=category(node,part.material)
@@ -160,6 +169,7 @@ def measure(surface,sec):
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
     targets={'BookNorth':['site','library'],'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
+    if sec.key=='PeachSteps':targets[sec.key]=['site','peach']
     if sec.key in SPANS:targets[sec.key]=['site','deck']
     h=surface.query(xy,targets.get(sec.key,['site']))
     if sec.key=='HouhuNorth':
@@ -179,6 +189,10 @@ def measure(surface,sec):
     if sec.key in ('Cut','Crossing'):marks[1]=np.argmin(h)
     if sec.key=='Bridge':marks[1]=np.argmax(h)
     if sec.key=='Qiuzhi':marks[1:3]=[np.argmin(h),np.argmin(abs(xy[:,1]-1251))]
+    if sec.key in ('PeachGrade','PeachSteps'):
+        x,y=peach.local(*xy.T)
+        values,axis=([0,35,73],x) if sec.key=='PeachGrade' else ([-13.856,-13.246,-12.544],y)
+        marks[1:4]=[np.argmin(abs(axis-v)) for v in values]
     if sec.key=='Xinmin':marks[1:3]=[np.argmin(abs(xy[:,1]-1265)),np.argmin(abs(xy[:,1]-1352))]
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]

@@ -232,7 +232,7 @@ def sections(folder,g):
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
     assert all(state['over_15_pct']==0 for state in terrain['streets'].values()),terrain['streets']
     assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas')}
+                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']
@@ -257,12 +257,16 @@ def sections(folder,g):
     assert -2.45<actual['DormRoad']['change_m']<-1.57
     assert actual['CourtRoad']['low_m']<3.61 and actual['CourtRoad']['high_m']>5.9
     assert all(actual[k]['max_jump_m']<.102 for k in ('CourtRoad','SouthRoad','DormRoad'))
+    frontage,entry=actual['PeachGrade'],actual['PeachSteps']
+    assert 4.6<frontage['change_m']<6.2 and frontage['max_jump_m']<.115,frontage['max_jump_m']
+    assert abs(entry['change_m']-.85)<.018 and entry['max_jump_m']<.15,entry['max_jump_m']
     north=actual['BookNorth']
     assert -.72<north['change_m']<0 and north['max_jump_m']<.03,north['max_jump_m']
     steps=actual['BookSteps']
     assert abs(steps['change_m']-5.1)<.014 and steps['max_jump_m']<=.14,steps['max_jump_m']
-    from interiors import library_audit
-    return dict(crossings=crossings(sampler),library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
+    from interiors import library_audit,taohua_audit
+    return dict(crossings=crossings(sampler),taohua_site=taohua_audit.site(sampler),
+                library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
                 section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})
 

@@ -87,3 +87,18 @@ $py = '.venv/Scripts/python.exe'
 [arena_plan.py](arena_plan.py) 定义两馆局部坐标、池底开挖和台阶。[arenas.py](../arenas.py) 与 [arena_skin.py](../arena_skin.py) 建立两层步道、外墙与屋架外壳。[aquatics.py](aquatics.py)、[competition.py](competition.py)、[bleachers.py](bleachers.py) 和 [arena_games.py](arena_games.py) 负责室内。检查全景 GLB 时，[arena_audit.py](arena_audit.py) 读取椅架脚点、池面与池底、台阶和挑廊，并逐个核对训练器材的收放位置。
 
 在预览按 `WalkMatch`、`WalkVolleyDrill`、`WalkBasketDrill`、`WalkSideShuttle` 切换比赛、四片排球、两片篮球及侧台八片羽毛球训练布置。过场通过显示状态和器材位置切换，未制作收放机械动画。普通 GLB 软件和 Blender 打开时为比赛状态，网页和渲染脚本用同一组布置元数据。用 `WalkFront`、`WalkNameWall`、`WalkFolded` 看外墙和两馆关系。用 `WalkLengths`、`WalkRacing`、`WalkShuttles` 核对水面、出发台和上层净高。
+
+## 岳麓山桃花 C 栋
+
+从 [TCCAD](../工程图件.md#岳麓山桃花学生公寓-c-栋) 的建筑底图量取房间与床位。楼层、门厅、弧形窗、三组楼梯和屋面用 [taohua.py](taohua.py) 和 [局部坐标](taohua_plan.py) 建造。以外轴线中点套合地图长边，长轴向东偏北 7.73 度。卧室、铁架床、下桌衣柜、卫浴和洗衣机在 [taohua_fittings.py](taohua_fittings.py) 中复用网格。首层轴格图上西侧 106 用于值班，东侧 105 用途另列，两间均未计作学生宿舍。
+
+| 分层 | 学生宿舍 | 公共空间 | 查看 |
+| --- | --- | --- | --- |
+| 一层 | 8 间六人房、12 间四人房 | 主门厅、值班台和两端外楼梯，值班室另有 2 床 | Peach1、WalkPeachGate、WalkPeachLobby |
+| 二层 | 8 间六人房、14 间四人房 | 东端弧窗内六台洗衣机、中间夹层工具间 | Peach2、PeachCore、WalkPeachWash |
+| 三至六层 | 每层 8 间六人房、14 间四人房 | 弧窗活动室、分侧隔间的公共淋浴间。两端楼梯继续上屋面 | Peach3、Peach6、WalkPeachStair、WalkPeachLounge |
+| 局部 | 进门处有柜子与盥洗区，寝室到阳台经过推拉隔断。有三处北向阳台内收，一间北向四人房无阳台 | 走廊转入各房间的门位和方向按图分开 | PeachBays、WalkPeachSix、WalkPeachFour、WalkPeachVanity、WalkPeachHall |
+
+查南侧三组外梯与弧窗用 `PeachFront`，查北面用 `WalkTaohua`。地形剖面 `PeachSteps` 取样入口六级台阶，`PeachGrade` 沿桃花路向东。为避免车道压到下部直梯，保留道路接点，门前中心线向南让约 2.18 米。入口附近以 0.5 米网格复核，不把等高插值当作实测。图纸不给出的遮阳构件、装饰分色、栏杆细样、灯具、活动室布置和门牌样式按功能推定。四至五层的相对标高和房号依三至五层共用平面顺推。
+
+[导出核验](taohua_audit.py) 分别统计学生床位和两张值班床。直接从 GLB 读取各床架的顶高与支承、楼梯与入口踏步、玻璃隔断滑轨和走廊净空。每层抽查三条平行线穿过寝室通道，楼梯查踏面中心。这不能替代全面的碰撞、无障碍或安全检查。

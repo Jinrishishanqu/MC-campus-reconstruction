@@ -267,14 +267,18 @@ def generate(ground,entries=ENTRIES):
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm'):
-            m.prism(g,-3.4,.015,'base')
+        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm','taohua'):
+            # The western wall of B faces the lower C terrace.
+            m.prism(g,-5.3 if e.i==476828022 else -3.4,.015,'base')
         if library:
             from interiors import yuelu_library
             yuelu_library.build(m,e,Local(m,*ylib.ORIGIN,ylib.A))
         elif e.i in PLANS:
             from interiors import first,second,third
             {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)
+        elif e.style=='taohua':
+            from interiors import taohua
+            taohua.build(m)
         elif e.style=='dorm':
             from interiors import dormitories
             dormitories.build(m,e)

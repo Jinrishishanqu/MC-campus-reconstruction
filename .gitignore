@@ -45,6 +45,7 @@
 level.dat*
 session.lock
 *.zip
+!docs/designs/models.zip
 *.7z
 *.rar
 !/demo/campus-demo.zip

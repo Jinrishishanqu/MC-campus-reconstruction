@@ -68,7 +68,11 @@ def catalogue():
     for entry in photos:add(*entry)
     for key,typ,pick,note,local,page,url,w,h,size,sha in legacy:
         add(key,typ+' · '+note,page,url,w,h,sha,True)
-    all_pages={j[-1].split('#')[0] for j in pages}|{i[2].split('#')[0] for i in photos}|{i[5].split('#')[0] for i in legacy}
+    # Public procurement portals navigate between different projects by
+    # fragment. A PDF page anchor, in contrast, refers to the same document.
+    def document(url):
+        return url if urlsplit(url).fragment.startswith('/') else url.split('#')[0]
+    all_pages={document(j[-1]) for j in pages}|{document(i[2]) for i in photos}|{document(i[5]) for i in legacy}
     counts=dict(pages=len(pages),pictures=len(records),new=len(photos),old=len(legacy),
                 pages_total=len(all_pages),hosts=len({urlsplit(u).hostname for u in all_pages}))
     return dict(counts=counts,articles=list(articles.values()),images=list(records.values())),links

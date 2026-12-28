@@ -218,7 +218,7 @@ HYN,岳麓山、麓南,后勤保障部 · 暑期修缮,研南、桃花公寓 B �
 DINE,麓南,后勤保障部 · 升华学生二食堂工程验收,扇形框架，东西 78 米、南北 60.4 米，地上四层、地下一层，总建筑面积 12815 平方米。核对外墙、自动扶梯、楼层和地面。,https://hqbzb.csu.edu.cn/info/1014/2757.htm
 DINE2,麓南,后勤保障部 · 升华餐饮楼启用,2010 年一层八档口、扶梯直达二层、两部电梯和多类型餐厅。只作为开业时期功能与布局依据。,https://hqbzb.csu.edu.cn/info/1014/2781.htm
 DINE4,麓南,湖南日报 · 校园餐厅走访,2025 年报道二食堂四层设西餐厅，不据此推断占用整层。,https://m.voc.com.cn/xhn/news/202510/30674997.html
-RLTERR,三校区,中南大学采购与招标管理中心 · 更新设计答疑,第 24 问提到现状地形图及规划总图，校方公开页未附原图，未作几何输入。保留补图线索。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260509/6553.html
+RLTERR,三校区,中南大学采购与招标管理中心 · 更新设计答疑,第 24 问所指全校图待核。部分单体 DWG 和历史图见 YRCAD。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260509/6553.html
 YRWORK,岳麓山,中南大学采购与招标管理中心 · 图书馆维修工程,施工指标总建筑面积 22542 平方米、高 47.3 米、跨度 11.25 米。旧貌保留，公告的计划工期不代表已完工。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20261105/7362.html
 INTRD,潇湘,中南大学采购与招标管理中心 · 智能大楼室外附属,附属工程按施工阶段区分，具体铺装、标高待校核。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20261207/7494.html
 EXPLOT,岳麓山,中南大学采购与招标管理中心 · 专家楼设计答疑,第 5 问附件含项目用地 DWG。仅读取其中 2022 年 9 月现状图块作历史核对，保留 10 栋层数与高度关系、局地地形趋势。不合并外层定位框。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250211/4985.html
@@ -232,7 +232,7 @@ FLEETG,三校区,后勤保障部 · 绿色出行工作,校车、校园路面和�
 ROADS24,麓南、岳麓山,采购中心 · 校园道路基础设施维修一期,升华学生公寓周边和特冶楼北侧道路、绿地改造范围。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20240612/4421.html
 ROADS25L,麓南,采购中心 · 道路、停车位维修改造（2025）,楚怡路和天健路人行道、停车坪、树池、路缘和荔枝面花岗岩铺地。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250605/5250.html
 ROADS25Y,岳麓山,采购中心 · 道路、停车位维修改造（2025）,芝麻灰花岗岩、植草砖、透水混凝土和压印混凝土等，未在公告中明确各处范围。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250605/5252.html
-LN-T8,麓南,采购中心 · 公共教学楼工程总承包澄清,说明补充提供 t8 版图纸，校方公开页面未找到该图纸的下载入口。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20251127/6004.html
+LN-T8,麓南,采购中心 · 公共教学楼工程总承包澄清,说明 T8 图纸为中间版，后从对应交易标段取得。附件和原公告分别登记，见 LNCAD。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20251127/6004.html
 XXCATER,潇湘,采购中心 · 综合餐饮大楼设计答疑,第 5 问明确 CAD 地形图中未附绿灰蓝线，设计任务书的用地控制指标按全校区平衡。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20220209/2318.html
 HCE,麓南,土木工程学院 · 2026 级入学教育大会,第一张照片为演讲台一侧看观众席，前排桌椅、两侧浅木色吸声板、后墙观察窗及座椅布面均可核对。,https://civil.csu.edu.cn/info/1002/12770.htm
 HFOR,麓南,国际教育学院 · 国际学生毕业晚会,多角度比较礼堂台口、布景宽度、台顶灯架，演出道具不作常设。,https://intl.csu.edu.cn/info/1052/2910.htm
@@ -279,3 +279,15 @@ LABBALL,麓南,自动化学院 · 南校区篮球决赛,旧场照片可见一根
 LMBBALL,麓南,马克思主义学院 · 篮球赛初赛,红色中圈、相邻田径场、运动场远端楼体。,https://ps.csu.edu.cn/info/1029/9159.htm
 YYAC,潇湘,学校基建处 · 素质教育中心 A 栋试运行,建筑面积 12295.16 平方米，外立面、音乐厅、排练室和门厅照片。,https://jjc.csu.edu.cn/info/1045/1095.htm
 GXPSYC,潇湘,心理健康教育中心 · 联系我们,官网检索摘录确认毓秀楼二楼为心理中心。只用于确定所在楼层。,https://psy.csu.edu.cn/zxgk/lxwm.htm
+LNDES,麓南,采购中心 · 南校区公共教学楼设计服务招标,2025 年 5 月推荐地上四层、地上 21436 平方米。第 5 节说明图纸在长沙公共资源交易服务平台。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250528/5217.html
+LNEPC,麓南,采购中心 · 南校区公共教学楼总承包招标,2025 年 11 月将地上面积调整为 24942.06 平方米。1-1 栋南北两部均二层，14.30、12.35 米。1-2 栋南三北五层，17.55、23.90 米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20251119/5959.html
+LNCQ,麓南,长沙公共资源交易中心 · 公共教学楼设计标段,公告信息的 2025 年 6 月 10 日澄清列有相关附件.zip。文件服务返回异常，原件未核实。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=52482&t=GC
+LNCAD,麓南,长沙公共资源交易中心 · 公共教学楼总承包标段,公告信息的澄清公告附件为 T8 中间版本。建筑包含文件名标为 T3 的 2025 年 11 月 14 日总平面、单体平面和另外的景观包。现状图块与设计单独核对。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=83fb27ca-8188-45b5-ae5d-9ca0fe49088e&t=GC
+S58,麓南,采购中心 · 南五舍和南八舍维修,两栋合计 15256 平方米，施工图分别列现状和修缮后布局。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250609/5270.html
+S58CAD,麓南,长沙公共资源交易中心 · 南五舍、南八舍招标图纸,公告信息，招标公告，上网附件内的施工图纸。5、8 舍现状总平面及单体建筑图。地形说明日期 2022 年 9 月 14 日。五舍七层、八舍六层。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=081f3374-fe2a-4f97-902e-802fefd2819a&t=GC
+YRCAD,岳麓山,长沙公共资源交易中心 · 校园更新项目平面及原蓝图,公告信息，2026 年 4 月原招标公告，平面图内的岳麓山图书馆和粉冶科研楼建筑 T3。旧馆资料、现状拆除图、维修方案分别核对。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=5993cf35-cb24-4f01-b39a-fb1ffc4f587a&t=GC
+MINING26,岳麓山,采购中心 · 采矿楼加固维修招标,改造建筑面积约 6287 平方米，维修范围包含拆除和加固。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260601/6658.html
+MINCAD,岳麓山,长沙公共资源交易中心 · 采矿楼建筑施工图,公告信息，采矿楼图纸收集 0415。建筑施工图包含夹层、一至四层现状及拆除与修缮平面，另有局部会议室立面。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=37b603a7-f08a-4679-b45b-f2ca9cbf59bb&t=GC
+CHEM25,岳麓山,采购中心 · 化学楼维修招标,2025 年岳麓山校区工程。与潇湘的同名建筑分别记录。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20250618/5322.html
+CHCAD,岳麓山,长沙公共资源交易中心 · 化学楼修缮图,公告信息，图纸压缩包。建筑图是据结构调整门洞的版本，使用前区分原状与修缮。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=a8f5f4bc-53a0-439a-a551-38fec77de958&t=GC
+SMARTS,潇湘,长沙公共资源交易中心 · 智能科学与信息技术大楼详勘,原招标公告中勘察报告 PDF 第 4、6 至 8、20、21、23 页。1985 国家高程基准，设计零点 35.55 米，原场地 33.75 至 38.97 米，西高东低。详勘时建筑高 30 米，后续公告 29.75 米。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=976e44ac-94d4-4dda-b4af-b5b2bc2301b8&t=GC

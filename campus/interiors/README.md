@@ -102,3 +102,17 @@ $py = '.venv/Scripts/python.exe'
 查南侧三组外梯与弧窗用 `PeachFront`，查北面用 `WalkTaohua`。地形剖面 `PeachSteps` 取样入口六级台阶，`PeachGrade` 沿桃花路向东。为避免车道压到下部直梯，保留道路接点，门前中心线向南让约 2.18 米。入口附近以 0.5 米网格复核，不把等高插值当作实测。图纸不给出的遮阳构件、装饰分色、栏杆细样、灯具、活动室布置和门牌样式按功能推定。四至五层的相对标高和房号依三至五层共用平面顺推。
 
 [导出核验](taohua_audit.py) 分别统计学生床位和两张值班床。直接从 GLB 读取各床架的顶高与支承、楼梯与入口踏步、玻璃隔断滑轨和走廊净空。每层抽查三条平行线穿过寝室通道，楼梯查踏面中心。这不能替代全面的碰撞、无障碍或安全检查。
+
+## 潇湘素教 B 栋
+
+校史馆和校友之家共用一栋楼。搜索“素教 B 栋”“校史馆”或“校友之家”可进入各层。原始轴网、楼层关系和屋盖裁切见 [alumni_plan.py](alumni_plan.py)，依据和不确定项见[图件测读](../工程图件.md#b-栋分层测读)。下面的相机名称用于命令行出图。
+
+| 部位 | 观察点 | 建模依据与做法 |
+| --- | --- | --- |
+| 室外 | Museum、WalkCentreB、WalkMosaic、WalkBArc、WalkArchiveDoor | [外墙](../museum.py)按照片拟合折片错缝和内衬，通过 64 段网格重复实现。首层柱网、低入口及坡道参照原状图。室外高差查看 CentreSteps、CentreRamp |
+| 一层 | MuseumHall、WalkTimeline、WalkTierRoom、WalkPanelB | [架空柱廊](museum_levels.py)、西侧门厅、低门厅与接待室。[报告厅](assembly_hall.py)有九排分级座位、前排缺位和台上七椅。台前单独做四级踏步和讲台。保留图名 164 人，不增加一把椅子凑数 |
+| 二层 | MuseumPass、WalkMezzanine | 依据楼梯高程推定过厅与西侧房间。缺完整二层装修底图 |
+| 三层 | MuseumGallery、WalkPassageB、WalkRelief、WalkPreface、WalkSandTable、WalkRailHistory | [校史馆展厅](history_gallery.py)依据开馆实景搭三面浮雕、赋文台、历史建筑沙盘、火车头和展柜。按正式馆介设置 16 组内容，排列与展品细节为示意 |
+| 四层 | Alumni、WalkCommonsB、WalkCouncilB、WalkFoldsB、WalkCourtLight、WalkPavilionB、WalkHighLight | [校友之家](alumni.py)分讨论区、会议及座谈室、办公、茶歇、文创长廊和露台。[折面屋盖](alumni_roof.py)裁出 30 处菱形天窗，沿斜墙开 43 处窗。分隔及家具参考施工图与材料手册，呈现设计方案 |
+
+[几何检查](alumni_audit.py)从导出的三角形复查踏步、转台、室内陈设和天窗玻璃。通道沿三条平行线每 4 厘米采样，横向间隔 30 厘米，检查脚下支承和其上 1.92 米范围。梯段检查中心，转角与相邻采样点之间仍可能有障碍。室外接缝另查高低入口、东侧与南侧台阶底边。

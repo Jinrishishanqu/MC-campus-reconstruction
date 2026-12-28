@@ -232,7 +232,7 @@ def sections(folder,g):
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
     assert all(state['over_15_pct']==0 for state in terrain['streets'].values()),terrain['streets']
     assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua')}
+                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua','alumni')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']
@@ -264,8 +264,12 @@ def sections(folder,g):
     assert -.72<north['change_m']<0 and north['max_jump_m']<.03,north['max_jump_m']
     steps=actual['BookSteps']
     assert abs(steps['change_m']-5.1)<.014 and steps['max_jump_m']<=.14,steps['max_jump_m']
-    from interiors import library_audit,taohua_audit
-    return dict(crossings=crossings(sampler),taohua_site=taohua_audit.site(sampler),
+    steps,ramp=actual['CentreSteps'],actual['CentreRamp']
+    assert abs(steps['change_m']-.75)<.02 and steps['max_jump_m']<=.155
+    assert abs(ramp['change_m']-1.06)<.02 and ramp['max_jump_m']<.02
+    from interiors import library_audit,taohua_audit,alumni_audit
+    return dict(crossings=crossings(sampler),alumni_site=alumni_audit.site(sampler),
+                taohua_site=taohua_audit.site(sampler),
                 library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
                 section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})

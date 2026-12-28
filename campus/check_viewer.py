@@ -55,7 +55,8 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                 page.evaluate('key=>{location.hash=key}',key)
                 page.wait_for_function('key=>document.body.dataset.view===key',arg=key)
             shot('atlas')
-            for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间']:
+            for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间',
+                         '校史馆','校友之家','素教B栋','学生素质教育中心B座']:
                 page.fill('#search',name)
                 if not page.locator('#hits button').count():raise AssertionError('Search '+name)
             page.fill('#search','408')
@@ -127,13 +128,34 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     assert page.locator('#floors button.active').inner_text()==level
                     assert '604' in page.locator('#note').inner_text()
                     shot(tag)
+                view('s/Roundtable')
+                assert page.locator('#host').input_value()=='way/382796820'
+                view('s/Podium')
+                assert page.locator('#host').input_value()=='way/382863602'
+                for tag,key,level,hint in [('tiers','s/TierRoom','1F','156'),
+                        ('panel','s/PanelB','1F','讲台'),('landing','a/MuseumPass','2F','推定'),
+                        ('relief','s/Relief','3F','16'),('seating','s/CouncilB','4F','天窗'),
+                        ('alumni','s/CommonsB','4F','天窗')]:
+                    view(key)
+                    assert page.locator('#host').input_value()=='way/983566665'
+                    assert page.locator('#floors button').count()==4
+                    assert page.locator('#floors button.active').inner_text()==level
+                    assert hint in page.locator('#note').inner_text()
+                    shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()
             if not quick:
-                for key in ['PeachGrade','PeachSteps']:
+                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp']:
                     page.select_option('#line',key)
-                    assert page.locator('#stops button').count()==5
+                    stops=page.locator('#stops button')
+                    assert stops.count()==5
+                    assert page.locator('#sources a[href*="changsha.hnsggzy.com"]').count()
+                    stops.first.click()
+                    start=page.locator('#grade').inner_text()
+                    stops.last.click()
+                    assert page.locator('#grade').inner_text()!=start
+                    stops.nth(2).click()
                     shot(key)
             page.select_option('#line','Qiuzhi')
             assert page.locator('#line option').count()>=12

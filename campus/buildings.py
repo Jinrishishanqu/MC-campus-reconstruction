@@ -36,7 +36,7 @@ class Local:
     def beam(self,p,q,w,key,h=None):
         self.m.beam(self.xyz(*p),self.xyz(*q),w,key,h)
 
-    def sign(self,text,u,v,z,size,color='charcoal',*,turn=0,spacing=1.0,vertical=False):
+    def sign(self,text,u,v,z,size,color='charcoal',*,turn=0,spacing=1.0,vertical=False,relief=0):
         # Baseline is u, obverse looks toward -v. Never paint a third-party texture.
         a,b=cos(turn),sin(turn)
         for loops in SIGNS[text]:
@@ -47,7 +47,21 @@ class Local:
             xy[:,0]-=k
             xy[:,1 if vertical else 0]+=(-1 if vertical else 1)*k*spacing
             points=[self.xyz(u+a*x,v+b*x,z+y) for x,y in xy*size]
-            self.m.add(points,index.tolist(),color)
+            faces=index.tolist()
+            if relief:
+                # Extend the actual glyph contours, including counters. A sign
+                # intended to stand free should still have sides when orbited.
+                edges=set()
+                for t in faces:
+                    for i,j in zip(t,t[1:]+t[:1]):
+                        if (j,i) in edges:edges.remove((j,i))
+                        else:edges.add((i,j))
+                n=len(points)
+                dx,dy=-sin(turn+self.a)*relief,cos(turn+self.a)*relief
+                points+=[(px+dx,py+dy,pz) for px,py,pz in points]
+                faces+=[tuple(i+n for i in reversed(t)) for t in faces]
+                faces.extend((j,i,i+n,j+n) for i,j in sorted(edges))
+            self.m.add(points,faces,color)
 
     def hip(self,u,v,l,w,z,r,key='slate',vertical=False,dormers=0):
         """Four pitched planes with eaves and ridge caps, long axis along u."""

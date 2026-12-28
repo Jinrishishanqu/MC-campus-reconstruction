@@ -1,6 +1,8 @@
 {
   "owner": 983566665,
-  "sources": ["ALCAD", "AHB", "AHR", "XHB", "XHD", "MUSEUM", "XHTRIAL", "XHPUB", "XHDETAIL", "XHCIV", "XHSPA", "XHHUM", "XHTRA"],
+  "centre": [637.777, -373.69],
+  "angle": 21.83,
+  "sources": ["ALCAD", "AHB", "AHR", "XHB", "XHD", "MUSEUM", "XHTRIAL", "XHR1", "ALM3", "XHPUB", "XHDETAIL", "XHCIV", "XHSPA", "XHHUM", "XHTRA"],
   "axes": [66, 50],
   "edge": [72, 56],
   "parapet": [66.2, 50.2],

@@ -22,6 +22,7 @@ $py = '.venv/Scripts/python.exe'
 - CSU.html 可双击离线查看。网页快照可直接[提取 GLB](../docs/预览说明.md#模型文件)。在线发布时要先渲染一张封面，例如用下方的 --reuse 命令指定 --views WalkFan。
 - CSU.blend 包含以米为单位的场景和相机，校外山体单独成组，默认隐藏。CSU.glb 内嵌贴图和可追溯属性，采用 glTF 的向上 Y 轴，三轴依次是东、高度、负北。两份文件都保留联动实例，编辑同一网格会影响所有引用。要单改一个窗格或树形，请先将网格独立化。
 - parameters.csv 以建筑分件为行。面积是参考范围，不等于总建筑面积。metrics.json 同时统计建筑来源要素与分件，实例展开后三角形计数不等于独特细节数。Sources.html 可离线查询来源和参考图注。
+- [素教 B 栋](interiors/README.md#潇湘素教-b-栋)可搜“校史馆”或“校友之家”。三层看序厅与沙盘，四层看阶梯讨论区和折面屋盖。东侧台阶及南侧坡道见剖面 CentreSteps 与 CentreRamp。
 - [桃花 C 栋](interiors/README.md#岳麓山桃花-c-栋)在预览里搜索“桃 C 六人间”或“桃花 C 栋”。桃花路坡向、入口台阶在地形剖面里分别查看 PeachGrade 和 PeachSteps。
 - interiors.json 由 verify.py 生成。主楼、楼层、家具以及室内观察方法见[分层室内](interiors/README.md)。可生成 Auditorium、Dining1、DiningB 等剖看视角，WalkAudience、WalkPodium、WalkMeals 等为室内人眼视角。
 - terrain.json 的路段坡度基于平滑地表和下沉道路的独立纵坡。routes.json 是读取实际 GLB 三角网格后取样的剖面，列顺序是里程、东、北、相对高程。verification.json 保存网格、剖面与来源校验结果。可给 terrain.py 添加 `--check local/tri/copdem.tif`，使用另一套高程核对趋势。平滑与插值不会提高源数据的实测精度。
@@ -38,6 +39,7 @@ nvidia-smi
 | 修改内容 | 入口 |
 |---|---|
 | 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py、northwest.py、xiao_grade.py、lunan.py |
+| 潇湘素教 B 栋、校史馆与校友之家 | museum.py、interiors/alumni_plan.py、museum_levels.py、assembly_hall.py、history_gallery.py、alumni.py、alumni_roof.py |
 | 潇湘两馆与前坪 | arenas.py、arena_skin.py、interiors/arena_plan.py、interiors/aquatics.py、interiors/competition.py |
 | 田径场、球场、器械与接坡 | athletics.py、courts.py、court_parts.py、lunan_gardens.py |
 | 道路、水系、湖岸与山径 | landscape.py、grove.py、waterside.py、trails.py、terraces.py、terrain_cells.py |

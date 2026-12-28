@@ -14,7 +14,7 @@ from extract import DATA, HERE, LOCAL, IDS
 import spans
 import xiao_grade
 import northwest
-from interiors import library_plan as ylib, taohua_plan as peach
+from interiors import library_plan as ylib, taohua_plan as peach, alumni_plan as history
 import lunan
 
 ROOT = HERE.parent
@@ -279,7 +279,7 @@ PADS={peach.OWNER:peach.BASE,382863581:-.33,382873097:-.06,382863583:-1.65,21214
       **northwest.PADS,
       381465638:0,381465656:0,
       983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
-      983566665:0,1257104114:0,1257104115:0,
+      history.OWNER:history.BASE,1257104114:0,1257104115:0,
       289010341:4,382863602:12,1023634498:7.06,
       791601351:ylib.BASE,**dict.fromkeys(ylib.TOWERS,ylib.BASE),382877674:27,382877694:28}
 # Approximate the local apron 25 cm below the first floor, before easing.
@@ -484,6 +484,7 @@ class Ground:
                          box(-837,191,-702,232),box(-822,190,-679,193),
                          box(-681,123,-658,128)]),0)
         peach.terrace(self.z,X,Y)
+        history.terrace(self.z,X,Y)
         lunan.arrange(self.z,X,Y,NORTH_ROADS)
         self.sport_approach(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
@@ -633,6 +634,7 @@ class Ground:
         if self.library_edges is not None:
             height=ylib.grade(x,y,height,self.library_edges)
             height=peach.landing_grade(x,y,height)
+            height=history.landing_grade(x,y,height)
         return lunan.graded(x,y,height,court_edge)
 
     def base(self,g):

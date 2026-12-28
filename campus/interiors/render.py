@@ -8,15 +8,17 @@ from geometry import MATERIALS
 
 
 def lamps():
-    if 'poolwater' in MATERIALS:
-        m=MATERIALS['poolwater']
+    for surface,opacity in [('poolwater',.32),('bclear',.167),('bprivacy',.42)]:
+        if surface not in MATERIALS:continue
+        m=MATERIALS[surface]
         bs=m.node_tree.nodes.get('Principled BSDF')
         bs.inputs['Roughness'].default_value=.114
         bs.inputs['Specular IOR Level'].default_value=.34
-        bs.inputs['Alpha'].default_value=.32
+        bs.inputs['Alpha'].default_value=opacity
         m.surface_render_method='BLENDED'
         m.use_backface_culling=False
-    for key,rough,metal in [('inox',.24,.52),('cafeceiling',.29,.33),('steamtable',.35,.59),
+    for key,rough,metal in [('bfold',.38,.24),('bmetal',.33,.42),('bglass',.18,.26),('bbronze',.39,.24),
+                            ('bseat',.757,.018),('bmarble',.33,.04),('inox',.24,.52),('cafeceiling',.29,.33),('steamtable',.35,.59),
                             ('orangechair',.42,.06),('oak',.56,.13),('linoleum',.3,.11),
                             ('striplight',.19,.03)]:
         m=MATERIALS.get(key)

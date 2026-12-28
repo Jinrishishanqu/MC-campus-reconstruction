@@ -264,8 +264,8 @@ def museum():
     unit(-28,-19,6.2,5.6,17,21.5,'glass')
     m.finish()
 
-def others(revisions=None,builders=None):
-    museum()
+def others(revisions=None,builders=None,museum_builder=None):
+    (museum_builder or museum)()
     # Height values are independent of the estimate of storey count.
     known={
       381902397:('综合实验楼',4,17.8),382786879:('外语网络楼',6,24.9),

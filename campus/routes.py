@@ -13,7 +13,7 @@ from shapely.geometry import LineString
 from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
 from lunan import COURT,DORM
-from interiors import library_plan as lib, taohua_plan as peach
+from interiors import library_plan as lib, taohua_plan as peach, alumni_plan as centre
 import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
@@ -77,6 +77,11 @@ def sections():
             ('西南岸','曲桥','六角亭'),lake,.43),
         Section('Qiuzhi','求知路 · 南门至校碑东侧','YL','单行道中心线。前段下凹后爬升，局部坡向按 2022 年附图校准。',
             ('分流处','低点','东西岔路','碑前'),lanes[601172632],.85),
+        Section('CentreSteps','校史馆 · 从东侧广场到架空柱廊','XX','正面立字南北两侧分别入廊，按照片与广场高程拟合五级踏步。',
+            ('广场','下级','中段','上级','柱廊'),[centre.at(x,7.78)[:2] for x in (40.63,38.47,36.45,34.51,31.47)],.068),
+        Section('CentreRamp','素教 B 栋 · 低门厅到室外平台','XX','首层图示原坡道转折。入口与平台的相对标高据图，坡面中段为插值。',
+            ('低门厅外','转入坡道','第一次折转','第二次折转','上平台'),
+            [centre.at(x,y)[:2] for x,y in [(-12.04,-27.31),(-7.68,-27.31),(-2.23,-27.31),(.37,-28.38),(8.53,-28.38)]],.071),
         Section('PeachGrade','桃花路 · C 栋向东','YL','沿公寓南面的车道取样。为避开修缮图入口踏步局部移线，坡度为地形模型插值。',
             ('路西端','C 栋入口','B 栋西首','B 栋中段','东端弯道'),frontage,.46),
         Section('PeachSteps','桃花 C 栋 · 南门六级台阶','YL','入口分上下两组，平台接弧形踏步。总高差 0.85 米来自修缮图，按六级均分。',
@@ -108,6 +113,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if e.get('museum_entry') and mat in ('plaza','bmarble','paver'):return 'museum'
     if e.get('peach_entry') and mat in ('paver','creamfloor'):return 'peach'
     if e.get('library_entry') and mat in ('stone','ylbase','ylfloor','yljoint'):return 'library'
     if e.get('field_steps') and r=='detail' and mat in ('stone','paver','ivory'):return 'external_stairs'
@@ -129,7 +135,7 @@ class Surface:
         pieces=[]
         tags=[]
         for i,node in enumerate(glb.nodes):
-            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (node['extras'].get('library_entry') or node['extras'].get('peach_entry')):continue
+            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (node['extras'].get('library_entry') or node['extras'].get('peach_entry') or node['extras'].get('museum_entry')):continue
             if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
             for part in glb.parts(i):
                 tag=category(node,part.material)
@@ -169,6 +175,7 @@ def measure(surface,sec):
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
     targets={'BookNorth':['site','library'],'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
+    if sec.key in ('CentreSteps','CentreRamp'):targets[sec.key]=['site','museum']
     if sec.key=='PeachSteps':targets[sec.key]=['site','peach']
     if sec.key in SPANS:targets[sec.key]=['site','deck']
     h=surface.query(xy,targets.get(sec.key,['site']))
@@ -196,7 +203,7 @@ def measure(surface,sec):
     if sec.key=='Xinmin':marks[1:3]=[np.argmin(abs(xy[:,1]-1265)),np.argmin(abs(xy[:,1]-1352))]
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
-    if sec.key in ('BookSteps','BookNorth'):
+    if sec.key in ('BookSteps','BookNorth','CentreSteps','CentreRamp'):
         marks[1:-1]=[int(np.argmin(abs(d-line.project(sh.Point(p))))) for p in line.coords[1:-1]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
     if sec.key in ('Sideline','DormSteps'):

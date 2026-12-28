@@ -13,9 +13,12 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False,halls
         geometry.MATERIALS[m.name]=m
     for c in bpy.data.collections:
         geometry.LAYERS[c.name]=c
+    history=museum.p.OWNER in ids
+    ids=[i for i in ids if i!=museum.p.OWNER]
     items=[e for e in ENTRIES if e.i in ids]
     assert len(items)==len(ids)
     names=[OIDS[e.i] for e in items]
+    if history:names.append("way/"+str(museum.p.OWNER))
     if teaching:names.extend(['way/'+str(i) for i in (382786880,382796822,382796818,381902395)])
     if halls:names.extend(['way/'+str(i) for i in arenas.IDS])
     def chosen(o):
@@ -41,6 +44,13 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False,halls
         for ob in set(bpy.context.scene.objects)-n0:
             if not ob.get('role'):ob['role']='building' if ob.get('osm') else 'attachment'
             terraces.move(ob,ground)
+    if history:
+        museum.build()
+        for ob in set(bpy.context.scene.objects)-n0:
+            if ob.get('osm')=='way/'+str(museum.p.OWNER):
+                ob['role']='building'
+                ob['campus']='XX'
+                terraces.move(ob,ground)
     if halls:
         arenas.halls()
         for ob in set(bpy.context.scene.objects)-n0:

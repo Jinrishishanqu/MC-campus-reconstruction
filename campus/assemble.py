@@ -22,6 +22,7 @@ import landscape
 import ridge
 import south
 import arenas
+import museum
 import athletics
 import courts
 import trees as arboretum
@@ -45,7 +46,7 @@ def xiaoxiang(ground):
     revised=set(graded)|set(northpads)
     schools.teaching(ground)
     architecture.library()
-    architecture.others(south.REVISIONS,south.CUSTOM)
+    architecture.others(south.REVISIONS,south.CUSTOM,museum.build)
     arenas.halls()
     sport.bowl(crossings.PASSAGES,legacy_masts=False)
     terraces.site(ground,(*(p.buffer(3) for p in SITES.values()),geometry.box(714,-432,847,-400),
@@ -74,9 +75,6 @@ def xiaoxiang(ground):
             ob.name='潇湘 · 玉带河、天鹅湖与场馆水岸'
             ob['refs']='GREEN / REFLECT / RLXXB / OSM'
             ob['notes']='水系沿用地图六处轮廓。参考东岸旧图局部水线拟合玉带河水面，场馆侧另估。'
-        if '校史馆所在楼' in ob.name:
-            ob['floors']='4（地上）'
-            ob['notes']='基建处的地上四层含局部分层，按相片保留悬挑外壳。内部楼板未测。'
         if '南翼 · 报告厅' in ob.name:
             ob['source_name']=ob.name
             ob.name='图书馆 | 南翼 · 中南讲堂'
@@ -284,7 +282,7 @@ def render(folder,views,width,samples,suffix,device,clay=False):
                 seen.add(o.data)
                 slots=o.data.materials
                 for j in range(len(slots)):
-                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass','poolwater') else mat
+                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass','poolwater','bclear','bprivacy') else mat
         s=bpy.context.scene
         s.view_settings.exposure=-.09
         s.world.node_tree.nodes['Background'].inputs[1].default_value=.48

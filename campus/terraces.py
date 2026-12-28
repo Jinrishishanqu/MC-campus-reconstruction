@@ -6,7 +6,7 @@ import shapely as sh
 from shapely.geometry import Point, LineString
 from layout import BORDERS,GEOM,PADS,HILLSIDE,BRIDGES,YUDAI,WATER_Z
 from crossings import OPEN,BELT,PASSAGES
-from interiors import arena_plan as halls
+from interiors import arena_plan as halls, alumni_plan as centre
 from landscape import bank,surface
 from terrain_cells import Cells
 from geometry import Mesh,lines,rot
@@ -57,7 +57,16 @@ def site(ground,reserve):
         [(385,-417),(409,-417)],[(434,-470),(450,-469)]]]
     court_walks,court_aprons=northwest.access(GEOM)
     links.extend(court_walks)
+    # From Zhiyuan Road to the north terrace and along the corner facing
+    # Qiuzhen. The south landing itself is included in the modelled ramp.
+    landing=centre.geo(centre.pad())
+    plaza=centre.geo(sh.Polygon([(-39,29),(38,29),(54,20),(42,-24),
+             (30,-45),(18,-43),(-32,-33),(-38,-29)]))
+    links.extend([centre.geo(sh.LineString([(6,26),(8,38),(12,52)]).buffer(2.04)),
+                  centre.geo(sh.LineString([(-34,2.5),(-44,2.5),(-45,30)]).buffer(1.64)),
+                  centre.geo(sh.LineString([(27,-39),(17,-52),(6,-64)]).buffer(1.83))])
     layers['paver'].extend(links)
+    layers['plaza'].append(plaza)
     layers['plaza'].extend(court_aprons)
     apron=halls.footprint().buffer(3.7,join_style=2)
     # xxp4-04. The paving extends south-west to the foot of the name
@@ -77,7 +86,7 @@ def site(ground,reserve):
     layers['road']=[g.difference(lowerwalk) for g in layers['road']]
     layers['paver'].extend([lowerwalk,LineString([(165,-675),(173,-661),(169,-651)]).buffer(1.84)])
     lake=data[0]
-    siteplan.plants(data,reserve=[*reserve,apron,square.buffer(2.),halls.plan(sh.box(-48,-77,53,-54)),*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
+    siteplan.plants(data,reserve=[*reserve,landing.buffer(1.8),plaza.buffer(-1.6),apron,square.buffer(2.),halls.plan(sh.box(-48,-77,53,-54)),*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
                     sh.box(-10,-484,157,-461),HILLSIDE.buffer(3),BELT.buffer(2),
                     PASSAGES.buffer(6),Point(-805,-82).buffer(9),
                     sh.box(-654,312,-578,340),sh.box(-867,774,-841,805),
@@ -92,14 +101,15 @@ def site(ground,reserve):
            notes='全区参考总图室外标高。西南宿舍用地参照施工前的高程分布，玉带河东岸另据测图校正。')
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
-    left=campus.difference(OPEN).difference(halls.excavation())
+    left=campus.difference(OPEN).difference(halls.excavation()).difference(landing)
     road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
               refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
     from courts import XXCOURTS
     bed=sh.union_all([*XXCOURTS,GEOM[1184141286].convex_hull])
     joints=sh.union_all([Point(p).buffer(span.width/2+1.7)
                          for span in BRIDGES for p,_ in span.lands])
-    cells=Cells(campus.bounds,joints.buffer(10).union(BELT.buffer(4)),joints)
+    edge=landing.boundary.buffer(1.3)
+    cells=Cells(campus.bounds,joints.buffer(10).union(BELT.buffer(4)).union(plaza.buffer(4)),joints.union(edge))
     surface(m,bed.intersection(left),ground,0,'base',cells)
     left=left.difference(bed)
     for key in ['water','road','paver','path','gravel','plaza','edge','field','lime']:

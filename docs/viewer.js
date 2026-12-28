@@ -91,6 +91,14 @@ function displayRoom(unit,key){
   const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(storey)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if(parent==='way/983566665'){
+    text=[
+      '一层按原状平面和装修方案。图名标 164 人，图中有 156 把观众椅、7 把台上椅及 1 座讲台。',
+      '二层过厅未取得完整平面。标高和分隔据楼梯平台、柱网及上下层关系推定。',
+      '校史馆三层陈列厅按正式馆介分 16 个展陈单元。展墙和参观顺序据照片推定。',
+      '四层校友之家按装修方案。露台、天窗及房间依据工程图，屋面坡度与部分家具推定。'
+    ][storey-1];
+  }
   if(parent==='way/476828024'){
     text='修缮图有 130 间宿舍、616 个学生床位。采购文件列 604 人位，实际入住数待核。';
   }
@@ -106,6 +114,7 @@ function clean(x){
     .replace(/麓南校区|南校区|南校(?=[一二三四五六七八九第礼])/g,'麓南')
     .replace(/校本部|本部|岳麓山校区/g,'岳麓山').replace(/新校区|潇湘校区/g,'潇湘')
     .replace(/第?([一二三])教(?:学楼)?/g,'$1教').replace(/马克思主义学院|马院/g,'马院')
+    .replace(/(?:学生)?素质教育中心|素教(?:中心)?/g,'素教').replace(/素教\s*b\s*(?:栋|座)?/g,'素教b')
     .replace(/桃花学生公寓/g,'桃花公寓').replace(/桃(?:花)?(?:公寓)?\s*c(?:栋)?(?:公寓)?/g,'桃花公寓c')
     .replace(/第?二食堂|升华餐饮楼/g,'二食堂').replace(/荷花塘/g,'荷花池')
     .replace(/[。，·\s/\-（）()|、]/g,'');
@@ -217,6 +226,11 @@ function atDistance(j){
   $('tick').setAttribute('cx',q);$('tick').setAttribute('cy',h);
   draw();
 }
+// Frame the stair from its lower landing so the header and projecting roof
+// don't hide the entire section. A narrow walk needs a smaller marker too.
+const closeProfiles={
+  CentreSteps:[25,142,56], CentreRamp:[35,35,49], PeachSteps:[22,-13,61],
+};
 function profile(key){
   route=cfg.routes.find(j=>j.key===key)||cfg.routes[0];
   lastRoute=route.key;
@@ -250,16 +264,18 @@ function profile(key){
   $('chain').max=n-1;
   const vertices=points.map(([s,x,y,h])=>new T.Vector3(x,h+.27,-y));
   const box=new T.Box3().setFromPoints(vertices);
-  const span=T.MathUtils.clamp(box.getSize(tmp).length()*1.51,70,1580);
+  const span=closeProfiles[route.key]?.[0]??T.MathUtils.clamp(box.getSize(tmp).length()*1.51,70,1580);
   const pipe=new T.TubeGeometry(new T.CatmullRomCurve3(vertices),Math.max(n-1,20),span/816,6,false);
   const line=new T.Mesh(pipe,new T.MeshBasicMaterial({color:0xc45429,depthTest:false,transparent:true,opacity:.91}));
   line.renderOrder=40;
-  marker=new T.Mesh(new T.SphereGeometry(Math.max(.66,span/84),20,14),
+  marker=new T.Mesh(new T.SphereGeometry(Math.max(.29,span/84),20,14),
     new T.MeshBasicMaterial({color:0xfaad39,depthTest:false,transparent:true}));
   marker.renderOrder=42;
   river.add(line,marker);
   atDistance(Math.floor(n/2));
-  note(route.title,route.note+' 高度以模型基准 '+cfg.datum+' m 为零。坡度按前后约 5 米估算。',['TERRAIN','OSM']);
+  const refs=key.startsWith('Centre')?['ALCAD','XDCAD','XHHUM-01']:
+    key.startsWith('Peach')?['TCCAD']:key.startsWith('Book')?['YRCAD']:[];
+  note(route.title,route.note+' 高度以模型基准 '+cfg.datum+' m 为零。坡度取前后约 5 米的平均，跨踏步时包含级差。',[...refs,'TERRAIN','OSM']);
   return {center:box.getCenter(new T.Vector3()),span};
 }
 
@@ -411,7 +427,8 @@ function openView(key,collapse=true){
     }
   }else if(isRoute){
     ({center,span}=profile(id));
-    az=-18;tilt=55;ratio=.826;
+    [,az,tilt]=closeProfiles[id]||[span,-18,55];
+    ratio=.826;
   }
   if(!unit&&(isA||isS)){
     const extra=Object.hasOwn(campus,id)?'可切换校区、搜索建筑，或在楼层页查看室内。':'';

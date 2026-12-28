@@ -15,7 +15,7 @@ import sources
 
 DOCS=ROOT/'docs'
 ENGINE_SHA='4a608a355dcaba72e0e5383cdc814303f5b6060b43c238cdf6932dceb699238d'
-EXTRA=dict(Plan='潇湘平面',Smart='智能信息大楼',West='潇湘西南片区',Humanities='文科楼',
+EXTRA=dict(EightSite='八舍北侧停车坡路',Plan='潇湘平面',Smart='智能信息大楼',West='潇湘西南片区',Humanities='文科楼',
     Public='公共教学楼地块',CrossDiscipline='交叉学科楼',Medical='医学生命科学楼',
     Physics='物理楼',Arts='建筑与艺术楼',Chemistry='化学楼',Faculties='东南院系楼群',
     Science='岳麓山西片区',Shenghua='升华雕塑',OldLibrary='老图书馆片区',

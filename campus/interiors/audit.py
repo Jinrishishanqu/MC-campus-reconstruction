@@ -263,12 +263,14 @@ def verify(folder,g):
     peach=taohua_audit.inspect(g,props)
     halls=arena_audit.inspect(g,props)
     library=library_audit.inspect(g,props)
+    from . import chemical_audit
+    chemical=chemical_audit.inspect(g,props)
     dorms=residences(g,props)
-    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,mining=mining,
+    report=dict(chemical=chemical,source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,mining=mining,
         caution='房间边界、数量和布局含推测。座位数为模型摆放数量。踏步中心检查不等同于整条路径的碰撞或安全检查。')
     (folder/'interiors.json').write_text(json.dumps(report,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
     return dict(storeys=sum(isinstance(j,int) for _,j in floors),studies=sum(isinstance(j,str) for _,j in floors),
-                owners=len({k for k,j in floors}),support_checks=probes,
+                owners=len({k for k,j in floors}),chemical=chemical,support_checks=probes,
                 max_support_delta_m=round(worst,6),tread_checks=step_total,
                 max_tread_delta_m=round(step_error,6),furniture_checks=sum(measured.values()),
                 corridor_spans=checked_spans,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,mining=mining)

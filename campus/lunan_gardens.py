@@ -68,7 +68,7 @@ def plazas():
     from interiors.dorm_plan import EIGHT
     for u,w in [(-7.05,4.52),(21.75,4.67),(27.15,9.34)]:
         points=[EIGHT.world(u+dx,-v,0)[:2] for dx,v in
-                [(-w/2,8.6),(w/2,8.6),(w/2,16.25),(-w/2,16.25)]]
+                [(-w/2,8.6),(w/2,8.6),(w/2,21.3),(-w/2,21.3)]]
         yield sh.Polygon(points)
 
 

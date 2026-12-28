@@ -127,7 +127,14 @@ def presets(views,streets):
         eye(code+'Hall',2,nm+' · '+('中走廊' if p.five else '东侧敞开式外廊'),
             (-29.556,-.034,z+1.618),(-7.57,.13,z+1.33),18,
             [((u,0,z+2.76),117,1.757,(1,.939,.866)) for u in (-28,-21,-14,-7,0,7,14,21,28)])
-        u=-13.45 if p.five else 27.15
+        u=p.hall[0]
+        cut(code+'Foyer',1,nm+' · 入口高差与值班室',(u,-6.31,p.plinth+.68),23,12,64,.81)
+        cut(code+'Club',2,nm+' · 活动室与雨棚',(u,-5.44,z+.58),21,-9,62,.78)
+        loc=(u+2.81,-4.989,z+1.57) if p.five else (u+6.499,-2.107,z+1.572)
+        target=(u-5.913,-4.95,z+1.34) if p.five else (u+.238,-5.641,z+1.250)
+        eye(code+'Club',2,nm+' · '+('活动室维修课堂' if p.five else '220 活动室'),loc,target,19,
+            [((u+x,v,z+2.618),129,1.96,(1,.958,.918)) for x in (-4,-.24,2.56,5.25)
+             for v in (-6.18,-3.3)])
         outside=(u+2.64,-22.949,3.757) if p.five else (u+1.439,-22.342,1.871)
         eye(code+'Front',1,nm+' · 主入口',outside,(u,-7.845,5.835),16)
         INTERIOR.pop('Walk'+code+'Front')
@@ -250,6 +257,8 @@ def presets(views,streets):
         [((x,y,5.96),161,3.17,(.945,.959,1.)) for x in (-34.91,-39.24) for y in (12.42,16.37,20.43)])
     from . import earth_views
     earth_views.register(building,INTERIOR)
+    from . import chemical
+    chemical.views(building)
     from . import mining_views
     mining_views.register(building,INTERIOR)
     from . import alumni_plan as history

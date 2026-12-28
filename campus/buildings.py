@@ -259,6 +259,9 @@ def generate(ground,entries=ENTRIES):
         library=e.style in ('library','booktower')
         base=ylib.BASE if library else ground.base(g)
         if e.i==mine.OWNER:base=mine.BASE
+        if e.i==382877671:
+            from interiors import chemical
+            base=chemical.BASE
         m=Mesh(group,label,campus=e.code,role='building',osm=OIDS[e.i],
                floors=str(e.floors) if e.floors else '在建',basis=e.basis,
                height_m=e.height,refs=e.refs,notes=e.notes,base_m=base,style=e.style)
@@ -270,7 +273,7 @@ def generate(ground,entries=ENTRIES):
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm','taohua','mining'):
+        if not library and e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm','taohua','mining','chemical'):
             # The western wall of B faces the lower C terrace.
             m.prism(g,-5.3 if e.i==476828022 else -3.4,.015,'base')
         if library:
@@ -279,6 +282,8 @@ def generate(ground,entries=ENTRIES):
         elif e.i==mine.OWNER:
             from interiors import mining
             mining.build(Local(m,*mine.ORIGIN,mine.A),ground)
+        elif e.i==382877671:
+            chemical.build(m)
         elif e.i in PLANS:
             from interiors import first,second,third
             {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)

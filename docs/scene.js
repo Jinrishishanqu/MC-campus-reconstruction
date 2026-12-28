@@ -1,7 +1,7 @@
 // Only the flat GLB layout validated in campus/preview.py is accepted.
 // Coordinates in project files are east, north, height. Three.js is Y-up.
 import * as T from './assets/three.js';
-const skinFamily=name=>['academicwindow','outdoorunit','mineframe'].includes(name);
+const skinFamily=name=>['academicwindow','outdoorunit','mineframe','dormbay'].includes(name);
 
 export const vec = ([x,y,z]) => new T.Vector3(x,z,-y);
 const $ = id => document.getElementById(id);
@@ -73,9 +73,16 @@ function scheduler(g,meshes,materials,install,refresh){
   const badge=document.createElement('button');
   badge.style.cssText='position:fixed;bottom:50px;right:12px;z-index:2;padding:6px 11px;border-radius:12px;background:#fffef6;color:#20554d;font-size:12px';
   badge.hidden=true;
+  badge.id='detailStatus';
   document.body.append(badge);
   badge.onclick=()=>{failed.clear();refresh()};
   let timer, redraw;
+  function status(){
+    const count=pending.size+active.size;
+    document.body.dataset.detailLoading=String(count);
+    badge.hidden=!count&&!failed.size;
+    badge.textContent=count?'补充近景 · 剩余 '+count+' 包':failed.size?'部分细节未加载，点此重试':'';
+  }
   function pump(){
     while(active.size<3&&pending.size){
       const [page]=Array.from(pending).sort((a,b)=>a[1]-b[1])[0];
@@ -120,13 +127,12 @@ function scheduler(g,meshes,materials,install,refresh){
         if(!redraw)redraw=setTimeout(()=>{redraw=null;refresh()},100);
       });
     }
-    const count=pending.size+active.size;
-    badge.hidden=!count&&!failed.size;
-    badge.textContent=count?'补充近景 · 剩余 '+count+' 包':failed.size?'部分细节未加载，点此重试':'';
+    status();
   }
   function want(page,score){
     if(!page||active.has(page)||loaded.has(page)||failed.has(page))return;
     pending.set(page,Math.min(score,pending.get(page)??Infinity));
+    status();
   }
   return (camera,o,frustum)=>{
     if(!o.current?.startsWith('p/')){clearTimeout(timer);timer=null}
@@ -139,17 +145,21 @@ function scheduler(g,meshes,materials,install,refresh){
           if(!r.visible&&!r.near)continue;
           const self=selected&&r.id===selected.id;
           const room=indoor&&r.id===indoor.parent&&r.e.storey===indoor.storey;
+          // A hall may put its roof, upper glazing and stands on a
+          // different storey. Request the visible structure of this host.
+          const structure=indoor&&r.id===indoor.parent&&!r.e.study&&
+            (!r.e.family||skinFamily(r.e.family)||['tier','shotclock','game_net','shuttle'].includes(r.e.family));
           if(!room&&!self&&!frustum.intersectsBox(r.box))continue;
           const shell=!indoor&&(r.e.outer_shell||/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||''));
-          if(r.e.role==='inside'&&!room&&!shell&&!skinFamily(r.e.family)&&
+          if(r.e.role==='inside'&&!room&&!structure&&!shell&&!skinFamily(r.e.family)&&
               (r.e.family||indoor||r.e.storey!=null))continue;
           if(cut&&!room)continue;
-          if(indoor&&!room&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
+          if(indoor&&!room&&!structure&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
           const d=r.box.distanceToPoint(eye);
-          if(!room&&!self&&d>(indoor?12:camera.isPerspectiveCamera?85:Math.min(200,span*.58)))continue;
+          if(!room&&!self&&!structure&&d>(indoor?12:camera.isPerspectiveCamera?85:Math.min(200,span*.58)))continue;
           const base=['ground','land','ridge'].includes(r.e.role);
           if(base&&span>240)continue;
-          nearest=Math.min(nearest,room?-100:self?-40:base?120:d);
+          nearest=Math.min(nearest,room?-100:structure?-60:self?-40:base?120:d);
         }
         if(nearest===Infinity)continue;
         want(m.page,nearest);

@@ -4,7 +4,7 @@ import shapely as sh
 from shapely.geometry import box,Polygon
 from buildings import Local
 import craft
-from . import academic,dorm_fittings  # Shared material and furniture registries.
+from . import academic,dorm_fittings,dorm_halls  # Shared material and furniture registries.
 from .core import (shift,room,solid,panel,passage,rail,pipe,turn_stair,flight,item)
 from .dorm_plan import PLANS
 
@@ -15,33 +15,43 @@ NOTE='按 2025 年公开图纸建模。未核实竣工变更、门扇开向和�
 
 def geometry(p):
     if p.five:
-        entry=Polygon([(-21.05,-7.9),(-21.05,-9.51),(-19.77,-11.81),
-                       (-7.15,-11.81),(-5.85,-9.51),(-5.85,-7.9)])
+        entry=Polygon([(-21.17,-7.8),(-21.17,-9.95),(-19.30,-11.67),
+                       (-7.60,-11.67),(-5.73,-9.95),(-5.73,-7.8)])
         body=sh.union_all([box(-36.37,-7.95,36.37,7.95),entry,
                            box(-37.88,-3.18,-36.21,3.18)])
-        lobby=box(-17.25,-12.05,-9.65,-3.15)
+        lobby=box(-17.25,-11.67,-9.65,-1.83)
     else:
         body=sh.union_all([box(-34.47,-1.15,34.47,7.65),box(-12.56,-6.18,34.47,1.05),
                            box(-8.97,-7.65,34.47,-1.05),box(-8.97,-10.06,-5.13,-6.05),
-                           box(19.83,-10.06,23.67,-6.05),box(30.63,-10.06,34.47,-6.05)])
-        lobby=box(23.55,-9.28,30.75,-3.15)
+                           box(19.83,-10.17,23.67,-6.05),
+                           Polygon([(23.55,-7.6),(23.55,-10.17),(33.20,-10.17),
+                                    (34.47,-8.90),(34.47,-7.6)])])
+        lobby=sh.union_all([box(23.55,-10.17,30.75,-3.15),box(30.75,-10.17,34.47,-6.15)])
     w,d=p.well
     wells=[box(x-w/2,min(2.68*p.side,(2.68+d)*p.side),
                x+w/2,max(2.68*p.side,(2.68+d)*p.side)) for x in p.stairs]
     return body,lobby,sh.union_all(wells)
 
 
+def upper(p,body):
+    # The roofs of the entrance porches are outside the upper classrooms.
+    x,_,_,_=p.hall
+    return body.difference(box(x-p.width+.12,-12,x+p.width-.12,-p.depth-.12))
+
+
 def lowered(p):
     # At the two secondary entrances of Eight, the renovation plans show
     # -0.600 at the stair base. The main lobby remains at -0.470.
-    if p.five:return sh.union_all([box(x-1.661,2.68,x-.018,7.836) for x in p.stairs])
+    if p.five:
+        return sh.union_all([g for x in p.stairs for g in
+                             (box(x-1.661,2.68,x-.018,7.95),box(x-1.662,5.84,x+1.662,7.95))])
     return sh.union_all([box(x-1.649,-10.27,x+1.649,-3.92) for x in p.stairs])
 
 
 def slabs(l,p,n,z,t):
     body,lobby,wells=geometry(p)
     drop=.30 if p.five else .47
-    plate=body.difference(wells) if n>1 else body.difference(lobby)
+    plate=upper(p,body).difference(wells) if n>1 else body.difference(lobby)
     if n==1:
         drop2=.70 if p.five else .60
         plate=plate.difference(lowered(p))
@@ -51,7 +61,7 @@ def slabs(l,p,n,z,t):
         solid(l,body.intersection(lobby),z-.17-drop,z-drop,'base','foyer')
     # The two end walls and the 300 mm separation between sections.
     for x in (-p.span/2,p.span/2):
-        y0=-p.depth if p.five else (-1.05 if x<0 else -10.05)
+        y0=-p.depth if p.five else -1.05
         if p.five and x<0:continue
         l.block(x,(p.depth+y0)/2,.223,p.depth-y0,z,t,'light')
         l.block(x,(p.depth+y0)/2,.237,p.depth-y0,z-.156,z+.042,'pewter')
@@ -89,7 +99,16 @@ def stairs(l,p,n,z,t):
         for side in (-1,1):
             u=side*(p.width/2-.069)
             e.block(u,(end+1.047)/2,.138,end-1.047,z,t,'roomwall')
-        if not p.five and n==1:
+        if p.five and n==1:
+            # D7D2–D7D5 and 4A51. The drawing has a WINDOW layer but the
+            # opening reaches the ground. Do not infer an accessible exit.
+            panel(e,-1.90,1.90,end,z-.70,t,'ivory',[(0,1.50,z-.70,z+1.55)],.24)
+            craft.sash(e,0,end,z-.701,1.51,2.26,2,1,pane='sheetglass')
+            for side in (-1,1):
+                e.block(side*1.72,6.88,.16,2.17,z-.75,z,'base')
+                e.block(side*.075,end+.085,.031,.047,z+.156,z+.524,'inox')
+            e.block(0,end+.152,1.84,.351,z-.781,z-.70,'paver')
+        elif not p.five and n==1:
             low=z-.60
             panel(e,-p.width/2,p.width/2,end,low,t,'ivory',[(0,2.663,low,low+2.62)],.242)
             passage(shift(e,0,end,pi),0,0,low,2.663,2.334,.24,leaf=None)
@@ -136,7 +155,9 @@ def regular(l,p,n,z,t):
             item(f,'dormbay',p.axis(k),0,z,a,variant=(p.number,1 if k%2==0 else -1))
             item(f,'loftbeds',p.axis(k),0,z,a,variant=(p.number,(k+side+n)%3))
     with room(l,n,'顶棚、过廊梁及灯带',refs=REFS,ceiling=True,notes=NOTE) as c:
-        solid(c,geometry(p)[0].difference(geometry(p)[2]),t-.054,t,'ceiltile')
+        body,_,wells=geometry(p)
+        solid(c,upper(p,body).difference(wells),t-.054,t,'ceiltile')
+        dorm_halls.ceiling(c,p,n,z,t)
         for k in range(19):
             x=p.axis(k)
             if k%2==0:
@@ -193,98 +214,12 @@ def laundry(q,z):
         pipe(q,[(1.513,y,z+.82),(1.513,y,z+1.089),(1.348,y,z+1.089)],.019,'galv')
 
 
-def hall(l,p,n,z,t):
-    mid=-13.45 if p.five else 27.15
-    a=shift(l,mid,0)
-    width=7.60 if p.five else 7.20
-    front=-11.75 if p.five else -7.65
-    w=width/2
-    top=z-(.30 if p.five else .47)
-    face='light' if p.five else 'ivory'
-    if n==1:
-        # Short internal flight up from the sunken foyer. The ground
-        # slab stops at this opening, and resumes at the corridor level.
-        a.block(0,-3.162,width,.08,top-.15,z-.021,'stone')
-        flight(a,0,-4.132,top,width-.31,.994,z-top,2 if p.five else 3,'stone',sides=(),full=True)
-        for side in (-1,1):
-            if side<0 and not p.five:continue
-            b=shift(a,side*w,-5.584,pi/2)
-            panel(b,front+5.584,3.16,0,top,t,'roomwall',
-                  [(.474,1.04,z,z+2.243),(-.844,1.344,z+1.053,z+2.206)])
-            passage(b,.474,0,z,1.04,2.243,leaf='timber',opened=False)
-            craft.sash(b,-.844,0,z+1.05,1.352,1.171,2,1,pane='sheetglass')
-        if not p.five:a.block(-w,-4.313,.14,6.44,top,t,'roomwall')
-        # Wide sliding glazed entrance with the centre open.
-        opening=5.821 if p.five else 5.364
-        panel(a,-w,w,front,top,t,face,[(0,opening,top,top+2.739)],depth=.241)
-        craft.sash(a,0,front,top+2.264,opening+.023,.49,6,1,pane='sheetglass')
-        for side in (-1,1):
-            craft.sash(a,side*opening*.334,front,top,opening*.337,2.326,2,1,pane='sheetglass')
-            a.block(side*opening/6,front,.102,.184,top,top+2.307,'inox')
-            a.block(side*opening*.232,front+.318,.108,.074,top+.81,top+1.249,'inox')
-            a.block(side*(w-.287),front+.302,.388,.392,top,t,'paver')
-        apron=.898 if p.five else 2.248
-        a.block(0,front-apron/2,width+.227,apron+.036,-.59,top,'paver')
-        flight(a,0,front-apron-1.19,0,width+.262,1.19,top,3,'paver',sides=(),full=True)
-        a.block(0,front-.894,width+1.692,2.153,top+2.83,top+3.035,'pewter')
-        a.block(0,front-1.983,width+1.707,.144,top+2.875,top+3.084,'ivory')
-        for x in (-2.54,2.54):
-            a.block(x,front-.96,.246,.698,top+2.79,top+2.831,'striplight')
-        # Duty window and a return counter. No occupants or personal items.
-        a.block(w+1.19,-5.738,1.827,1.976,z,z+.826,'bookcase')
-        a.block(w+1.19,-5.738,1.956,2.082,z+.801,z+.877,'paleoak')
-        a.block(w+1.398,-5.54,.084,.865,z+.893,z+1.364,'graphite')
-        a.block(w+1.131,-3.14,1.431,.764,z,z+1.2,'linen')
-    else:
-        # The activity rooms open to the interior corridor. Two small
-        # seating groups fit beneath the alternating high windows.
-        reach=2*w if p.five else 1.5*w
-        left=-reach if p.five else -w
-        right=reach
-        panel(a,left,right,-1.09,z,t,'roomwall',[(0,2.495,z,z+2.418),
-              (-2.161,1.196,z+.942,z+2.391),(2.161,1.196,z+.942,z+2.391)])
-        passage(a,0,-1.09,z,2.495,2.418,leaf=None)
-        for u in (-2.161,2.161):
-            craft.sash(a,u,-1.09,z+.91,1.268,1.517,2,1,pane='sheetglass')
-        sill=1.104 if not p.five and n==2 else .812
-        panel(a,-w,w,front,z,t,face,[(0,4.687,z+sill,z+2.522)],depth=.218)
-        craft.sash(a,0,front,z+sill-.018,4.706,2.566-sill,4,2,pane='sheetglass')
-        if not p.five and n==2:a.block(0,front-.142,width,.093,z+.1,z+1.1,'terra')
-        for j in (-1,1):
-            x=j*2.39
-            a.block(x,-4.616,1.292,2.101,z+.754,z+.825,'laminate')
-            for u in (-.573,.573):
-                a.block(x+u,-4.616,.093,1.946,z,z+.754,'timber')
-            for y in (-5.157,-4.117):
-                for u in (-1.072,1.072):
-                    a.block(x+u,y,.468,.48,z,z+.434,'aqua')
-                    a.block(x+u*1.225,y,.068,.48,z+.373,z+.852,'fabric')
-        a.block(0,front+.667,3.66,.685,z,z+.455,'foyer')
-        for i in range(4):a.block((i-1.5)*.862,front+.408,.834,.137,z+.456,z+.883,'linen')
-    # Vertical strips flank the entry in both sets of elevations.
-    for side in (-1,1):
-        if side==-1 and not p.five:continue
-        x=side*(w+p.width*.5)
-        a.block(x,front+.112,p.width,.239,z-.153,z+.477,face)
-        panel(a,x-p.width/2,x+p.width/2,front+.112,z+.477,t,face,[(x,1.017,z+.489,t-.139)],.239)
-        craft.sash(a,x,front+.112,z+.462,1.078,t-z-.56,1,3,pane='iceglass')
-        y=-1.101
-        if n==1:
-            panel(a,x-p.width/2,x+p.width/2,y,z,t,'roomwall',[(x,1.067,z,z+2.236)])
-            passage(a,x,y,z,1.067,2.236,leaf='walnut',opened=False)
-        a.block(x+side*(p.width/2-.096),(y+front)/2,.162,y-front,z,t,face)
-    if not p.five:
-        # Return beyond the end of the activity room, visible on the
-        # northern elevation beside the eastern stair.
-        a.block(-w,-4.363,.159,6.54,z,t,'roomwall')
-        a.block(w+p.width*.5,-9.99,p.width,.212,z-.184,t,face)
-        a.block(w,-8.76,.147,2.443,z,t,face)
-
-
 def roof(l,p,body):
     z=p.elevation(p.levels+1)
     deck=z if p.five else z+.9
-    cover=p.shell().union(body).buffer(.105,join_style=2)
+    cover=upper(p,p.shell().union(body)).buffer(.105,join_style=2)
+    if not p.five:
+        cover=cover.difference(Polygon([(33.27,-10.28),(34.70,-10.28),(34.70,-8.85)]))
     solid(l,cover,z-.166,deck+.054,'base','slate')
     kerb=cover.difference(cover.buffer(-.178,join_style=2))
     if p.five:
@@ -299,17 +234,11 @@ def roof(l,p,body):
         else:
             l.block(side*16.77,4.82,33.35,.182,deck+.05,deck+.192,'zinc')
     if p.five:
-        # Flat roof and raised centre, with the small triangular crest.
-        x=-13.45
-        l.block(x,-8.248,14.741,6.818,z+.033,z+1.71,'creambrick')
-        l.block(x,-8.248,15.078,7.124,z+1.661,z+1.746,'pewter')
-        shape=Polygon([(-3.972,z+1.677),(0,z+3.6),(3.972,z+1.677)])
-        craft.wall(shift(l,x,0),shape,-11.895,-9.337,'ivory')
-        for s in (-1,1):
-            l.beam((x,-11.89,z+3.595),(x+s*3.985,-11.89,z+1.681),.137,'pewter')
+        dorm_halls.crest(l,p,z)
     else:
         for x,w in [(-7.05,3.89),(21.75,3.73),(32.55,3.715)]:
             l.block(x,-8.96,w,2.207,deck+.024,deck+1.411,'ivory')
+    if p.five:return
     for x in p.stairs:
         l.block(x,p.side*5.637,1.243,1.365,deck+.024,deck+.314,'pewter')
         l.block(x,p.side*5.637,1.091,1.211,deck+.31,deck+.346,'iceglass')
@@ -320,21 +249,23 @@ def build(m,e):
     l=Local(m,*p.origin,radians(p.angle))
     body,lobby,_=geometry(p)
     solid(l,body,-2.527,-.127,'base')
-    plate=body.difference(lobby)
-    plate=plate.difference(lowered(p))
+    solid(l,body.intersection(lobby),-.133,.281,'base')
+    solid(l,body.intersection(lowered(p)),-.133,p.plinth-(.86 if p.five else .76),'base')
+    plate=body.difference(lobby).difference(lowered(p))
     solid(l,plate,-.133,p.plinth-.151,'base')
     roof(l,p,body)
     for n in range(1,p.levels+1):
         z=p.elevation(n)
         t=p.elevation(n+1)-.156
         with room(l,n,'走廊、楼板与山墙',refs=REFS,evidence=BASIS,notes=NOTE) as a:
+            a.m.props.update(outer_shell=True)
             slabs(a,p,n,z,t)
         with room(l,n,'双跑楼梯与休息平台',refs=REFS,evidence=BASIS,notes=NOTE) as a:
+            a.m.props.update(outer_shell=True)
             stairs(a,p,n,z,t)
-        with room(l,n,'门厅、值班室及入口踏步' if n==1 else '活动室',
-                  refs=REFS,evidence=BASIS,notes=NOTE) as a:
-            hall(a,p,n,z,t)
+        dorm_halls.build(l,p,n,z,t)
         with room(l,n,'公共浴室与洗衣房' if n==1 or p.five else '公共浴室',
                   refs=REFS,evidence=BASIS,notes=NOTE) as a:
+            a.m.props.update(outer_shell=True)
             utility(a,p,n,z,t)
         regular(l,p,n,z,t)

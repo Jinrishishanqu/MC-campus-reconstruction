@@ -12,14 +12,15 @@ import shapely as sh
 from shapely.geometry import LineString
 from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
-from lunan import COURT,DORM
+from lunan import COURT,DORM,eight
 from interiors import library_plan as lib, taohua_plan as peach, alumni_plan as centre
 from interiors import mining_plan as mine
 from layout import WEST
 from west_road import PARK
 import northwest
 import earth_site
-from grove import WALKS,RIDE
+from grove import WALKS
+from lunan_cycle import RIDE
 from skybridge import PLAN
 from crossings import TUBES
 from fan import WINGS
@@ -79,6 +80,8 @@ def sections():
             ('七食堂南','六舍西','球场南','一教南路口','一教东北','环岛'),sh.reverse(ln[153188828]),.53),
         Section('SouthRoad','麓南 · 一教南侧东西路','LN','从综合楼向东，经过公共教学楼工地北沿。现状地形点与模型路心有平面偏差。',
             ('综合楼路口','工地北沿','庭院南侧','球场西路'),ln[153194334],.45),
+        Section('EightRoad','麓南 · 八舍北侧横路','LN','总图 1C50 与标高 40.30、39.00 米约束前 55.58 米，保留与地图支路的接点。',('西端','东端'),eight.ROAD,.25),
+        Section('EightParking','麓南 · 八舍北侧停车通道','LN','总图 5669，46.58 米标 2.8%，两端 40.30 与 39.00 米。保留两侧 54 处车位的分组缺口。',('高端','低端'),eight.RACK,.25),
         Section('DormRoad','麓南 · 八舍至五舍西路','LN','沿宿舍区南北向车道，检查由高处的平台降至五舍西侧的路段。',
             ('八舍北','升华宿舍','六舍西','五舍西','田径场南'),sh.reverse(ln[1183961760]),.48),
         Section('Hillside','情人坡 · D 座至柳岸','XX','取草坡纵向断面。末端是沿湖小径，水面标高另计。',
@@ -89,8 +92,8 @@ def sections():
                   ('引道','桥头','桥中','桥尾','接坡'),b.trace(),.19) for b in BRIDGES],
         Section('Bridge','清水路 · 两端踏步与拱顶','LINK','读取可走的桥面和踏步，避开上方棚顶。底图桥线只覆盖主跨。',
             ('潇湘侧','桥顶','麓南侧'),PLAN,.128),
-        Section('Cycle','麓南 · 西侧骑行道','LN','沿围墙内侧的步行线。两端补线按环境改造资料估计。',
-            ('北段','升华西侧','南段'),RIDE,1.4),
+        Section('Cycle','麓南 · 西门至升华公寓正门','LN','后勤部照片可见围墙内柏油骑行道、铺装和绿带。线位沿地图小路避让阳台，两端接点、宽度和坡度拟合。',
+            ('西门路口','升华 32 栋','28 栋南侧','15 栋西侧','升华正门方向'),RIDE,.43),
         Section('Lotus','半月湖 · 曲桥至亭前','LN','桥面剖面体现桥板与水位差。桥位与尺寸由俯拍透视拟合。',
             ('西南岸','曲桥','六角亭'),lake,.43),
         Section('Qiuzhi','求知路 · 南门至校碑东侧','YL','单行道中心线。前段下凹后爬升，局部坡向按 2022 年附图校准。',
@@ -163,7 +166,7 @@ class Surface:
                 p=enu(glb.world(i,part))[part.indices]
                 pieces.append(p)
                 tags.extend([tag]*len(p))
-                paving.extend([part.material in ('road','plaza','paver')]*len(p))
+                paving.extend([part.material in ('road','plaza','paver','cycleedge')]*len(p))
         t=np.concatenate(pieces)
         u=t[:,1]-t[:,0]
         v=t[:,2]-t[:,0]
@@ -240,6 +243,7 @@ def measure(surface,sec):
         xs=[-684.4,-565.85,-466]
         if sec.key=='WestReturn':xs.reverse()
         marks[1:4]=[np.argmin(abs(xy[:,0]-x)) for x in xs]
+    if sec.key=='Cycle':marks[1:4]=[np.argmin(abs(xy[:,1]-y)) for y in (702,607,508)]
     if sec.key=='Pocket':
         marks[1:4]=[np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y)) for x,y in
                     [(-565.85,762),(-566,740),(-564,714)]]

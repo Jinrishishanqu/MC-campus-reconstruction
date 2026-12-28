@@ -1,7 +1,6 @@
-"""Fitted garden walks on the Yuelu hillside and west-side cycle path at Lunan."""
+"""Fitted garden walks on the Yuelu hillside."""
 from math import pi,cos,sin,hypot
 from shapely.geometry import LineString,Point,Polygon,box
-from layout import NORTH_ROADS
 
 # Keep the inferred walks distinct from mapped street segments. X east, Y north.
 PAV=(-1303,2042)
@@ -21,11 +20,6 @@ TOP=box(-1310,2034,-1280,2049)
 PLAZA=box(-1268,2111,-1230,2134)
 STONE=(-1262,2134)
 TRAIL=[LineString(pts).buffer(1.74) for pts in WALKS]
-# QPLAZA describes the west wall route, 602551072 supplies the middle section.
-LANE=list(next(g for c,i,g,p in NORTH_ROADS if i==602551072).coords)
-RIDE=LineString([(-779,754),(-773,719),(-767,691),*LANE[:23],
-                 (-650,440),(-632,422),(-616,407)])
-BIKES=[(-688,479,.82),(-720,524,1.0),(-749,589,1.19),(-763,656,1.43)]
 
 
 def draw(ground,flights):
@@ -93,25 +87,4 @@ def draw(ground,flights):
             h=ground(x,v)
             m.block(x,v,5.3,1.3,h-.5,h+.5,'wall')
             m.block(x,v,5.13,1.18,h+.5,h+.92,'hedge')
-    m.finish()
-    m=Mesh(group,'麓南 · 西围墙骑行道与停放区',campus='LN',role='detail',refs='QPLAZA / OSM',
-           basis='改造报道与围墙内地图小路',notes='骑行道中段沿地图步行道，首尾衔接及停放区数量、位置为示意。')
-    for segment,(a,b) in enumerate(zip(RIDE.coords,RIDE.coords[1:])):
-        x,y=a
-        u,v=b
-        length=hypot(u-x,v-y)
-        # Leave the shared west-road junction unmarked.
-        for j in range(6 if segment==0 else 0,int(length)-2,6):
-            def pt(d):
-                e,n=x+(u-x)*d/length,y+(v-y)*d/length
-                return e,n,ground(e,n)+(.012 if segment==0 else .076)
-            m.beam(pt(j),pt(j+2.2),.11,'lane',.031 if segment==0 else .05)
-    for x,y,a in BIKES:
-        l=Local(m,x,y,pi-a)
-        z=ground(x,y)
-        l.block(0,0,10.8,3.38,z-.82,z+.15,'base')
-        for j in range(-4,5):
-            for t in [-.64,.64]:
-                l.block(j,t,.11,.11,z+.15,z+.93,'metal')
-            l.block(j,0,.12,1.39,z+.89,z+1.02,'metal')
     m.finish()

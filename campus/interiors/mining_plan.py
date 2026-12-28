@@ -162,6 +162,9 @@ def grade(x,y,h):
 
     blend=ramp(np.minimum(np.minimum((u+56.)/6,(61-u)/9),
                           np.minimum((v+24.)/6.,(18.-v)/6.)))
+    # The service street bends around the south-east edge. Keep its
+    # inherited longitudinal profile outside the lower court's apron.
+    blend*=1-ramp((u-47.5)/7.)*ramp((-v-10.)/6.5)
     upper=GROUND+.21*ramp((v+8)/16)-.16*ramp((-v-15.)/6)
     west=ramp((-u-25.6)/18.3)
     east=ramp((u-20.65)/8.15)

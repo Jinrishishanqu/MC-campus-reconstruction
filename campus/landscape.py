@@ -10,7 +10,10 @@ from layout import WEST
 from terrain_cells import Cells
 from interiors import library_plan as ylib, taohua_plan as peach
 from interiors import mining_plan as mine
+from interiors import chemical_plan as chem
 import grove
+import lunan_cycle as cycle
+from lunan import eight
 import waterside
 import skybridge
 import trails
@@ -138,6 +141,9 @@ def grounds(ground):
     roadside=[]
     for c,i,g,p in NORTH_ROADS:
         if i==382796826 or i in west_road.PAIR:continue
+        if i==602551072:
+            from shapely.ops import substring
+            g=substring(cycle.TRACE,cycle.TURN-.1,cycle.TRACE.length)
         if i==970154490:
             roads.extend([forecourt.parking(),LineString([g.coords[0],g.interpolate(g.length-2.958)]).buffer(2.44,cap_style=2)])
             continue
@@ -173,7 +179,8 @@ def grounds(ground):
         (3.3,[(-1102,2006),(-1101,2012),(-1132,2015),(-1183,2006),(-1195,2008)])]])
     lawn=GEOM[532664588]
     greens=[g for _,k,i,g,p in FEATURES if k=='green']
-    roads.extend([grove.RIDE.buffer(1.87),library_green.PARKING])
+    roads.extend([cycle.ASPHALT,library_green.PARKING])
+    paths.extend([cycle.PAVING,cycle.PARK,eight.PAVING])
     paths.extend(grove.TRAIL)
     paths.extend([ylib.world(box(-7.28,43.962,7.28,57.53)),
                   ylib.world(box(-36,26.125,36,29.726))])
@@ -229,9 +236,12 @@ def grounds(ground):
     layers=[(wet,'water'),(roads,'road'),(paths.difference(WEST.seats),'paver'),(shoulders,'path'),
             (plaza,'plaza'),(sh.union_all([gardens,*greens]),'lime')]
     layers.insert(0,(sh.union_all([*tr,courts.LNCOURTS]),'base'))
+    # The edge stripe replaces road triangles. Adjacent surfaces share
+    # the same grade even through bends and where the side lanes join.
+    layers.insert(0,(cycle.EDGE,'cycleedge'))
     flights=list(trails.flights(ground))
     # The basement now has an open stair to the ground floor.
-    left=total.difference(OPEN).difference(ylib.PIT).difference(mine.PIT)
+    left=total.difference(OPEN).difference(ylib.PIT).difference(mine.PIT).difference(chem.footprint())
     left=left.difference(sh.union_all([f[1] for f in flights]))
     groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
                     basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC / LNCAD / S58CAD / YRCAD',
@@ -242,13 +252,13 @@ def grounds(ground):
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
     tc=peach.apron().buffer(.9)
-    cells=Cells(total.bounds,terraces.FINE.union(WEST.fine).union(ylib.SITE).union(tc.buffer(3)).union(mine.SITE),
-                terraces.STEPS.union(ylib.BANKS).union(tc).union(mine.BANKS))
+    cells=Cells(total.bounds,terraces.FINE.union(WEST.fine).union(ylib.SITE).union(tc.buffer(3)).union(mine.SITE).union(cycle.FINE).union(eight.FINE).union(chem.footprint().buffer(3)),
+                terraces.STEPS.union(ylib.BANKS).union(tc).union(mine.BANKS).union(eight.DETAIL))
     for patch,key in layers:
         s=left.intersection(patch)
         left=left.difference(patch)
         m=Mesh(ROAD if key in ('road','paver','path','plaza') else LAND,
-               {'road':'车行道','paver':'步行道','path':'路肩','plaza':'铺地','water':'湖池','lime':'草坪','base':'运动场基层'}[key]+' · 北部',
+               {'road':'车行道','paver':'步行道','path':'路肩','plaza':'铺地','water':'湖池','lime':'草坪','base':'运动场基层','cycleedge':'麓南西侧骑行道边线'}[key]+' · 北部',
                role='ground',campus='LINK')
         if key=='water':
             for i,g in NORTH_WATER.items():
@@ -276,6 +286,8 @@ def grounds(ground):
     landmarks(ground)
     ascent(flights)
     grove.draw(ground,flights)
+    cycle.draw(ground)
+    eight.draw(ground)
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
     excludes.append(WEST.fine.buffer(1.6))
@@ -285,7 +297,7 @@ def grounds(ground):
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
     excludes.extend([g.buffer(2) for g in tr])
     excludes.extend([g.buffer(3.7) for g in SITES.values()])
-    excludes.extend([Point(x,y).buffer(6.5) for x,y,a in grove.BIKES])
+    excludes.extend([cycle.FINE.buffer(3.2),cycle.boundary().buffer(2),eight.PAVING.buffer(2)])
     excludes.extend([Point(*grove.PAV).buffer(12.2),box(-1311,2022,-1292,2037)])
     excludes.extend([LineString(pts).buffer(3.75) for pts in PIERS.values()])
     excludes.extend([box(-321,866,-301,876),LineString(waterside.WALKS['YL'][0]).buffer(3)])

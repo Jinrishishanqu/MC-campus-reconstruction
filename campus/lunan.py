@@ -9,6 +9,7 @@ from math import cos,sin
 import numpy as np
 import shapely as sh
 from scipy.spatial import cKDTree
+import lunan_eight as eight
 
 
 PADS={382786877:4.12,381465646:5.36,382869894:5.27,1536430952:5.27,
@@ -18,6 +19,8 @@ PADS={382786877:4.12,381465646:5.36,382869894:5.27,1536430952:5.27,
 FIELD=.5
 # Distinguish heights annotated at the roof, eaves and parapet.
 # For South 1 and 2 use the larger (parapet) mark above the entrance.
+PADS.update(eight.PADS)
+
 STOREYS={382869900:(3,13.73),382869895:(3,14.01),382863582:(7,23.36)}
 
 
@@ -61,6 +64,7 @@ def lanes(roads):
             g=sh.LineString([(-264.3,640.5),(-260.15,639.9),(-256.7,615.1),
                              (-255,613.1),(-252,612.8),(-234,614.04),(-187,618.93)])
             p=dict(p,highway='footway',source='S58CAD / OSM')
+        if c=='LN':g,p=eight.lane(i,g,p)
         yield c,i,g,p
 
 
@@ -72,7 +76,7 @@ def arrange(grid,X,Y,roads):
         (153186087,1,[495,502,534,563,575],[3.83,4.21,4.92,5.12,5.16]),
         (153186089,0,[-426,-401,-392,-364,-355,-321,-313],[2.34,2.51,3.34,5.03,5.16,5.11,5.09]),
         (1536430956,0,[-320,-313,-298,-266],[3.42,3.4,3.44,3.34]),
-        (1183961760,1,[505,560,591,608,618,632,641,657],[5.28,5.15,5.2,5.16,4.8,3.58,3.21,3.34]),
+        (1183961760,1,[505,560,591,608,618,632,641,657],[4.0,4.13,5.0,5.16,4.8,3.58,3.21,3.34]),
         # Interpolated approaches to the north of the track: the lake
         # margin and the old stadium occupy different terraces.
         (153188820,0,[-376,-355,-307,-277,-252,-232,-214,-182,-151],

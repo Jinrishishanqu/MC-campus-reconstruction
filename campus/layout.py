@@ -17,6 +17,7 @@ import northwest
 import earth_site
 from interiors import library_plan as ylib, taohua_plan as peach, alumni_plan as history
 from interiors import mining_plan as mine
+from interiors import chemical_plan as chem
 import lunan
 from west_road import Approach
 
@@ -60,7 +61,8 @@ SPECIAL = {
     224711918:(1,2.1,'pool','OSM · 游泳池范围'),
     1024565712:(4,16.8,'tiered','OSM / TERRAIN / SURVEY'),
     541068248:(5,19.2,'yunlu','CIVH-02 / ACCOM / ASCEND / RENOV / CLIMB14'),
-    382863608:(7,26.75,'dorm','S58 / S58CAD / S58DONE / MAP / PAFRESH-02 / CSEHOME-01 / CSEHOME-02'),
+    382877671:(3,13.68,'chemical','CHEM25 / CHCAD / PR1218-01 / YL3-07'),
+    382863608:(7,26.75,'dorm','S58 / S58CAD / S58DONE / ZSH5-01 / MAP / PAFRESH-02 / CSEHOME-01 / CSEHOME-02'),
     383029265:(6,23.63,'dorm','S58 / S58CAD / S58DONE / MAP / PAFRESH-02 / CSEHOME-01 / CSEHOME-02'),
     382786877:(4,18.2,'first','LN2-04 / MAP / TOUR / B55 / LN-NAMES / BUS-2 / M1I-05 / M1S-01 / M1ALT-01 / M1NEWS-01 / CLSY-01 / M1R-04 / M1REPORT-01'),
     382863602:(1,13.7,'hall','HALL / HALLSPEC-03 / HALLORC-01 / HALL-ART / HALL-ME / HCE-01 / HFOR-01 / HPUB-04'),
@@ -92,6 +94,7 @@ NOTES = {
     mine.OWNER:mine.NOTE,
     382987023:'维保清单所载九食堂电梯服务三层。建筑高度及设备位置示意。',
     1536430950:'地图标为施工中。地上形态可在设计推演图层查看。',
+    382877671:chem.NOTE,
     382863608:'5 舍。七层，层高 3.2 米，主屋面相对首层 22.4 米。模型楼高计入室外地坪和入口上方局部高点。按修缮图拟合，床具参考同类宿舍。',
     383029265:'8 舍。六层，层高 3.4 米。图纸北向朝下，东段为敞开式外廊。模型楼高含高侧女儿墙。房间、楼梯按修缮图拟合，家具推定。',
     382786877:'旧导览文法楼，地图第一教学楼。北面外观及 123、210、221、230、234、301、329 等房间按照片拟合。前后栋用途、内部分隔与房间位置待核。',
@@ -184,7 +187,7 @@ def entry(c,i,g,p):
     name=re.sub(r'(?<!麓)南校区','麓南校区',name).replace('中南大学','').replace(' ','')
     if i in SPECIAL:
         n,h,style,refs=SPECIAL[i]
-        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower','taohua','mining') else '范围示意' if style=='pool'
+        basis=('在建标记' if style=='site' else '维修图及实景参照' if style in ('dorm','library','booktower','taohua','mining','chemical') else '范围示意' if style=='pool'
                else '轮廓＋地形拟合' if style=='tiered' else '照片与资料推定')
         notes=NOTES.get(i,'位置取地图轮廓，外观为近似值，楼高未测。')
     else:
@@ -281,7 +284,7 @@ def width(tag):
 # A level area is needed for each connected structure. Distinct lakes may
 # have different levels. A one-metre offset places the boardwalks above water.
 DATUM=35
-PADS={peach.OWNER:peach.BASE,mine.OWNER:mine.BASE+mine.GROUND,
+PADS={chem.OWNER:chem.BASE-.60,peach.OWNER:peach.BASE,mine.OWNER:mine.BASE+mine.GROUND,
       382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       **lunan.PADS,
       **xiao_grade.PADS,
@@ -647,7 +650,8 @@ class Ground:
             height=history.landing_grade(x,y,height)
             height=mine.grade(x,y,height)
             height=earth_site.grade(x,y,height)
-        return lunan.graded(x,y,height,court_edge)
+        height=lunan.graded(x,y,height,court_edge)
+        return lunan.eight.grade(x,y,height)
 
     def base(self,g):
         return round(float(self(g.centroid.x,g.centroid.y)),2)

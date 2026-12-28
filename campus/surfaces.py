@@ -17,6 +17,7 @@ def surface(keys,texture,size,bump,rough=.77):
         SPEC[k]=(texture,float(w),float(h),bump,rough)
 
 
+PALETTE.update(cycleedge='e6bb56')
 surface('road','asphalt',3.2,.56,.86)
 surface('lawn bank','grass',3.8,.52,.94)
 surface('field turf','grass',3.2,.43,.95)

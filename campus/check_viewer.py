@@ -74,6 +74,13 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             if not page.locator('#splash').is_hidden():raise ValueError(page.locator('#state').inner_text())
             def shot(label):
                 page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                page.evaluate('window.__detailQuiet=performance.now()')
+                page.wait_for_function("""()=>{
+                    if(Number(document.body.dataset.detailLoading||0))window.__detailQuiet=performance.now();
+                    return performance.now()-window.__detailQuiet>500;
+                }""",polling=100,timeout=120000)
+                if page.locator('#detailStatus').count():
+                    assert '未加载' not in page.locator('#detailStatus').inner_text()
                 path=save/(label+'.png')
                 page.screenshot(path=str(path),timeout=120000)
                 with Image.open(path) as image:
@@ -190,16 +197,27 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     assert page.locator('#floors button.active').inner_text()==level
                     assert hint in page.locator('#note').inner_text()
                     shot(tag)
+                for tag,key,owner,level in [
+                        ('minefloor','a/MineFloor2',218454589,'2F'),
+                        ('mine301','a/MineT301',218454589,'T301'),
+                        ('mine302','s/MineT302',218454589,'T302'),
+                        ('fiveclub','s/FiveClub',382863608,'2F'),
+                        ('eightclub','s/EightClub',383029265,'2F'),
+                        ('chemold','s/ChemOldHall',382877671,'1F')]:
+                    view(key)
+                    assert page.locator('#host').input_value()=='way/'+str(owner)
+                    assert page.locator('#floors button.active').inner_text()==level
+                    shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()
             if not quick:
-                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket','EarthSlope','EarthCourt']:
+                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket','EarthSlope','EarthCourt','EightRoad','EightParking','MineYard','MineGate','Cycle']:
                     page.select_option('#line',key)
                     stops=page.locator('#stops button')
-                    assert stops.count()==(3 if key.startswith('Earth') else 5)
+                    assert stops.count()==(3 if key.startswith('Earth')or key=='MineGate'else 2 if key in('EightRoad','EightParking')else 4 if key=='MineYard'else 5)
                     source={'Pocket':'gonghui.csu.edu.cn','WestRoad':'jjc.csu.edu.cn',
-                            'WestReturn':'jjc.csu.edu.cn'}.get(key,'changsha.hnsggzy.com')
+                            'WestReturn':'jjc.csu.edu.cn','Cycle':'hqbzb.csu.edu.cn'}.get(key,'changsha.hnsggzy.com')
                     assert page.locator(f'#sources a[href*="{source}"]').count()
                     stops.first.click()
                     start=page.locator('#grade').inner_text()

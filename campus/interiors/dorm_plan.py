@@ -84,6 +84,11 @@ class Plan:
     def well(self):
         return (3.33,4.72) if self.five else (3.16,5.70)
 
+    @property
+    def hall(self):
+        # Centre, glazing line, edge of porch and inner landing.
+        return (-13.45,-9.45,-11.67,-1.83) if self.five else (27.15,-7.65,-10.17,-3.15)
+
     def probes(self,level=None):
         """Inspect all flight centres, landings, the corridor and bedroom approaches."""
         w,d=self.well
@@ -107,23 +112,29 @@ class Plan:
                                      (4.02,0),(4.98,0),(5.53,0),(6.54,0),(7.18,0)):
                         yield self.world(self.axis(k)+side*(sign*offset+h),side*y,z)
             if n==1:
-                mid,front,drop=(-13.45,-11.75,.30) if self.five else (27.15,-7.65,.47)
+                mid,front,edge,end=self.hall
+                drop=.30 if self.five else .47
                 for dx in (-.58,0,.58):
                     for j in range(3):
-                        y=front-(2.088 if self.five else 3.438)+1.19*(j+.5)/3
-                        yield self.world(mid+dx,y,(self.plinth-drop)*(j+1)/3)
-                    for y in (front-.367,front,front+.401,-6.733,-5.109,-4.216):
-                        yield self.world(mid+dx,y,z-drop)
+                        yield self.world(mid+dx,edge-.45+j*.30,(self.plinth-drop)*(j+1)/3)
                     count=2 if self.five else 3
+                    for y in (edge+.18,front-.34,front,front+.37,-6.733,-5.11,end-count*.3-.07):
+                        yield self.world(mid+dx,y,z-drop)
                     for j in range(count):
-                        yield self.world(mid+dx,-4.132+.994*(j+.5)/count,z-drop+drop*(j+1)/count)
-                    for y in (-2.98,-2.142,-1.49,-.97):
+                        yield self.world(mid+dx,end+.30*(j+1.5-count),z-drop+drop*(j+1)/count)
+                    for y in (end+.08,-1.49,-.97):
                         yield self.world(mid+dx,y,z)
+                if not self.five:
+                    for j in range(5):
+                        yield self.world(mid+7.91,-7.425+j*.25,(z+.02)*(j+1)/5)
+                    yield self.world(mid+7.91,-5.36,z+.02)
                 if self.five:
                     for x in self.stairs:
                         for j in range(4):
                             yield self.world(x-.833,4.042-(j+.5)*1.362/4,z-.7+(j+1)*.175)
                         yield self.world(x-.833,4.54,z-.70)
+                        for u,v in ((-.83,5.42),(-.83,6.71),(0,6.71),(0,7.48)):
+                            yield self.world(x+u,v,z-.70)
                 else:
                     for x in self.stairs:
                         for v in (10.312,9.854,8.612,7.431,6.151,5.361):
@@ -132,6 +143,16 @@ class Plan:
                             yield self.world(x-.778,-5.202+(j+.5)*1.282/4,z-.6+(j+1)*.15)
                         for v in (3.863,3.264,2.69,1.885):
                             yield self.world(x-.778,-v,z)
+            else:
+                # Test the actual offsets of the activity room doors instead
+                # of predicting an opening in the middle of the corridor.
+                mid=self.hall[0]
+                for x,y in ([(-4.73,-1.95),(5.70,-1.95),(3.8,-2.68)] if self.five else
+                            [(-2.74,-1.05),(5.58,-1.05)]):
+                    for offset in (-.23,0,.23):
+                        for a in (-.28,0,.28):
+                            u,v=(a,offset) if x==3.8 else (offset,a)
+                            yield self.world(mid+x+u,y+v,z)
             if n==self.levels:continue
             for x in self.stairs:
                 for i in range(steps):

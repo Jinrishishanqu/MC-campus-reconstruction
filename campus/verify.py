@@ -305,7 +305,9 @@ def sections(folder,g):
     assert actual['Sideline']['change_m']<-2 and actual['Sideline']['max_jump_m']<.21
     assert actual['DormSteps']['change_m']<-1.6 and actual['DormSteps']['max_jump_m']<.21
     assert -3.6<actual['SouthRoad']['change_m']<-2.15
-    assert -2.45<actual['DormRoad']['change_m']<-1.57
+    assert -.95<actual['DormRoad']['change_m']<-.58
+    assert abs(actual['EightRoad']['change_m']+1.30)<.035
+    assert abs(actual['EightParking']['change_m']+1.30)<.035
     assert actual['CourtRoad']['low_m']<3.61 and actual['CourtRoad']['high_m']>5.9
     assert all(actual[k]['max_jump_m']<.102 for k in ('CourtRoad','SouthRoad','DormRoad'))
     frontage,entry=actual['PeachGrade'],actual['PeachSteps']
@@ -323,7 +325,8 @@ def sections(folder,g):
     assert -3.038<actual['MineYard']['change_m']<-2.984 and actual['MineYard']['max_jump_m']<.18
     assert .51<actual['MineGate']['change_m']<1.032 and actual['MineGate']['max_jump_m']<.18
     from interiors import library_audit,taohua_audit,alumni_audit,earth_audit,mining_audit
-    return dict(west_walks=west_walks(sampler,actual,g),earth_site=earth_audit.campus_paths(sampler),
+    from batch_audit import inspect as batch_inspect
+    return dict(closed_batch=batch_inspect(sampler),west_walks=west_walks(sampler,actual,g),earth_site=earth_audit.campus_paths(sampler),
                 mining_site=mining_audit.site(sampler),
                 crossings=crossings(sampler),alumni_site=alumni_audit.site(sampler),
                 taohua_site=taohua_audit.site(sampler),

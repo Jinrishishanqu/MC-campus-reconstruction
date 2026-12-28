@@ -57,3 +57,9 @@ nvidia-smi
 | 辅助校核 | research/ 下的相机、比例、植物和表面处理脚本 |
 
 潇湘沿用 [早期几何库和地图](../xiaoxiang/)。扩展入口均为可选参数。旧版目录和独立的存档试验继续保留。建模时不要将地形先量化到方块。地图数据库署名 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 ODbL 1.0。地形来自 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，Mapzen、USGS SRTM 与 GMTED2010、NOAA ETOPO1。部分材质由 [Poly Haven CC0](https://polyhaven.com/license) 素材处理，具体作者和链接见来源表。
+
+## 本批更新
+
+本批工程图、照片和规划材料的处理结果及未能确定的部分见[本批处理](本批处理.md)。五舍、八舍和岳麓山化学楼的楼层、室内、门前及道路已更新。采矿楼见[分层说明](interiors/README.md#岳麓山采矿楼)。
+
+交叉学科报告厅、公共教学楼局部、潇湘宿舍景观构件及另五处室内实景采用独立参考模型。输出目录的 designs 文件夹包含四组 Blender、GLB、预览和说明，摆放未注册到校园坐标。重算参考模型可运行 campus/designs.py，参数依次为 --out build/designs 和 YLCROSS、LNCAD、XDCAD 或 PHOTO，每次调用生成一组。

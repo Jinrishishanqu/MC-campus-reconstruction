@@ -305,6 +305,9 @@ function profile(key){
   atDistance(Math.floor(n/2));
   const refs=key.startsWith('Centre')?['ALCAD','XDCAD','XHHUM-01']:
     ['EarthCourt','EarthSlope','Yuxiu','Loop'].includes(key)?['XDCAD','JJWP1107','GOPEN-01','JJWP1107-01']:
+    ['EightRoad','EightParking','DormRoad','DormSteps'].includes(key)?['S58CAD','HH2726']:
+    key==='Cycle'?['HH5651-03','BT1453','QPLAZA']:
+    ['MineYard','MineGate'].includes(key)?['MINCAD','ZMINH-04','ZMINH-08']:
     key==='Pocket'?['POCKET','JJWP1113','CLH2']:
     ['WestRoad','WestReturn'].includes(key)?['JJWP1113','JJWP1113-03','PY19','POCKET']:
     key.startsWith('Peach')?['TCCAD']:key.startsWith('Book')?['YRCAD']:[];

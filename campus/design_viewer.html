@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>本批独立参考模型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ecebe7;color:#243330;font:14px/1.6 system-ui,sans-serif}canvas{display:block;width:100vw;height:100vh}
+aside{position:fixed;top:20px;left:20px;z-index:2;width:310px;background:#fffffff2;border:1px solid #d2d7d0;border-radius:14px;padding:18px;box-shadow:0 8px 24px #263d3420}
+h1{margin:0 0 12px;font-size:18px}p{margin:10px 0}select,button,a.action{display:inline-block;font:inherit;padding:7px 10px;border:1px solid #c4ccc3;border-radius:6px;background:#fff;color:inherit}
+select{width:100%;margin:4px 0}button,a{cursor:pointer}small{display:block;color:#60716a}.controls{display:flex;gap:6px;flex-wrap:wrap}
+#status{font-size:12px;color:#68756c}#object{max-height:180px;overflow:auto;white-space:pre-line;font-size:12px}
+@media(max-width:600px){aside{left:8px;top:8px;width:calc(100vw - 16px);padding:12px}aside p{font-size:12px}#object{max-height:90px}}
+</style>
+<aside>
+<h1>本批独立参考模型</h1>
+<select id="model" aria-label="选择模型"></select>
+<select id="room" aria-label="选择空间" hidden>
+<option value="0">中铝科技大楼 B214</option><option value="35">中铝科技大楼 C506</option>
+<option value="55">教学楼 A222</option><option value="74">云麓阁 238 前区</option><option value="94">艺术楼 113</option>
+</select>
+<p id="description"></p>
+<div class="controls"><button id="reset">重置视角</button><button id="roof">显示顶棚</button><button id="download">下载 GLB</button></div>
+<small>米制独立坐标。长宽、高度、排数或部分构件含估值，未核实现场安装。拖动旋转，滚轮或双指缩放。点击物件查看依据。</small>
+<p id="status">载入模型</p><div id="object"></div>
+</aside>
+<script id="models" type="application/json">@@DATA@@</script>
+<script type="importmap">@@IMPORT@@</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'orbit';
+const $=id=>document.getElementById(id),data=JSON.parse($('models').textContent);
+const scene=new T.Scene();scene.background=new T.Color('#ecebe7');
+const camera=new T.PerspectiveCamera(42,innerWidth/innerHeight,.05,1200);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
+document.body.append(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new T.HemisphereLight(0xe9f4ff,0xb0a38b,2.8));
+for(const [x,y,z,p] of [[15,30,18,4],[-18,16,-22,2]]){const l=new T.DirectionalLight(0xffffff,p);l.position.set(x,y,z);scene.add(l)}
+const grid=new T.GridHelper(240,120,0xb9c3b8,0xd4d8cf);grid.position.y=-.22;scene.add(grid);
+let current,objects=[],root,roofs=false,loadId=0;
+const cache=new Map();
+function bytes(s){const b=atob(s);return Uint8Array.from(b,c=>c.charCodeAt(0))}
+function decode(key){
+ if(cache.has(key))return cache.get(key);
+ const b=bytes(data[key].model),v=new DataView(b.buffer),n=v.getUint32(12,true);
+ const g=JSON.parse(new TextDecoder().decode(b.slice(20,20+n))),bin=b.slice(28+n);
+ function array(i){
+  const a=g.accessors[i],view=g.bufferViews[a.bufferView],count=a.count*({SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type]);
+  const type={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
+  const start=(view.byteOffset||0)+(a.byteOffset||0);
+  return new type(bin.buffer.slice(bin.byteOffset+start,bin.byteOffset+start+count*type.BYTES_PER_ELEMENT));
+ }
+ const textures=(g.images||[]).map(im=>{const view=g.bufferViews[im.bufferView];return URL.createObjectURL(new Blob([bin.slice(view.byteOffset||0,(view.byteOffset||0)+view.byteLength)],{type:im.mimeType}))});
+ const loader=new T.TextureLoader();
+ const mats=g.materials.map(m=>{
+  const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1];
+  const q=new T.MeshStandardMaterial({color:new T.Color(...f.slice(0,3)),opacity:f[3],metalness:p.metallicFactor??0,roughness:p.roughnessFactor??.8,side:m.doubleSided?T.DoubleSide:T.FrontSide,transparent:m.alphaMode==='BLEND'});
+  if(p.baseColorTexture){const i=g.textures[p.baseColorTexture.index].source;q.map=loader.load(textures[i]);q.map.colorSpace=T.SRGBColorSpace;q.map.flipY=false;q.map.wrapS=q.map.wrapT=T.RepeatWrapping}
+  if(m.alphaMode==='MASK')q.alphaTest=m.alphaCutoff??.5;
+  return q;
+ });
+ const geometries=g.meshes.map(m=>m.primitives.map(p=>{
+  const geom=new T.BufferGeometry();
+  for(const [id,name,size] of [['POSITION','position',3],['NORMAL','normal',3],['TEXCOORD_0','uv',2]])if(p.attributes[id]!==undefined)geom.setAttribute(name,new T.BufferAttribute(array(p.attributes[id]),size));
+  geom.setIndex(new T.BufferAttribute(array(p.indices),1));if(!geom.attributes.normal)geom.computeVertexNormals();
+  return [geom,mats[p.material]];
+ }));
+ const group=new T.Group(),records=[];
+ for(const node of g.nodes){
+  if(node.mesh===undefined)continue;
+  for(const [geom,mat] of geometries[node.mesh]){
+   const obj=new T.Mesh(geom,mat);obj.name=node.name;obj.userData=node.extras||{};
+   obj.position.fromArray(node.translation||[0,0,0]);obj.quaternion.fromArray(node.rotation||[0,0,0,1]);obj.scale.fromArray(node.scale||[1,1,1]);group.add(obj);records.push(obj);
+  }
+ }
+ const result={root:group,records};cache.set(key,result);return result;
+}
+function pose(){
+ const x=current==='PHOTO'?Number($('room').value):0;
+ if(current==='PHOTO'){controls.target.set(x,1.4,0);camera.position.set(x+25,23,-31)}
+ else if(current==='YLCROSS'){controls.target.set(0,2,4);camera.position.set(32,33,41)}
+ else if(current==='XDCAD'){controls.target.set(0,1,-3.5);camera.position.set(30,25,34)}
+ else{controls.target.set(0,0,-12);camera.position.set(34,36,45)}
+ controls.update();
+}
+function visibility(){
+ for(const o of objects){
+  let visible=!o.userData.ceiling||roofs;
+  if(current==='PHOTO'){const x=Number($('room').value);o.geometry.computeBoundingBox();const box=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);visible&&=box.max.x>x-15&&box.min.x<x+15;}
+  o.visible=visible;
+ }
+}
+async function open(key){
+ const id=++loadId;$('status').textContent='载入模型';
+ await new Promise(r=>requestAnimationFrame(r));
+ const decoded=decode(key);if(id!==loadId)return;
+ if(root)scene.remove(root);current=key;root=decoded.root;objects=decoded.records;scene.add(root);root.updateMatrixWorld(true);
+ $('room').hidden=key!=='PHOTO';$('description').textContent=data[key].meta.note;
+ visibility();pose();$('status').textContent=objects.length+' 个网格分件，1 格为 2 米';document.body.dataset.ready=key;
+}
+for(const [key,v] of Object.entries(data))$('model').add(new Option(v.title,key));
+$('model').onchange=()=>open($('model').value);
+$('room').onchange=()=>{visibility();pose()};
+$('reset').onclick=pose;
+$('roof').onclick=()=>{roofs=!roofs;visibility();$('roof').textContent=roofs?'隐藏顶棚':'显示顶棚'};
+$('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes(data[current].model)],{type:'model/gltf-binary'}));a.download=current+'.glb';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+const ray=new T.Raycaster(),mouse=new T.Vector2();let down;
+renderer.domElement.onpointerdown=e=>{down=[e.clientX,e.clientY]};
+renderer.domElement.onpointerup=e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(objects.filter(o=>o.visible))[0];if(hit){const o=hit.object;$('object').textContent=o.name+'\n'+(o.userData.refs||o.userData.source||'')+'\n'+(o.userData.notes||'示例尺寸及陈设含推定')}};
+onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+open('YLCROSS');
+</script>
+</html>

@@ -11,7 +11,8 @@ import json
 from pathlib import Path
 import numpy as np
 
-from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS,LNCOURTS,court_edge
+from layout import NAMES,OUT,DATA,ENTRIES,DATUM,BORDERS,LNCOURTS
+from lunan import COURT,FLIGHTS
 from model import Model,enu
 import routes
 import sources
@@ -96,6 +97,30 @@ def driveway(surface,g):
     return dict(wheels=len(points),spires=len(spires),max_delta_m=round(float(np.max(np.abs(delta))),6))
 
 
+def bank_seams(surface):
+    """Probe both sides of exterior and shared triangle edges at the
+    school, court and dormitory stairs. Offsets and heights are metres."""
+    from lunan import FLIGHTS
+    sites=(surface.tag=='site')
+    triangles=np.stack((surface.o,surface.o+surface.u,surface.o+surface.v),axis=1)[sites]
+    reports=[]
+    for f in FLIGHTS:
+        u,v=f.uv(*triangles[:,:,:2].mean(axis=1).T)
+        use=(abs(u)<f.width/2+7.5)&(v>-6)&(v<f.length+6)
+        t=triangles[use,:,:2]
+        a,b=t.reshape(-1,2),np.roll(t,1,axis=1).reshape(-1,2)
+        d=np.linalg.norm(b-a,axis=1)
+        valid=d>.19
+        p=.511*a[valid]+.489*b[valid]
+        n=(b-a)[valid,::-1]*[.003,-.003]/d[valid,None]
+        h=surface.query(np.vstack([p+n,p-n]),['site']).reshape(2,-1)
+        delta=abs(h[0]-h[1])
+        err=~np.isfinite(delta)|(delta>.035)
+        assert not err.any(),(f,err.sum(),p[err][:3],delta[err][:3])
+        reports.append((len(p),delta.max()))
+    return dict(pairs=sum(n for n,_ in reports),max_jump_m=round(float(max(v for _,v in reports)),5))
+
+
 def sports(surface,g):
     """Compare the bottoms of the actual fixture feet to the exported slabs."""
     test=[]
@@ -130,17 +155,19 @@ def sports(surface,g):
     limits=np.where(np.asarray(kinds)=='mast',.13,.042)
     bad=np.where(abs(delta)>limits)[0]
     assert not len(bad),(len(bad),[(kinds[j],p[j].round(3),round(delta[j],4)) for j in bad[:16]])
-    # Traverse the two stair flights on the same union of faces as a visitor.
+    # Check the actual GLB on the centre and both sides of every flight.
+    # Include the foot of the flight so a buried last riser is detectable.
     flights=[]
-    for v,n in [(698.1,11),(761.6,17)]:
-        cx,edge,level=court_edge(v)
-        xs=np.linspace(cx+3.02,edge+.123,n,endpoint=False)+(edge+.123-cx-3.02)/(2*n)
+    for f in FLIGHTS:
+        n=f.treads
+        d=(np.arange(n)+.5)*f.length/n
         surfaces=[]
-        for y in (v-.9,v,v+.9):
-            xy=np.column_stack((np.r_[xs,edge+.52],np.full(n+1,y)))
-            peaks=surface.query(xy,['sport','site'])
+        groups=['site','sport' if f is COURT else 'external_stairs']
+        for u in (-.32*f.width,0.,.32*f.width):
+            xy=np.column_stack(f.xy(u,np.r_[d,f.length+.279]))
+            peaks=surface.query(xy,groups)
             risers=-np.diff(peaks)
-            assert (risers>.10).all() and (risers<.20).all(),(v,y,peaks)
+            assert (risers>.10).all() and (risers<.20).all(),(f,u,peaks)
             surfaces.append(peaks)
         assert np.ptp(surfaces,axis=0).max()<.04,surfaces
         flights.append(n)
@@ -161,6 +188,8 @@ def sections(folder,g):
     terrain=read(folder,'terrain')
     assert g.digest==src['source_sha256']==terrain['source_glb']
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
+    assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
+                                for name in ('waterfront','entrance','lunan')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']
@@ -176,7 +205,12 @@ def sections(folder,g):
     assert actual['Yuxiu']['change_m']>1 and actual['Loop']['change_m']<-.75
     assert max(actual[k]['max_jump_m'] for k in ('Yuxiu','Loop'))<.09
     assert actual['Sideline']['change_m']<-2 and actual['Sideline']['max_jump_m']<.21
-    return dict(forecourt=driveway(sampler,g),athletics=sports(sampler,g),
+    assert actual['DormSteps']['change_m']<-1.6 and actual['DormSteps']['max_jump_m']<.21
+    assert -3.6<actual['SouthRoad']['change_m']<-2.15
+    assert -2.45<actual['DormRoad']['change_m']<-1.57
+    assert actual['CourtRoad']['low_m']<3.61 and actual['CourtRoad']['high_m']>5.9
+    assert all(actual[k]['max_jump_m']<.102 for k in ('CourtRoad','SouthRoad','DormRoad'))
+    return dict(forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
                 section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})
 

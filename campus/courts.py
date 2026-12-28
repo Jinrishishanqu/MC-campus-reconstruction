@@ -204,37 +204,5 @@ def lunan(ground):
     for y in (709,715,724,732,740,750,772,778):
         x=court_edge(y)[1]+.76
         place('LN','bench',(x,y,z),pi*.516,role='amenity',refs=LNREF)
-    bank_steps()
-
-
-def bank_steps():
-    bottom=TRACK_LEVEL['LN']+.112
-    for j,(y,n) in enumerate(((698.1,11),(761.6,17))):
-        m=Mesh(GROUP,'麓南 · 球场西侧接坡 '+str(j+1),campus='LN',role='pitch',
-               basis='两侧道路与运动场高差推定',refs='TERRAIN / OSM / TENNISQ',
-               notes='在西侧作两段阶梯连接。位置、数量及扶手按模型高差推定，尚无现场尺寸。',
-               field_steps=n)
-        cx,west,z=court_edge(y)
-        x0=cx+3.02
-        x1=west+.123
-        top=z+.032
-        depth=(x1-x0)/n
-        rise=(top-bottom)/n
-        for k in range(n):
-            x=x0+depth*k
-            h=top-k*rise
-            m.block(x+depth/2,y,depth+.016,3.18,bottom-.34,h,'base')
-            m.block(x+depth/2,y,depth+.024,3.22,h-.055,h+.006,'stone')
-            m.block(x+depth-.037,y,.043,3.18,h+.005,h+.012,'ivory')
-        for s in (-1,1):
-            py=y+s*1.538
-            m.beam((x0,py,top+.134),(x1,py,bottom+.134),.189,'tile',.248)
-            for off in (.579,.97):
-                m.beam((x0,py,top+off),(x1,py,bottom+off),.052,'galv')
-                for x,h,d in [(x0,top,-1),(x1,bottom,1)]:
-                    m.beam((x,py,h+off),(x+d*.328,py,h+off),.052,'galv')
-            for f in np.linspace(0,1,1+ceil((x1-x0)/1.3)):
-                x=x0+(x1-x0)*f
-                h=top-(top-bottom)*f
-                m.block(x,py,.046,.046,h,h+.97,'galv')
-        m.finish()
+    from lunan_gardens import stairs,COURT
+    stairs(COURT)

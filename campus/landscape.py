@@ -3,6 +3,8 @@ from math import floor as math_floor, atan2, ceil, cos, hypot, radians, pi, sin
 import random
 import approach
 import forecourt
+import lunan_gardens as terraces
+from terrain_cells import Cells
 import grove
 import waterside
 import skybridge
@@ -32,15 +34,12 @@ LINK='17 | 校区间通道'
 AXIS=radians(8.2)
 
 
-def surface(m,area,ground,offset,key):
-    """Split at regular intervals so that long roads follow the height field."""
+def surface(m,area,ground,offset,key,cells=None):
+    """Split neighbouring layers on the same grid, finer at retaining edges."""
     if area.is_empty:return
-    x1,y1,x2,y2=area.bounds
-    X,Y=np.meshgrid(np.arange(x1,x2,32),np.arange(y1,y2,32))
-    cells=sh.box(X,Y,X+32,Y+32).ravel()
-    sh.prepare(area)
-    parts=sh.get_parts(sh.intersection(cells[sh.intersects(area,cells)],area))
-    parts=parts[sh.area(parts)>.01]
+    if cells is None:
+        cells=Cells(area.bounds,terraces.FINE,terraces.STEPS)
+    parts=cells.pieces(area)
     # A triangulation with local edge lengths follows the same field as the terrain sections.
     tri=sh.get_parts(sh.constrained_delaunay_triangles(sh.segmentize(parts,8)))
     if not len(tri):return
@@ -173,9 +172,11 @@ def grounds(ground):
     roads.append(grove.RIDE.buffer(1.87))
     paths.extend(grove.TRAIL)
     paths.extend(residence.CROSSINGS)
+    paths.extend(terraces.paths())
     paths.append(ASCENT.buffer(1.49))
     plazas=[g for _,k,i,g,p in FEATURES if k=='paving']
     plazas.extend(residence.courts())
+    plazas.extend(terraces.plazas())
     plazas.extend([grove.TOP,grove.PLAZA,box(-956,1983,-910,2010),
                    box(-568,359,-486,374),box(-493,363,-486,370)])
     plazas.extend([GEOM[218455262].buffer(5),lawn.buffer(5),GEOM[153312635].buffer(3),
@@ -220,13 +221,14 @@ def grounds(ground):
     flights=list(trails.flights(ground))
     left=total.difference(OPEN).difference(sh.union_all([f[1] for f in flights]))
     groundmesh=Mesh(LAND,'岳麓山与麓南 · 地形',role='land',campus='LINK',
-                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC',
-                    notes='南门附近以历史图校正。转盘西南的三角形绿地为跨校区环境，未扩张校界。')
+                    basis='公开高程平滑、工程附图局部校正与平台调整',refs='TERRAIN / EXPLOT / MMPLAN / ATDOC / LNCAD / S58CAD',
+                    notes='南门和麓南东部以历史图校正。转盘西南的三角形绿地为跨校区环境，未扩张校界。')
     bank(groundmesh,total,ground)
     # End and side faces must follow the crossfall at the cut, even where
     # the hillside rises above one edge of a horizontal riser.
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
+    cells=Cells(total.bounds,terraces.FINE,terraces.STEPS)
     for patch,key in layers:
         s=left.intersection(patch)
         left=left.difference(patch)
@@ -239,9 +241,9 @@ def grounds(ground):
                 m.flat(g,z,'water')
                 bank(m,g,ground,0,z-.062)
         else:
-            surface(m,s,ground,0,key)
+            surface(m,s,ground,0,key,cells)
         m.finish()
-    surface(groundmesh,left,ground,0,'lawn')
+    surface(groundmesh,left,ground,0,'lawn',cells)
     groundmesh.finish()
     m=Mesh(ROAD,'主要道路标线',role='ground',campus='LINK')
     for c,i,g,p in NORTH_ROADS:
@@ -251,6 +253,7 @@ def grounds(ground):
             m.beam((a.x,a.y,ground(a.x,a.y)+.084),(b.x,b.y,ground(b.x,b.y)+.084),.17,'lane',.04)
     m.finish()
     forecourt.draw(ground)
+    terraces.draw(ground)
     games(ground)
     landmarks(ground)
     ascent(flights)
@@ -266,7 +269,7 @@ def grounds(ground):
     excludes.extend([box(-321,866,-301,876),LineString(waterside.WALKS['YL'][0]).buffer(3)])
     excludes.extend([g.buffer(1.6) for _,k,i,g,p in FEATURES if k=='sport'])
     excludes.append(courts.LNCOURTS.buffer(1.64))
-    excludes.extend([box(-324,695,-316,701),box(-334,758,-319,765)])
+    excludes.extend([terraces.STEPS.buffer(1.6),terraces.RETAIN,terraces.LAWN.buffer(3.5)])
     return roadside,sh.union_all(excludes)
 
 

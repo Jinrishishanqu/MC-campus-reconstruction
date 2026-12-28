@@ -11,7 +11,8 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import LineString
 from model import Model,enu
-from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,court_edge
+from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM
+from lunan import COURT,DORM
 import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
@@ -39,15 +40,22 @@ def sections():
     lanes={i:g for c,i,g,p in NORTH_ROADS if c=='YL'}
     stations=[(142,-662),(142,-676),(142,-694),(142,-714)]
     east_lane,west_lane=northwest.routes(GEOM)
-    court_y=761.6
-    cx,edge,_=court_edge(court_y)
+    ln={i:g for c,i,g,p in NORTH_ROADS if c=='LN'}
     return [
         Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','沿地图环路取样。毓秀楼场坪参考 2018 年总图，其他平台高程推定。',
             ('毓秀楼东南','毓秀楼东北','冶金楼群','地球科学楼南','东路折角'),east_lane,.72),
         Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北端弧形转弯回到毓秀楼西北。比赛图只用于核对连通顺序。',
             ('东路折角','地球科学楼西侧','金贵楼西侧','毓秀楼西北'),west_lane,.72),
-        Section('Sideline','麓南 · 西路至篮球场','LN','从上侧道路穿过推定的接坡踏步，结束在场坪。高差和踏步按模型检查。',
-            ('路心','上阶','场地'),[(cx,court_y),(cx+3.05,court_y),(edge+2,court_y)],.076),
+        Section('Sideline','麓南 · 球场西南角梯道','LN','沿总图南北向梯道，从南侧上层路面下到场坪。台阶数按图示分格估计。',
+            ('南侧路面','上阶','梯脚','场坪'),[COURT.xy(0,v) for v in (-3.18,0,COURT.length,22.45)],.076),
+        Section('DormSteps','麓南 · 六舍至五舍','LN','沿宽梯中线检查上下平台。总图有宽度和进深，级数按相邻标高推定。',
+            ('六舍前','梯顶','梯脚','五舍前'),[DORM.xy(1.4,v) for v in (-3.05,0,DORM.length,8.32)],.056),
+        Section('CourtRoad','麓南 · 七食堂至半月湖南侧','LN','沿球场西路向北。中段参考两份工程附图，靠近半月湖的坡度为衔接推定。',
+            ('七食堂南','六舍西','球场南','一教南路口','一教东北','环岛'),sh.reverse(ln[153188828]),.53),
+        Section('SouthRoad','麓南 · 一教南侧东西路','LN','从综合楼向东，经过公共教学楼工地北沿。现状地形点与模型路心有平面偏差。',
+            ('综合楼路口','工地北沿','庭院南侧','球场西路'),ln[153194334],.45),
+        Section('DormRoad','麓南 · 八舍至五舍西路','LN','沿宿舍区南北向车道，检查由高处的平台降至五舍西侧的路段。',
+            ('八舍北','升华宿舍','六舍西','五舍西','田径场南'),sh.reverse(ln[1183961760]),.48),
         Section('Hillside','情人坡 · D 座至柳岸','XX','取草坡纵向断面。末端是沿湖小径，水面标高另计。',
             ('D 座前','坡脚路','草坪','柳岸'),stations,.5),
         Section('Fan','D 座东翼 · 覆土与主坡','XX','自覆土坡顶穿过环路，下至柳岸。门口与挡墙会改变邻近断面。',
@@ -79,6 +87,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if e.get('field_steps') and r=='detail' and mat in ('stone','paver','ivory'):return 'external_stairs'
     if r=='pitch' and 'family' not in e:return 'sport'
     if r in ('ground','land') and mat not in ('soil','hedge','metal','wall','lane','water'):return 'site'
     if r=='underpass' and mat=='road':return 'cut'
@@ -134,7 +143,7 @@ def measure(surface,sec):
     line=sec.path if isinstance(sec.path,LineString) else LineString(sec.path)
     d=np.linspace(.008,line.length-.008,int(np.ceil(line.length/sec.step))+1)
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
-    targets={'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
+    targets={'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
     h=surface.query(xy,targets.get(sec.key,['site']))
     valid=np.isfinite(h)
@@ -153,7 +162,13 @@ def measure(surface,sec):
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
-    if sec.key=='Sideline':marks[1]=np.argmin(np.abs(d-3.05))
+    if sec.key in ('Sideline','DormSteps'):
+        marks[1:3]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in line.coords[1:3]]
+        marks[2]+=int(np.ceil(.225/sec.step))
+    if sec.key in ('CourtRoad','DormRoad','SouthRoad'):
+        axis,picks={'CourtRoad':(1,[593,651.62,698,777]),'DormRoad':(1,[554,601,638]),
+                    'SouthRoad':(0,[-409,-382])}[sec.key]
+        marks[1:-1]=[int(np.argmin(abs(xy[:,axis]-v))) for v in picks]
     if sec.key=='Hillside':marks[1:3]=np.rint([14/sec.step,32/sec.step]).astype(int)
     return dict(key=sec.key,title=sec.name,campus=sec.group,note=sec.caption,
         length_m=round(line.length,2),low_m=round(h.min(),3),high_m=round(h.max(),3),

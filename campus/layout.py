@@ -12,6 +12,7 @@ from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_e
 from shapely.geometry import box, shape, LineString, Point
 from extract import DATA, HERE, LOCAL, IDS
 import northwest
+import lunan
 
 ROOT = HERE.parent
 OUT = ROOT / 'output' / 'campus'
@@ -216,6 +217,11 @@ def entry(c,i,g,p):
         basis='工程附图注记＋地图轮廓'
         refs='OSM / EXPLOT'
         notes='层数和两处标高之差取自 2022 年现状附图，按主屋面估算。首层、窗组和改造后状态待核。'
+    if i in lunan.STOREYS:
+        n,h=lunan.STOREYS[i]
+        basis='现状底图层数及标高'
+        refs+=' / S58CAD'
+        notes='总图层数及首层至屋顶的标高差。保留地图外轮廓，分层、窗位仍按类型推定。'
     return Entry(c,i,name,n,h,style,refs,basis,notes)
 
 
@@ -223,7 +229,7 @@ ENTRIES=[entry(c,i,g,p) for c,k,i,g,p in FEATURES if k=='building' and i not in 
 NORTH={e.i:e for e in ENTRIES}
 assert len(NORTH)==len(ENTRIES)
 NORTH_WATER={i:g for _,k,i,g,p in FEATURES if k=='water'}
-NORTH_ROADS=[(c,i,g,p) for c,k,i,g,p in FEATURES if k=='street']
+NORTH_ROADS=list(lunan.lanes((c,i,g,p) for c,k,i,g,p in FEATURES if k=='street'))
 # The southern carriageway of Jinjiang Road lies just outside the northern
 # download. Use the section from XX, excluding the part already paved there.
 for g in sh.get_parts(GEOM[1030743549].difference(BORDERS['XX'])):
@@ -259,13 +265,13 @@ def width(tag):
 # have different levels. A one-metre offset places the boardwalks above water.
 DATUM=35
 PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
-      382869894:7.72,1536430952:7.72,1536430953:7.72,1536430951:6.63,
+      **lunan.PADS,
       382786880:2,382796822:2,382796818:2,381902395:2,1253896187:2,1253896188:2,
       **northwest.PADS,
       381465638:0,381465656:0,
       1546451604:2,983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
       983566665:0,1257104114:0,1257104115:0,272333087:0,
-      289010341:4,382786877:8,382863602:12,1023634498:7.06,
+      289010341:4,382863602:12,1023634498:7.06,
       791601351:21,382877674:27,382877694:28}
 # Approximate the local apron 25 cm below the first floor, before easing.
 PADS.update({int(k):round(z-.25,2) for k,(_,z,_) in ENTRANCE['buildings'].items()})
@@ -275,7 +281,7 @@ WATER_Z=-4.45
 BANK_Z=-3.52
 LEVELS={**dict.fromkeys(YUDAI,BANK_Z),
         382863580:-1,382863590:-1,153312635:7,218455262:14.6,402503736:31}
-TRACK_LEVEL={'YL':25,'LN':3.86}
+TRACK_LEVEL={'YL':25,'LN':lunan.FIELD}
 LNGAMES=tuple(range(1554824314,1554824328))
 LNCOURTS=sh.union_all([GEOM[i] for i in LNGAMES]).minimum_rotated_rectangle.buffer(2.72,join_style=2)
 COURT_STREET=np.asarray(next(g for c,i,g,p in NORTH_ROADS if c=='LN' and i==153188828).coords)[::-1]
@@ -287,8 +293,7 @@ def court_edge(y):
     x=np.interp(y,COURT_STREET[:,1],COURT_STREET[:,0])
     p,q=COURT_WEST
     west=p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1])
-    z=np.interp(y,[644,660,680,695,702,725,738,758,765,782,793,802],
-                  [6.45,6.08,5.75,5.72,5.72,5.89,6.12,6.69,6.69,7.08,7.34,7.43])
+    z=np.interp(y,lunan.NORTH,lunan.LEVEL)
     return x,west,z
 DECKS={382796827:0,382807524:-1.25,382809373:0,382809538:0,382813619:0,382813681:2,
        835206202:1,835206205:1,1025796091:2,1025796093:2,1025796095:0,
@@ -308,7 +313,7 @@ class Ground:
         self.source=raw-DATUM
         # The former floodplain of the southern campus was regraded after
         # acquisition of the early radar data. Retain its lower-amplitude trend.
-        gate_strength=self.gate_relief(self.source,X,Y)
+        gate_strength=self.survey_relief(self.source,X,Y,ENTRANCE,247)
         start=self.source.copy()
         xx=sh.intersects_xy(BORDERS['XX'].buffer(4),X,Y)
         start[xx]=np.clip(start[xx]*.69,-1.65,5.)
@@ -347,6 +352,7 @@ class Ground:
                              (904,-365,.30),(885,-448,-.15),(866,-471,-.33)]:
             influence_spot=np.maximum(0,1-np.hypot(X-east,Y-north)/32)**2
             start+=(h-start)*influence_spot
+        ln_strength=self.survey_relief(start,X,Y,json.loads((DATA/'lunan.json').read_bytes()),119)
         fixed=np.zeros_like(start,dtype=bool)
         pads=start.copy()
         def level(g,depth,value=None):
@@ -395,7 +401,7 @@ class Ground:
                 ((-42,-569,177,-366),2),((-126,-610,-59,-520),2),
                 ((281,-532,327,-463),0),((606,-370,652,-318),0),
                 ((759,-438,817,-402),0),((-871,771,-850,804),PADS[1029393708]),((-571,495,-515,558),4),
-                ((-438,770,-348,797),8),((-397,1019,-372,1043),12),
+                ((-438,770,-348,797),PADS[382786877]),((-397,1019,-372,1043),12),
                 ((-863,1112,-840,1142),PADS[1023634498]),((-943,1643,-892,1673),20),
                 ((-1041,1810,-1001,1831),27),((-882,1831,-845,1857),28)]:
             level(box(*bounds),2,h)
@@ -436,7 +442,7 @@ class Ground:
                 apron=p.buffer(9).difference(wet.buffer(1))
                 if not apron.is_empty:level(apron,0,h)
         # Keep surveyed trends visible between fixed, level foundations.
-        ties=influence*.43+gate_strength*.62+xx_north_weight*.34
+        ties=influence*.43+gate_strength*.62+xx_north_weight*.34+ln_strength*.60
         self.z=pads
         level(box(-1310,2034,-1281,2049),2,44)
         level(box(-1267,2111,-1231,2134),2,39)
@@ -459,6 +465,7 @@ class Ground:
         self.hardscape(X,Y,sh.union_all([GEOM[382863552],GEOM[1029568860],
                          box(-837,191,-702,232),box(-822,190,-679,193),
                          box(-681,123,-658,128)]),0)
+        lunan.arrange(self.z,X,Y,NORTH_ROADS)
         self.sport_approach(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
         self.z=np.where(np.abs(self.z-np.rint(self.z))<.015,np.rint(self.z),self.z)
@@ -492,10 +499,9 @@ class Ground:
                 self.z[w]+=amount*amount*(3-2*amount)*(y[j]-z[j])
 
     @staticmethod
-    def gate_relief(grid,X,Y):
-        """Tie the old DSM to the historical entrance grade, then restore
-        local slopes. Do not extend survey details into the western hills."""
-        p=ENTRANCE
+    def survey_relief(grid,X,Y,p,radius):
+        """Tie the underlying height field to the registered terrain inserts.
+        Fade the regional bias farther out than the individual observations."""
         assert p['datum_m']==DATUM
         coords=[(Y-p['y0'])/p['step'],(X-p['x0'])/p['step']]
         support=np.asarray(p['support'])
@@ -509,7 +515,7 @@ class Ground:
         bias=gaussian_filter((values-grid)*restrict,6)/np.maximum(1.e-7,gaussian_filter(restrict,6))
         dist,idx=distance_transform_edt(~known,sampling=Ground.step,return_indices=True)
         bias=gaussian_filter(bias[tuple(idx)],6)
-        fade=np.clip(1-dist/247,0,1)
+        fade=np.clip(1-dist/radius,0,1)
         grid+=bias*fade*fade*(3-2*fade)
         trust=np.clip(strength/.44,0,1)
         trust*=trust*(3-2*trust)
@@ -604,29 +610,7 @@ class Ground:
 
     def __call__(self,x,y):
         height=self.interpolate(self.z,x,y)
-        # On the Lunan courts the 4 m grid is wider than parts of the
-        # bank. Keep the drop on the embankment, off the road itself.
-        scalar=np.isscalar(height)
-        if scalar and not (-375<x<-306 and 644<y<802):return height
-        hit=(x>-375)&(x<-306)&(y>644)&(y<802)
-        if not scalar:
-            if not hit.any():return height
-            x,y=[v[hit] for v in np.broadcast_arrays(x,y)]
-        cx,west,z=court_edge(y)
-        fade=np.minimum(np.clip((y-644)/21,0,1),np.clip((802-y)/13,0,1))
-        fade*=np.clip((x-cx+9)/5,0,1)*np.clip((-306-x)/9,0,1)
-        ratio=np.clip((x-cx-3.25)/np.maximum(.75,west-cx-3.25),0,1)
-        target=z+(TRACK_LEVEL['LN']-z)*ratio
-        street=np.clip((x+375)/14,0,1)*np.clip((cx-x)/3,0,1)
-        street*=np.clip((8-abs(y-698.06-.069*(x+324.73)))/4,0,1)
-        road=5.72+np.clip(-327.5-x,0,37)*.058
-        if not scalar:height0=height[hit]
-        else:height0=height
-        result=height0+(target-height0)*fade
-        result+=(road-result)*street
-        if scalar:return float(result)
-        height[hit]=result
-        return height
+        return lunan.graded(x,y,height,court_edge)
 
     def base(self,g):
         return round(float(self(g.centroid.x,g.centroid.y)),2)

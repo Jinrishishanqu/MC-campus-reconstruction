@@ -330,11 +330,12 @@ def furniture(ground):
                 place('LN','shrub',l.xyz(u-4.63+j*1.27,v+1.79,z+.213),j*3.19,
                       (.832,.627,.674 if j%3 else 1.021),j%4,'planting')
         place('LN','bench',l.xyz(u,1.16,ground(*l.xyz(u,1.16,0)[:2])+.017),l.a,variant=1)
+    pergola=ground(*l.xyz(-6.56,0,0)[:2])
     for i in (-1,1):
         for u in (-4.27,0,4.27):
-            l.block(u-6.56,1.414*i,.149,.144,7.432,10.582,'iron')
-        l.block(-6.56,1.412*i,8.933,.188,10.563,10.803,'iron')
-    for j in range(24):l.block(-10.994+j*.382,0,.088,3.331,10.79,10.882,'iron')
+            l.block(u-6.56,1.414*i,.149,.144,pergola-.288,pergola+2.862,'iron')
+        l.block(-6.56,1.412*i,8.933,.188,pergola+2.843,pergola+3.083,'iron')
+    for j in range(24):l.block(-10.994+j*.382,0,.088,3.331,pergola+3.07,pergola+3.162,'iron')
     m.finish()
     for num,(x,y,a) in DOORS.items():
         for s in (-1,1):

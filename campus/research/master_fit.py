@@ -107,12 +107,35 @@ def spots(doc,move):
     return p[use],z[use]-DATUM
 
 
+def check_geology(move,stats):
+    """Local translation only. Keep road grades in the campus frame."""
+    spec=json.loads((DATA/'geoscience.json').read_bytes())
+    local,fit=spec['drawing'],spec['placement']
+    assert abs(local['degrees']+stats['degrees']-fit['degrees'])<.0002
+    def corner(key,i,j):
+        p=spec[key]
+        return [p[i],p[j]]
+    a=np.array([corner('north',0,3),corner('north',2,3),corner('south',2,1),corner('south',0,1),
+                corner('centre',0,3),corner('centre',2,1),spec['east_outer'][4],spec['east_outer'][6]])
+    b=np.vstack([sh.get_coordinates(GEOM[i])[indices] for i,indices in (
+        (660915680,[0,2,13,14]),(1029393709,[0,2]),(1029393708,[12,13]))])
+    c,s=np.cos(np.deg2rad(fit['degrees'])),np.sin(np.deg2rad(fit['degrees']))
+    offsets=b-a@np.array([[c,s],[-s,c]])
+    origin=np.median(offsets,axis=0)
+    assert np.max(abs(origin-fit['origin']))<.001
+    error=np.linalg.norm(offsets-origin,axis=1)
+    shift=np.linalg.norm(move([local['anchor']])[0]-origin)
+    assert np.median(error)<.60 and error.max()<1.82 and 6.20<shift<6.22
+    print('Geoscience shift, m',round(shift,2),'fitted residuals, m',error.round(2))
+
+
 def observations(folder):
     doc=json.loads((folder/'xxDormSite.survey.json').read_bytes())
     with (HERE/'drawings.csv').open(encoding='utf8') as f:
         hashes={r['key']:r['sha256'] for r in csv.DictReader(f)}
     assert doc['key']=='xxDormSite' and doc['hash']==hashes[doc['key']]
     move,stats=register(doc)
+    check_geology(move,stats)
     return move,stats,arrows(doc,move),spots(doc,move)
 
 def predict(p,z,query,step,radius):

@@ -21,6 +21,7 @@ export function master(map,key,hash,folder) {
     const space=entries.find(b=>b.name==='*Model_Space');
     assert(space.entities.some(e=>e.text==='中南大学新校区总平面图 1:3000'));
     checkHalls(space.entities);
+    checkEarth(space.entities);
     const control={}, grades=[], symbols=[], labels=[], avenues=[], retained=[];
     for (const e of space.entities) {
         if (ties.includes(e.handle)) control[e.handle]=e.vertices.map(xy);
@@ -110,4 +111,53 @@ function checkHalls(entities) {
         compare([x0,y0,x1,y1],spec.stairs[i]);
     });
     console.info('XX halls: roof edges, platform arc and five flights confirmed');
+}
+
+// Use the long south wall as a local axis. The campus-wide registration
+// includes a scale correction that must not enter these metre dimensions.
+function checkEarth(entities) {
+    const spec=JSON.parse(readFileSync(new URL('../data/geoscience.json',import.meta.url),'utf8'));
+    const ids=new Map(entities.map(e=>[e.handle,e]));
+    for(const [id,name] of Object.entries({
+        1284:'地信楼(已批已建)',1278:'1F',1279:'5F/1D','127A':'5F','127B':'5F',
+        '47C3':'H='+spec.main.drawing_height+'m','6348':'1F','634F':'2F',
+        '634E':'H='+spec.east_height+'m',6350:'H='+spec.centre_height+'m'
+    })) assert.equal(label(ids.get(id).text),name);
+    const wall=ids.get('147B').vertices;
+    const p=wall[15], q=wall[10];
+    const a=Math.atan2(q.y-p.y,q.x-p.x);
+    const xy=v=>[(v.x-p.x)*Math.cos(a)+(v.y-p.y)*Math.sin(a),
+                 (v.y-p.y)*Math.cos(a)-(v.x-p.x)*Math.sin(a)];
+    const shape=id=>ids.get(id).vertices.map(xy);
+    function bounds(points) {
+        const x=points.map(t=>t[0]), y=points.map(t=>t[1]);
+        return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
+    }
+    function match(raw,model) {
+        assert.equal(raw.length,model.length);
+        raw.forEach((v,i)=>assert(Math.abs(v-model[i])<.011,[v,model[i]]));
+    }
+    match([p.x-44000,p.y-95000],spec.drawing.anchor);
+    assert(Math.abs(a*180/Math.PI-spec.drawing.degrees)<.0001);
+    match(bounds(shape('147B')),spec.south);
+    match(bounds(shape('1483')),spec.lightwell);
+    match(bounds(shape('121B')),spec.forecourt);
+    const trace=shape('1481');
+    for(const [i,x] of spec.south_profiles.entries())
+        match([...trace[4*i+1],...trace[4*i+2]],[x-1.3,-1.17,x+1.3,-1.17]);
+    match(bounds(shape('147C')),spec.north);
+    const east=shape('147D'),west=shape('147E');
+    match(bounds([...east.slice(1,5),...west.slice(1,5)]),spec.west);
+    match([west[0][0],east[0][0]],spec.bridges);
+    match(bounds(shape('1480')),spec.centre);
+    match(shape('147F').flat(),spec.east_inner.flat());
+    match(shape('1489').flat(),spec.east_outer.flat());
+    for(const [i,id] of ['1478','1479','147A'].entries())
+        match(bounds(shape(id)),spec.front_marks[i]);
+    for(const [id,z] of Object.entries(spec.site)) {
+        const mark=ids.get(id);
+        assert.equal(label(mark.name),'室外标高');
+        assert.equal(Number(mark.attribs[0].text.text),z);
+    }
+    console.info('Geoscience: blocks, setbacks, east returns and ten outdoor marks verified');
 }

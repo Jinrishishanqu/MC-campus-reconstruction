@@ -6,6 +6,8 @@
 
 [体育馆与游泳馆](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/Front) · [馆内看台](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/UpperRow) · [麓南五舍寝室](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/FiveRoom) · [岳麓山图书馆中庭](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/BookWell)
 
+[潇湘校史馆](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/Mosaic) · [三层序厅](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/Relief) · [四层校友之家](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Alumni) · [岳麓山桃花 C 栋](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Peach3) · [六人间](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/PeachSix)
+
 [三校区建模与复现](campus/README.md) · [室内分层说明](campus/interiors/README.md) · [规划和 CAD 核查](campus/工程图件.md) · [建模记录](campus/工作记录.md) · [模型提取与离线查看](docs/预览说明.md#模型文件)
 
 以下保留早期单校区工程与试用存档的说明。

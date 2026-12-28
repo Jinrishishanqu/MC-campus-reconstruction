@@ -89,7 +89,8 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             shot('atlas')
             for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间',
                          '校史馆','校友之家','素教B栋','学生素质教育中心B座',
-                         '地科楼338','地信楼216','地科楼422','地球科学楼127','地质博物馆']:
+                         '地科楼338','地信楼216','地科楼422','地球科学楼127','地质博物馆',
+                         '矿物岩石厅','地球奥秘厅','箭石化石','标本1','标本 32','硅化木']:
                 page.fill('#search',name)
                 if not page.locator('#hits button').count():raise AssertionError('Search '+name)
             page.fill('#search','408')
@@ -179,7 +180,11 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                         ('geobend','s/EarthBend',660915680,'B1','地下室'),
                         ('earth','s/Earth338',660915680,'3F','南楼'),
                         ('lecture127','s/EarthStage',1029393709,'1F','180'),
-                        ('earthmuseum','a/Geo2',1029393708,'2F','矿物岩石厅')]:
+                        ('earthmuseum','a/Geo2',1029393708,'2F','矿物岩石厅'),
+                        ('fossil','s/Fossil',1029393708,'1F','骨架'),
+                        ('sample01','s/Sample01',1029393708,'1F','72 × 72 × 248'),
+                        ('sample18','s/Sample18',1029393708,'1F','轴序推定'),
+                        ('sample32','s/Sample32',1029393708,'2F','66 × 25 × 65')]:
                     view(key)
                     assert page.locator('#host').input_value()=='way/'+str(owner)
                     assert page.locator('#floors button.active').inner_text()==level

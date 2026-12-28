@@ -101,8 +101,10 @@ function displayRoom(unit,key){
     text='总图标一层、高 5.30 米。学院清单列 127 报告厅 180 人。所在连体、排数和舞台位置据照片与尺寸拟合。';
   }
   if(parent==='way/1029393708'){
-    text=storey===1?'校方馆介确认两层。入口、中庭与楼梯参考实景，科普报告厅位置、座席及楼板开口推定。':
-      '二楼有矿物岩石厅。采光顶、回廊和其他展区参照总图和照片拟合，未取得展陈施工图。';
+    const specimen=cfg.inventory?.[key.slice(2)];
+    text=specimen||(storey===1?'校方馆介确认两层七厅。入口、骨架和楼梯参考实景，厅位、展柜和座席推定。':
+      '二楼有矿物岩石厅。回廊与其他展区按总图和照片拟合，未取得展陈施工图。');
+    if(!specimen&&cfg.inventory)text+='搜索标本名称或编号可看近景和尺寸。';
   }
   if(parent==='way/983566665'){
     text=[
@@ -120,7 +122,7 @@ function displayRoom(unit,key){
   }
   if(state.cut)text+='已移开屋顶和其余楼层。';
   else text+='移动为自由观察，不含碰撞限制。';
-  note(title,text,unit.refs);
+  note(title,text,cfg.inventory?.[key.slice(2)]?['GSAM / GRESULT / GSTART',...unit.refs]:unit.refs);
 }
 function clean(x){
   return x.normalize('NFKC').toLowerCase()
@@ -129,6 +131,7 @@ function clean(x){
     .replace(/第?([一二三])教(?:学楼)?/g,'$1教').replace(/马克思主义学院|马院/g,'马院')
     .replace(/(?:学生)?素质教育中心|素教(?:中心)?/g,'素教').replace(/素教\s*b\s*(?:栋|座)?/g,'素教b')
     .replace(/地球科学楼|地信楼/g,'地科楼').replace(/地科楼422/g,'地科楼424')
+    .replace(/标本\s*0?(\d+)$/g,(_,n)=>'标本'+n.padStart(2,'0'))
     .replace(/桃花学生公寓/g,'桃花公寓').replace(/桃(?:花)?(?:公寓)?\s*c(?:栋)?(?:公寓)?/g,'桃花公寓c')
     .replace(/第?二食堂|升华餐饮楼/g,'二食堂').replace(/荷花塘/g,'荷花池')
     .replace(/[。，·\s/\-（）()|、]/g,'');

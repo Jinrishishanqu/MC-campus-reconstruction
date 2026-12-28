@@ -23,6 +23,7 @@ $py = '.venv/Scripts/python.exe'
 - CSU.blend 包含以米为单位的场景和相机，校外山体单独成组，默认隐藏。CSU.glb 内嵌贴图和可追溯属性，采用 glTF 的向上 Y 轴，三轴依次是东、高度、负北。两份文件都保留联动实例，编辑同一网格会影响所有引用。要单改一个窗格或树形，请先将网格独立化。
 - parameters.csv 以建筑分件为行。面积是参考范围，不等于总建筑面积。metrics.json 同时统计建筑来源要素与分件，实例展开后三角形计数不等于独特细节数。Sources.html 可离线查询来源和参考图注。
 - [地球科学楼](interiors/README.md#地信楼与地质博物馆)可按“地科楼 338”“地信楼 216”“地科楼 127”查找。南北首层有 60 厘米高差，地下一层可查看车库弯道。两条新增地形剖面为 EarthSlope、EarthCourt。
+- [地质博物馆两层七厅](interiors/README.md#地质馆七厅)可搜“地球奥秘厅”“珍宝观赏厅”或“标本 32”。近景给出模型宽、深、高和采购包。形态、展位与多数厅位为推定。
 - [素教 B 栋](interiors/README.md#潇湘素教-b-栋)可搜“校史馆”或“校友之家”。三层看序厅与沙盘，四层看阶梯讨论区和折面屋盖。东侧台阶及南侧坡道见剖面 CentreSteps 与 CentreRamp。
 - [桃花 C 栋](interiors/README.md#岳麓山桃花-c-栋)在预览里搜索“桃 C 六人间”或“桃花 C 栋”。桃花路坡向、入口台阶在地形剖面里分别查看 PeachGrade 和 PeachSteps。
 - interiors.json 由 verify.py 生成。主楼、楼层、家具以及室内观察方法见[分层室内](interiors/README.md)。可生成 Auditorium、Dining1、DiningB 等剖看视角，WalkAudience、WalkPodium、WalkMeals 等为室内人眼视角。

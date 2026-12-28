@@ -19,6 +19,9 @@ def rows(d):
 
 
 def parse(folder):
+    intent=text((folder/'GSTART.html').read_text('utf-8'))
+    assert 'CGYX202300097' in intent
+    count=int(re.search(r'本次购买地质标本(\d+)件',intent)[1])
     bid,award=[(folder/(key+'.html')).read_text('utf-8') for key in ('GSAM','GRESULT')]
     for raw in (bid,award):
         assert 'HD20230207-0106' in text(raw)
@@ -26,7 +29,8 @@ def parse(folder):
     # item descriptions refer the reader to a separate response.
     packs={int(r[0]) for r in rows(award) if len(r)==7 and r[0].isdigit() and r.count('详见响应文件')==5}
     assert packs=={1,2,3,4}
-    items=list(rows(bid))[2:34]
+    items=list(rows(bid))[2:2+count]
+    assert len(items)==count==32
     assert items[0][1]=='1'
     items[0]=items[0][1:]
     result=[['序号','采购包','标本','图上顺序','原值一cm','原值二cm','原值三cm','标称总高cm','模型宽cm','模型深cm','模型高cm']]
@@ -67,4 +71,4 @@ if __name__=='__main__':
             csv.writer(f,lineterminator='\n').writerows(data)
     with OUT.open(encoding='utf8') as f:
         assert list(csv.reader(f))==data
-    print('GSAM dimensions, four GRESULT award rows,',len(data)-1,'specimens')
+    print('GSTART quantity, GSAM dimensions, four GRESULT award rows,',len(data)-1,'specimens')

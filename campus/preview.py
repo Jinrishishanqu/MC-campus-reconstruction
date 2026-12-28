@@ -56,7 +56,15 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
     cfg=runpy.run_path(str(frames))
     titles={k:title for k,title,_ in cfg['MENU']}
     titles.update(EXTRA)
-    indoor=cfg['INTERIOR']
+    indoor=dict(cfg['INTERIOR'])
+    streets=dict(cfg['STREETS'])
+    from interiors import geo_inventory
+    inventory={}
+    for tag,(level,title,eye,aim,lens,note) in geo_inventory.index(g['nodes']).items():
+        assert tag not in streets
+        indoor['Walk'+tag]=(1029393708,level,title)
+        streets[tag]=(title,eye,aim,lens)
+        inventory[tag]=note
     titles.update({key:t for key,(owner,level,t) in indoor.items() if key in cfg['CUTS']})
     angles={k:[titles[k],*v] for k,v in {**cfg['SOUTH'],**cfg['VIEWS']}.items()}
     floors=[]
@@ -65,12 +73,12 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
         floors.append({k:v for k,v in p.items() if k not in ('nodes','fixtures')})
     pairs={(u['parent'],u['storey']) for u in floors}
     assert all(('way/'+str(i),n) in pairs for i,n,_ in indoor.values())
-    assert all(k in angles or k.removeprefix('Walk') in cfg['STREETS'] for k in indoor)
+    assert all(k in angles or k.removeprefix('Walk') in streets for k in indoor)
     stats,links=sources.write(folder)
     refs=sources.references(g['nodes'],links)
     packed=gzip.compress(glb,compresslevel=6,mtime=0)
     data=dict(version=version or folder.name,sha256=sha,size=len(packed),rawBytes=len(glb),
-              buildings=report['roles']['building'],aerial=angles,street=cfg['STREETS'],
+              buildings=report['roles']['building'],aerial=angles,street=streets,inventory=inventory,
               rooms=indoor,levels=floors,routes=trips['profiles'],links=refs,stats=stats,
               sports=cfg['SPORT_LAYOUTS'],
               datum=take('metrics')['terrain_datum_m'])

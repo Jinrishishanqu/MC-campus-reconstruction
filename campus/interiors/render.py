@@ -8,7 +8,7 @@ from geometry import MATERIALS
 
 
 def lamps():
-    for surface,opacity in [('poolwater',.32),('bclear',.167),('bprivacy',.42),('earthpane',.625),('reflect',.47),('earthclear',.155)]:
+    for surface,opacity in [('poolwater',.32),('bclear',.167),('displayglass',.066),('bprivacy',.42),('earthpane',.625),('reflect',.47),('earthclear',.155)]:
         if surface not in MATERIALS:continue
         m=MATERIALS[surface]
         bs=m.node_tree.nodes.get('Principled BSDF')
@@ -22,13 +22,17 @@ def lamps():
                             ('parkfloor',.53,.076),('lapjoint',.42,.23),('citygrey',.375,.184),
                             ('bseat',.757,.018),('bmarble',.33,.04),('inox',.24,.52),('cafeceiling',.29,.33),('steamtable',.35,.59),
                             ('orangechair',.42,.06),('oak',.56,.13),('linoleum',.3,.11),
+                            ('gallerytile',.38,.081),('darkfloor',.352,.147),('specgold',.238,.551),
+                            ('speccopper',.36,.64),('specsilver',.36,.433),('specquartz',.239,.152),
+                            ('specsage',.251,.132),('specsalt',.265,.069),('bonecast',.53,.013),
                             ('striplight',.19,.03)]:
         m=MATERIALS.get(key)
         if m:
             bs=m.node_tree.nodes.get('Principled BSDF')
             bs.inputs['Metallic'].default_value=metal
             bs.inputs['Roughness'].default_value=rough
-    for key,amount in [('striplight',2.15),('boardlight',2.3),('lampgold',4.8),('stageled',.55)]:
+    for key,amount in [('striplight',2.15),('boardlight',2.3),('lampgold',4.8),('stageled',.55),('lilac',2.4),
+                       ('museumled',1.53),('planetblue',.48),('starwhite',2.35)]:
         m=MATERIALS.get(key)
         if m:
             bs=m.node_tree.nodes.get('Principled BSDF')

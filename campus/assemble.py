@@ -282,7 +282,7 @@ def render(folder,views,width,samples,suffix,device,clay=False):
                 seen.add(o.data)
                 slots=o.data.materials
                 for j in range(len(slots)):
-                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass','poolwater','bclear','bprivacy','earthpane','reflect','earthclear') else mat
+                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass','poolwater','bclear','displayglass','bprivacy','earthpane','reflect','earthclear') else mat
         s=bpy.context.scene
         s.view_settings.exposure=-.09
         s.world.node_tree.nodes['Background'].inputs[1].default_value=.48

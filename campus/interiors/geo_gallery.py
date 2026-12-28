@@ -199,7 +199,7 @@ def theatre(l):
         for j in range(9):
             for y in (46.327,50.75):
                 item(r,'audience',57.354+j*1.028,y,Z,pi/2,(6,.526))
-        r.m.props.update(seat_count=108)
+        r.m.props.update(seat_count=108,hall_name='科普报告厅')
         r.sign('科普报告厅',68.599,48.476,Z+2.979,.358,'milk',turn=pi/2,spacing=1.226)
 
 
@@ -214,3 +214,12 @@ def draw(l):
         with room(l,n,'灯带与天窗边框',ceiling=True,refs=ATRIUM,evidence='天花与轨道灯拟合') as r:
             ceilings(r,n,b,t)
     theatre(l)
+    from . import geo_fossils,geo_entrance,geo_history,geo_upper
+    geo_fossils.centre(l)
+    geo_entrance.foyer(l)
+    geo_entrance.cosmos(l)
+    geo_history.antiquity(l)
+    geo_upper.rocks(l)
+    geo_upper.ore(l)
+    geo_upper.heritage(l)
+    geo_upper.gems(l)

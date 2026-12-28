@@ -192,4 +192,6 @@ node --max-old-space-size=5152 campus/research/drawings.mjs --master
 
 ### 地质博物馆采购
 
-将 GSAM 与 GRESULT 对应的公开页原文分别记为本地 GSAM.html、GRESULT.html，在仓库根目录运行 `python campus/research/specimens.py local/tri`。按项目号和成交表列数核对，逐行展开第一列跨行的包号，保留原始尺寸顺序。另加 `--save` 会更新尺寸表。在公告列表页按文章类别拼接的地址可能返回 404，遇到同号标题先按招标编号检索校方正式条目。
+将 GSTART、GSAM 与 GRESULT 对应的公开页原文分别记为本地 GSTART.html、GSAM.html、GRESULT.html，在仓库根目录运行 `python campus/research/specimens.py local/tri`。按项目号和成交表列数核对，逐行展开第一列跨行的包号，保留原始尺寸顺序。另加 `--save` 会更新尺寸表。在公告列表页按文章类别拼接的地址可能返回 404，遇到同号标题先按招标编号检索校方正式条目。
+
+地球仪采用 [Natural Earth 1:110m 陆地面](https://www.naturalearthdata.com/downloads/110m-physical-vectors/)。将[原始 GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_land.geojson)存为 `local/tri/ne_110m_land.geojson`，运行 `python campus/research/globe.py` 复核。缩小到直径约 1.7 米后简化外圈，不表示行政区划。另加 `--save` 可重建 [coasts.json](../data/coasts.json)。

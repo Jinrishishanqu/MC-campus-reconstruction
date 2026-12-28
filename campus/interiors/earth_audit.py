@@ -3,6 +3,7 @@ from collections import Counter
 import numpy as np
 
 from .audit import Faces
+from . import geo_audit
 from . import earth_plan as p
 from model import enu
 import earth_site
@@ -88,8 +89,10 @@ def inspect(g,props):
                     for x,y in p.STAIRS:t.extend(p.stairs(x,y,z+(p.NORTH if y>50 else 0),p.LEVELS[j+1]-z))
                 worst=max(worst,faces.inspect(driveway(),clearance=2.25))
                 checks['driveway']+=len(driveway())
-            else:t=list(p.stair_run())
+            else:
+                t=list(p.stair_run())
+                exhibits=geo_audit.inspect(g,props,rows)
             worst=max(worst,faces.inspect(t,clearance=1.95))
             checks['stairs']+=len(t)
-    return dict(checks,garage_m2=round(p.CELLAR.area,2),max_delta_m=round(worst,6),
+    return dict(checks,museum=exhibits,garage_m2=round(p.CELLAR.area,2),max_delta_m=round(worst,6),
                 units=9,south_zero=35+p.BASE,north_zero=35+p.BASE+p.NORTH)

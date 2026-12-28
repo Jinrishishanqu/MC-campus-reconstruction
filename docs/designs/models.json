@@ -1,0 +1,46 @@
+{
+  "YLCROSS": {
+    "seats": 521,
+    "capacity_mark": 516,
+    "estimated_tier_rise_m": 0.15,
+    "file": "YLCROSS.glb",
+    "sha256": "cab28b316be4cd5d05d58a1e9bc7aefa71a26da1bcebc826e0eaf1b0e7ee397c",
+    "objects": 523,
+    "note": "展示排列使用独立坐标。来源为公开设计图，未核实现场安装。高度含估值，详见各物件属性。"
+  },
+  "LNCAD": {
+    "plan_parts": 5,
+    "reference_origin": [
+      44195,
+      95365
+    ],
+    "courtyard_elevations": "unassigned",
+    "note": "展示排列使用独立坐标。来源为公开设计图，未核实现场安装。高度含估值，详见各物件属性。",
+    "file": "LNCAD.glb",
+    "sha256": "9a826499ebefaa44155be1d98cac5caaa7d70b544f17c9cd5ebbe4168b5ac50d",
+    "objects": 2
+  },
+  "XDCAD": {
+    "single_bays": 4,
+    "double_bays": 2,
+    "bike_pitch_m": 0.8,
+    "fire_gate_m": 4.5,
+    "file": "XDCAD.glb",
+    "sha256": "c8259ab9ad4b47560c233a76c870b2181a543d60467cf75a0df269459abc223b",
+    "objects": 29,
+    "note": "展示排列使用独立坐标。来源为公开设计图，未核实现场安装。高度含估值，详见各物件属性。"
+  },
+  "PHOTO": {
+    "rooms": [
+      "B214",
+      "C506",
+      "A222",
+      "云麓阁238前区",
+      "艺术楼113"
+    ],
+    "note": "五处实景示例，尺寸和席位推测，未定位到校园轴网。",
+    "file": "PHOTO.glb",
+    "sha256": "297ea2d1bd6e89c6aaef7c55f397eedd217addfa7a8ba96e4cf4fd009c7289b1",
+    "objects": 405
+  }
+}

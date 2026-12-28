@@ -14,6 +14,8 @@ from model import Model,enu
 from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
 from lunan import COURT,DORM
 from interiors import library_plan as lib, taohua_plan as peach, alumni_plan as centre
+from layout import WEST
+from west_road import PARK
 import northwest
 from grove import WALKS,RIDE
 from skybridge import PLAN
@@ -57,6 +59,12 @@ def sections():
             ('南侧路面','上阶','梯脚','场坪'),[COURT.xy(0,v) for v in (-3.18,0,COURT.length,22.45)],.076),
         Section('DormSteps','麓南 · 六舍至五舍','LN','沿宽梯中线检查上下平台。总图有宽度和进深，级数按相邻标高推定。',
             ('六舍前','梯顶','梯脚','五舍前'),[DORM.xy(1.4,v) for v in (-3.05,0,DORM.length,8.32)],.056),
+        Section('WestRoad','麓南 · 清水路至一教前广场','LN','基建处记载约 400 米。由清水路东边线沿南侧上行至环岛。路缘、标线、坡度与两端接点均为推定。',
+            ('清水路东侧','升华宿舍路口','三教西侧','分流岛','一教前环岛'),WEST.traces[0],.39),
+        Section('WestReturn','麓南 · 一教前广场至清水路','LN','沿分流岛北侧返回，西段与南侧共用路面。两侧的坡度以邻近台地、接驳路段和高程底图拟合。',
+            ('一教前环岛','分流岛','三教西侧','升华宿舍路口','清水路东侧'),sh.reverse(WEST.traces[1]),.39),
+        Section('Pocket','麓南 · 三教西侧休闲口袋公园','LN','由路口向南，经三教西侧休闲区到达楼前。公园有校方记录，园路和休息区为推定。',
+            ('北侧路口','树下小广场','休闲区东','三教西南','三教前'),PARK,.21),
         Section('CourtRoad','麓南 · 七食堂至半月湖南侧','LN','沿球场西路向北。中段参考两份工程附图，靠近半月湖的坡度为衔接推定。',
             ('七食堂南','六舍西','球场南','一教南路口','一教东北','环岛'),sh.reverse(ln[153188828]),.53),
         Section('SouthRoad','麓南 · 一教南侧东西路','LN','从综合楼向东，经过公共教学楼工地北沿。现状地形点与模型路心有平面偏差。',
@@ -134,6 +142,7 @@ class Surface:
     def __init__(self,glb):
         pieces=[]
         tags=[]
+        paving=[]
         for i,node in enumerate(glb.nodes):
             if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (node['extras'].get('library_entry') or node['extras'].get('peach_entry') or node['extras'].get('museum_entry')):continue
             if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
@@ -143,6 +152,7 @@ class Surface:
                 p=enu(glb.world(i,part))[part.indices]
                 pieces.append(p)
                 tags.extend([tag]*len(p))
+                paving.extend([part.material in ('road','plaza','paver')]*len(p))
         t=np.concatenate(pieces)
         u=t[:,1]-t[:,0]
         v=t[:,2]-t[:,0]
@@ -150,14 +160,16 @@ class Surface:
         good=abs(self.det)>1e-8
         self.det=self.det[good]
         self.tag=np.array(tags)[good]
+        self.paving=np.asarray(paving,dtype=bool)[good]
         self.o=t[good,0]
         self.u,self.v=u[good],v[good]
         corners=t[good,:,:2]
         self.tree=sh.STRtree(sh.box(*(corners.min(axis=1)-.0005).T,*(corners.max(axis=1)+.0005).T))
 
-    def query(self,xy,groups):
+    def query(self,xy,groups,paved=False):
         idx,f=self.tree.query(sh.points(xy))
         ok=np.isin(self.tag[f],groups)
+        if paved:ok &= self.paving[f]
         idx,f=idx[ok],f[ok]
         dx,dy=(xy[idx]-self.o[f,:2]).T
         a=(dx*self.v[f,1]-dy*self.v[f,0])/self.det[f]
@@ -209,6 +221,13 @@ def measure(surface,sec):
     if sec.key in ('Sideline','DormSteps'):
         marks[1:3]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in line.coords[1:3]]
         marks[2]+=int(np.ceil(.225/sec.step))
+    if sec.key in ('WestRoad','WestReturn'):
+        xs=[-684.4,-565.85,-466]
+        if sec.key=='WestReturn':xs.reverse()
+        marks[1:4]=[np.argmin(abs(xy[:,0]-x)) for x in xs]
+    if sec.key=='Pocket':
+        marks[1:4]=[np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y)) for x,y in
+                    [(-565.85,762),(-566,740),(-564,714)]]
     if sec.key in ('CourtRoad','DormRoad','SouthRoad'):
         axis,picks={'CourtRoad':(1,[593,651.62,698,777]),'DormRoad':(1,[554,601,638]),
                     'SouthRoad':(0,[-409,-382])}[sec.key]

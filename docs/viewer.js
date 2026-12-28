@@ -274,6 +274,8 @@ function profile(key){
   river.add(line,marker);
   atDistance(Math.floor(n/2));
   const refs=key.startsWith('Centre')?['ALCAD','XDCAD','XHHUM-01']:
+    key==='Pocket'?['POCKET','JJWP1113','CLH2']:
+    ['WestRoad','WestReturn'].includes(key)?['JJWP1113','JJWP1113-03','PY19','POCKET']:
     key.startsWith('Peach')?['TCCAD']:key.startsWith('Book')?['YRCAD']:[];
   note(route.title,route.note+' 高度以模型基准 '+cfg.datum+' m 为零。坡度取前后约 5 米的平均，跨踏步时包含级差。',[...refs,'TERRAIN','OSM']);
   return {center:box.getCenter(new T.Vector3()),span};

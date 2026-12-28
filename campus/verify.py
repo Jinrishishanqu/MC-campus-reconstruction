@@ -225,6 +225,54 @@ def sports(surface,g):
                 max_delta_m={k:round(float(abs(delta[np.asarray(kinds)==k]).max()),4) for k in counts})
 
 
+def west_walks(surface, actual, g):
+    """Require an uninterrupted paved strip on either side of each route.
+    A section lying on grass can otherwise have an acceptable elevation."""
+    import shapely as sh
+    from layout import WEST
+    from west_road import PARK
+    results={}
+    for name, line in zip(('WestRoad','WestReturn','Pocket'), [*WEST.traces,PARK]):
+        length=actual[name]['length_m']
+        low,high=(100,106) if name=='Pocket' else (392,408)
+        assert low<length<high,(name,length)
+        assert actual[name]['max_jump_m']<.052
+        assert all(f.shape.disjoint(line.buffer(1.05)) for f in ENTRIES)
+        peaks=[]
+        count=0
+        for offset in (-1.05,0.,1.05):
+            path=line.offset_curve(offset)
+            d=np.linspace(.2,path.length-.2,1+int(np.ceil(path.length/.31)))
+            xy=sh.get_coordinates(sh.line_interpolate_point(path,d))
+            z=surface.query(xy,['site'],paved=True)
+            assert np.isfinite(z).all(),(name,offset,xy[~np.isfinite(z)][:4])
+            assert abs(np.diff(z)).max()<.049,(name,offset,abs(np.diff(z)).max())
+            steps=round(10./(d[1]-d[0]))
+            peaks.append(np.max(abs(z[steps:]-z[:-steps])/(d[steps:]-d[:-steps]))*100)
+            count+=len(d)
+        assert max(peaks)<8.6,(name,peaks)
+        results[name]=dict(paving_samples=count,max_grade_10m_pct=round(float(max(peaks)),2))
+    assert 315<WEST.triangle.area<380 and WEST.triangle.disjoint(PARK)
+    rooms=[n['extras']['levels'] for n in g.nodes
+           if n['extras'].get('parent_osm')=='way/381465666' and n['extras'].get('bay_type')=='loggia']
+    assert rooms==[7]*10,rooms
+    # Test vertices and triangle centres at the designed 4 mm separation.
+    spans=[]
+    for i,n in enumerate(g.nodes):
+        if not n['extras'].get('west_road') or n['extras']['role']!='detail':continue
+        for part in g.parts(i):
+            if part.material in ('white','lane'):
+                v=enu(g.world(i,part))
+                spans.extend(v)
+                spans.extend(v[part.indices].mean(axis=1))
+    marks=np.unique(np.asarray(spans).round(4),axis=0)
+    height=surface.query(marks[:,:2],['site'],paved=True)
+    delta=marks[:,2]-height
+    assert np.all(np.isfinite(delta)) and abs(delta-.004).max()<.0005,(delta.min(),delta.max())
+    results['markings']=dict(checks=len(marks),max_above_m=round(float(delta.max()),4))
+    return results
+
+
 def sections(folder,g):
     src=read(folder,'routes')
     terrain=read(folder,'terrain')
@@ -268,7 +316,8 @@ def sections(folder,g):
     assert abs(steps['change_m']-.75)<.02 and steps['max_jump_m']<=.155
     assert abs(ramp['change_m']-1.06)<.02 and ramp['max_jump_m']<.02
     from interiors import library_audit,taohua_audit,alumni_audit
-    return dict(crossings=crossings(sampler),alumni_site=alumni_audit.site(sampler),
+    return dict(west_walks=west_walks(sampler,actual,g),
+                crossings=crossings(sampler),alumni_site=alumni_audit.site(sampler),
                 taohua_site=taohua_audit.site(sampler),
                 library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
                 section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),

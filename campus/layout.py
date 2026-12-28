@@ -16,6 +16,7 @@ import xiao_grade
 import northwest
 from interiors import library_plan as ylib, taohua_plan as peach, alumni_plan as history
 import lunan
+from west_road import Approach
 
 ROOT = HERE.parent
 OUT = ROOT / 'output' / 'campus'
@@ -213,6 +214,9 @@ def entry(c,i,g,p):
             refs+=' / HTW'
             notes='北向阳台设铝合金推拉窗，层数待核。'
         if i in (381465675,381465644) or '公寓33栋' in name:refs+=' / SHBATH'
+        if i==381465666:
+            refs+=' / JJWP1113-03'
+            notes='竣工照临路一侧为浅弧形实栏阳台。按层数、走向与道路位置推定为 33 栋北侧，楼号、分组与开间仍待核实。'
         if i in (381465638,381465656):
             refs+=' / SQUARE / SQUAREN-01 / SQUAREV-02 / SQUAREV-03'
             notes='朝升华服务广场的原架空层设店面，按照片推测与街道间的落差。模型层数含可见的商业层。'
@@ -244,6 +248,7 @@ NORTH_ROADS=list(lunan.lanes(peach.road(c,i,g,p) for c,k,i,g,p in FEATURES if k=
 for g in sh.get_parts(GEOM[1030743549].difference(BORDERS['XX'])):
     if g.length>0:
         NORTH_ROADS.append(('LINK',1030743549,g,TAGS[1030743549]))
+WEST=Approach(NORTH_ROADS)
 SPAN=GEOM[382796826]
 FOOTHILLS=GEOM[57009806].difference(BORDERS['YL'].buffer(.015))
 ASCENT=GEOM[601741614]
@@ -486,6 +491,7 @@ class Ground:
         peach.terrace(self.z,X,Y)
         history.terrace(self.z,X,Y)
         lunan.arrange(self.z,X,Y,NORTH_ROADS)
+        WEST.grade(self.z,X,Y,ENTRIES)
         self.sport_approach(X,Y)
         # Remove sub-centimetre noise on ground floors without quantising slopes.
         self.z=np.where(np.abs(self.z-np.rint(self.z))<.015,np.rint(self.z),self.z)

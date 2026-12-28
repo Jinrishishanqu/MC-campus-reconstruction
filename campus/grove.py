@@ -96,15 +96,16 @@ def draw(ground,flights):
     m.finish()
     m=Mesh(group,'麓南 · 西围墙骑行道与停放区',campus='LN',role='detail',refs='QPLAZA / OSM',
            basis='改造报道与围墙内地图小路',notes='骑行道中段沿地图步行道，首尾衔接及停放区数量、位置为示意。')
-    for a,b in zip(RIDE.coords,RIDE.coords[1:]):
+    for segment,(a,b) in enumerate(zip(RIDE.coords,RIDE.coords[1:])):
         x,y=a
         u,v=b
         length=hypot(u-x,v-y)
-        for j in range(0,int(length)-2,6):
+        # Leave the shared west-road junction unmarked.
+        for j in range(6 if segment==0 else 0,int(length)-2,6):
             def pt(d):
                 e,n=x+(u-x)*d/length,y+(v-y)*d/length
-                return e,n,ground(e,n)+.076
-            m.beam(pt(j),pt(j+2.2),.11,'lane',.05)
+                return e,n,ground(e,n)+(.012 if segment==0 else .076)
+            m.beam(pt(j),pt(j+2.2),.11,'lane',.031 if segment==0 else .05)
     for x,y,a in BIKES:
         l=Local(m,x,y,pi-a)
         z=ground(x,y)

@@ -16,8 +16,54 @@ W=3.6
 DEPTH=.454
 
 
+def curved_loggia(l, floors):
+    """Shenghua 33, estimated pairs of rooms on the north side.
+    The core is set back here, so the rail has a real recess behind it."""
+    for floor in range(floors):
+        z = floor*H
+        dark = 'dark' if not floor else 'cool'
+        l.block(0,.65,W,1.38,z-.06,z+.125,'coping')
+        l.block(0,.63,W,1.49,z+H-.25,z+H,'cool')
+        for side in (-1,1):
+            x = side*1.29
+            l.block(x,.94,1.02,.95,z,z+H,dark)
+            # Two narrow, deeply set lights between successive openings.
+            for dx in (-.354,.354):
+                l.block(x+dx,.187,.31,.603,z,z+H,dark)
+            l.block(x,.187,.41,.603,z,z+1.15,dark)
+            l.block(x,.187,.41,.603,z+2.25,z+H,dark)
+            c.sash(l,x,.045,z+1.15,.414,1.1,1,1,trim='aluminium',pane='resglass')
+            l.block(x,-.131,.459,.11,z+1.072,z+1.15,'tile')
+            c.sash(l,.384*side,1.219,z+.13,.764,2.416,2,2,trim='sash',pane='dayglass')
+        l.block(0,1.19,1.56,.23,z+2.55,z+H,'tile')
+        l.block(0,-.094,W,.089,z+.17,z+.32,'seam')
+        l.block(0,-.07,W,.078,z+H-.22,z+H-.108,'tileline')
+        # Curved tiled parapet, coping, guard and underside of the slab.
+        def edge(t):
+            return .804*t, -.113-.428*(1-t*t)
+        for k in range(12):
+            x,y = edge(k/6-1)
+            a,b = edge((k+1)/6-1)
+            l.face([(x,y,z+.126),(a,b,z+.126),(a,.06,z+.126),(x,.06,z+.126)],'base')
+            l.face([(x,.06,z-.035),(a,.06,z-.035),(a,b,z-.035),(x,y,z-.035)],'tile')
+            for lo,hi,key in [(-.04,.14,'seam'),(.14,.91,dark),(.91,.972,'tileline')]:
+                l.face([(x,y,z+lo),(a,b,z+lo),(a,b,z+hi),(x,y,z+hi)],key)
+                l.face([(x,y+.112,z+hi),(a,b+.112,z+hi),(a,b+.112,z+lo),(x,y+.112,z+lo)],key)
+            l.face([(x,y,z+.972),(a,b,z+.972),(a,b+.112,z+.972),(x,y+.112,z+.972)],'tile')
+            l.beam((x,y+.05,z+1.142),(a,b+.05,z+1.142),.028,'metal')
+            if k%3==0:
+                l.block(x,y+.05,.025,.038,z+.96,z+1.143,'metal')
+        if not floor:
+            for j in range(9):
+                l.block(0,-.12,1.56,.047,z+1.17+.178*j,z+1.282+.178*j,'shade')
+    # Extend the skirt under the recessed bays on the lower end of the slope.
+    l.block(0,.02,W,.32,-.81,.1,'shade')
+
+
 def section(l,kit):
     n,wall,mode=kit
+    if mode=='loggia':
+        return curved_loggia(l,n)
     old=wall in ('clay','brick')
     trim='plaster' if old else 'galv' if mode in ('stair','studio') else 'tileline'
     for floor in range(n):
@@ -108,6 +154,11 @@ def exterior(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
     if core.is_empty:
         m.prism(p,0,h,'base','roof')
         return
+    loggias=m.props['osm']=='way/381465666'
+    if loggias:
+        from shapely.geometry import LineString
+        x,y,a,d=next(t for t in dirside(p) if t[3]>60 and cos(t[2])<0)
+        core=core.difference(LineString([(x,y),rot(x,y,a,d,0)]).buffer(1.31,cap_style=2))
     m.prism(core,.043,h-.212,wall)
     rim=p.buffer(.273,join_style=2,mitre_limit=2)
     m.prism(rim,h-.26,h,'ivory','roof')
@@ -121,7 +172,7 @@ def exterior(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
     ident=m.props['osm']
     i=int(ident.split('/')[1])
     front=max(sides,key=lambda t:t[-1]) if sides else None
-    if i in (381465644,381465645,381465648,381465652,381465678,381465654):
+    if i in (381465666,381465644,381465645,381465648,381465652,381465678,381465654):
         front=max(sides,key=lambda t:t[3]*(1+.536*cos(t[2])))
     for edge in sides:
         x,y,a,d=edge
@@ -133,12 +184,13 @@ def exterior(m,p,n,h,wall,*,step=3.6,flat=False,elevation=0):
         gap=min(.176,d*.044)
         for u in (gap/2,d-gap/2):
             l.block(u,.228,gap,.47,.186,h-.23,wall)
-        bays=max(1,round((d-2*gap)/step))
+        arched=loggias and d>60 and cos(a)<0
+        bays=10 if arched else max(1,round((d-2*gap)/step))
         span=(d-2*gap)/bays
         entry=(edge==front and d>13.7 and n>=2 and m.props['style'] not in ('red','office','dining','tiered'))
         for k in range(bays):
             u=gap+(k+.5)*span
-            mode=section_kind(m,p,a,d,k,bays,flat,wall)
+            mode='loggia' if arched else section_kind(m,p,a,d,k,bays,flat,wall)
             if d<=15 and m.props['style']=='shenghua-flat' and bays>2 and k!=bays//2:
                 l.block(u,.201,span,.528,.246,h-.18,wall)
                 continue

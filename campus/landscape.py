@@ -5,6 +5,8 @@ import approach
 import forecourt
 import library_green
 import lunan_gardens as terraces
+import west_road
+from layout import WEST
 from terrain_cells import Cells
 from interiors import library_plan as ylib, taohua_plan as peach
 import grove
@@ -130,11 +132,11 @@ def games(ground):
 
 
 def grounds(ground):
-    roads=approach.road_shapes()
-    paths=[]
+    roads=[*approach.road_shapes(), WEST.asphalt]
+    paths=[WEST.walks]
     roadside=[]
     for c,i,g,p in NORTH_ROADS:
-        if i==382796826:continue
+        if i==382796826 or i in west_road.PAIR:continue
         if i==970154490:
             roads.extend([forecourt.parking(),LineString([g.coords[0],g.interpolate(g.length-2.958)]).buffer(2.44,cap_style=2)])
             continue
@@ -157,7 +159,6 @@ def grounds(ground):
         (2.62,[(-361,829),(-367,827),(-376,825),(-382,813)]),
         (2.75,[(-337.3,872.73),(-340,880),(-332,892),(-313,895)]),
         (2.745,[(-311.18,868.86),(-311.6,872.52),(-307,881),(-300,887)]),
-        (4.2,[(-566,778),(-566,731),(-564,714),(-534,713),(-534,727)]),
         (3.4,[(-552,698),(-552,713)]),(4.3,[(-324,955),(-324,983)]),
         (4.1,[(-337,495),(-337,504)]),(4.1,[(-337,553),(-337,577)]),
         (3.9,[(-386,336),(-386,380)]),
@@ -179,6 +180,7 @@ def grounds(ground):
     paths.extend(terraces.paths())
     paths.append(ASCENT.buffer(1.49))
     plazas=[g for _,k,i,g,p in FEATURES if k=='paving']
+    plazas.append(WEST.seats)
     plazas.extend(residence.courts())
     plazas.extend(terraces.plazas())
     plazas.extend([grove.TOP,grove.PLAZA,box(-956,1983,-910,2010),
@@ -189,7 +191,7 @@ def grounds(ground):
         box(-529,495,-435,544),box(-394,1014,-367,1047),box(-1141,1957,-1083,1992),
         box(-593,503,-524,556),box(-569,497,-534,513),box(-1113,1618,-1080,1642),
         box(-1044,1806,-1002,1830),box(-882,1831,-847,1852),box(-1108,1383,-1071,1402),
-        box(-543,712,-525,730),box(-330,961,-314,970),
+        box(-543,712,-525,722.7),box(-330,961,-314,970),
         box(-400,341,-376,351),box(-349,497,-321,505)])
     tr=[LineString([rot(x,y,a,0,-41*s),rot(x,y,a,0,41*s)]).buffer(47.55*s)
         for x,y,a,s in TRACKS.values()]
@@ -220,8 +222,10 @@ def grounds(ground):
     plaza=sh.union_all(plazas).difference(lawn.buffer(-.1))
     # One mutually exclusive subdivision avoids coincident surface triangles.
     woodland=ASCENT.buffer(17).difference(ASCENT.buffer(1.62))
-    layers=[(wet,'water'),(roads,'road'),(paths,'paver'),(walk.buffer(1.16).difference(woodland),'path'),
-            (plaza,'plaza'),(sh.union_all(greens),'lime')]
+    gardens=sh.union_all([WEST.island,WEST.triangle,WEST.garden])
+    shoulders=walk.buffer(1.16).difference(sh.union_all([woodland,gardens,WEST.seats]))
+    layers=[(wet,'water'),(roads,'road'),(paths.difference(WEST.seats),'paver'),(shoulders,'path'),
+            (plaza,'plaza'),(sh.union_all([gardens,*greens]),'lime')]
     layers.insert(0,(sh.union_all([*tr,courts.LNCOURTS]),'base'))
     flights=list(trails.flights(ground))
     # The basement now has an open stair to the ground floor.
@@ -235,7 +239,7 @@ def grounds(ground):
     for _,bed,*_ in flights:
         bank(groundmesh,bed,ground,.003,ground(*bed.centroid.coords[0])-4.8)
     tc=peach.apron().buffer(.9)
-    cells=Cells(total.bounds,terraces.FINE.union(ylib.SITE).union(tc.buffer(3)),
+    cells=Cells(total.bounds,terraces.FINE.union(WEST.fine).union(ylib.SITE).union(tc.buffer(3)),
                 terraces.STEPS.union(ylib.BANKS).union(tc))
     for patch,key in layers:
         s=left.intersection(patch)
@@ -250,6 +254,8 @@ def grounds(ground):
                 bank(m,g,ground,0,z-.062)
         else:
             surface(m,s,ground,0,key,cells)
+            if key=='road':
+                west_road.furnish(WEST,ground,roads,paths,ENTRIES,np.asarray(m.v)[np.asarray(m.f)])
         m.finish()
     surface(groundmesh,left,ground,0,'lawn',cells)
     groundmesh.finish()
@@ -269,6 +275,7 @@ def grounds(ground):
     grove.draw(ground,flights)
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
+    excludes.append(WEST.fine.buffer(1.6))
     excludes.append(ylib.world(box(-42.15,-43,42.15,32.34)))
     excludes.append(ylib.world(box(-11.,31.,11.,57.72)))
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])

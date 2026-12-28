@@ -146,11 +146,13 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()
             if not quick:
-                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp']:
+                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket']:
                     page.select_option('#line',key)
                     stops=page.locator('#stops button')
                     assert stops.count()==5
-                    assert page.locator('#sources a[href*="changsha.hnsggzy.com"]').count()
+                    source={'Pocket':'gonghui.csu.edu.cn','WestRoad':'jjc.csu.edu.cn',
+                            'WestReturn':'jjc.csu.edu.cn'}.get(key,'changsha.hnsggzy.com')
+                    assert page.locator(f'#sources a[href*="{source}"]').count()
                     stops.first.click()
                     start=page.locator('#grade').inner_text()
                     stops.last.click()

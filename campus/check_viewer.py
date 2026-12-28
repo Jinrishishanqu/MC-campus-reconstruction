@@ -3,7 +3,7 @@ import argparse
 import mimetypes
 from pathlib import Path
 from urllib.parse import urlsplit
-from PIL import Image,ImageStat
+from PIL import Image,ImageChops,ImageStat
 from playwright.sync_api import sync_playwright
 
 from layout import OUT
@@ -98,6 +98,27 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     assert page.locator('#host').input_value()=='way/'+str(owner)
                     assert page.locator('#floorOnly').is_disabled()
                     shot(key.lower())
+                view('s/Lengths')
+                assert page.locator('#floors button').count()==2
+                shot('pool')
+                view('s/Match')
+                assert page.locator('#floors button').count()==3
+                shot('match')
+                for name,key in [('training','a/Practice'),('volley','s/VolleyDrill'),
+                                 ('drill','s/BasketDrill'),('shuttle','a/SideShuttle')]:
+                    view(key)
+                    assert page.locator('#inside').input_value()==key
+                    assert '已收起' in page.locator('#note').inner_text()
+                    shot(name)
+                view('s/Match')
+                assert '已收起' not in page.locator('#note').inner_text()
+                shot('matchAgain')
+                # Returning to match mode must also put the kits back in
+                # storage and re-deploy every seat. Ignore UI on the left.
+                with Image.open(save/'match.png') as before,Image.open(save/'matchAgain.png') as after:
+                    delta=ImageChops.difference(before.convert('RGB'),after.convert('RGB'))
+                    diff=ImageStat.Stat(delta.crop((605,60,1390,850))).mean
+                    assert max(diff)<.5,('changed after training',diff)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()

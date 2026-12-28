@@ -58,7 +58,7 @@ def room(l,number,label,*,refs=None,evidence='平面拟合',notes=None,ceiling=F
     if ob:ob.location.z=base
 
 
-def item(l,key,x,y,z,angle=0,variant=0,scale=1,*,name=None):
+def item(l,key,x,y,z,angle=0,variant=0,scale=1,*,name=None,**fields):
     e=l.m.props
     unit=e['unit']
     p=l.xyz(x,y,z+e.get('base_m',0))
@@ -69,7 +69,7 @@ def item(l,key,x,y,z,angle=0,variant=0,scale=1,*,name=None):
     if key in ('meal','vrchairs','libdesk'):meta['positions']=4
     if key in ('tables','deskbank'):meta['positions']=2
     if key in ('council','seat403','seat407','bowchair'):meta['positions']=1
-    place(e['campus'],key,p,l.a+angle,scale,variant,'inside',**meta)
+    place(e['campus'],key,p,l.a+angle,scale,variant,'inside',**meta,**fields)
 
 
 def panel(l,x0,x1,y,b,t,key='roomwall',holes=(),depth=.17):

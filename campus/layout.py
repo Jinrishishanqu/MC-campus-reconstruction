@@ -477,6 +477,8 @@ class Ground:
             bed=axis.buffer(47.5*s)
             if c=='LN':bed=bed.union(LNCOURTS)
             self.hardscape(X,Y,bed,TRACK_LEVEL[c])
+        from interiors import arena_plan as halls
+        self.hardscape(X,Y,halls.footprint(),PADS[halls.ANNEX])
         self.hardscape(X,Y,GEOM[1184141286].convex_hull,.10)
         self.hardscape(X,Y,sh.union_all([GEOM[382863552],GEOM[1029568860],
                          box(-837,191,-702,232),box(-822,190,-679,193),

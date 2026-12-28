@@ -232,7 +232,7 @@ def sections(folder,g):
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
     assert all(state['over_15_pct']==0 for state in terrain['streets'].values()),terrain['streets']
     assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                                for name in ('waterfront','entrance','lunan','xiaoxiang')}
+                                for name in ('waterfront','entrance','lunan','xiaoxiang','arenas')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']

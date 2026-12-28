@@ -7,7 +7,7 @@ from assemble import *
 from layout import GEOM
 
 
-def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False):
+def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False,halls=False):
     bpy.ops.wm.open_mainfile(filepath=str(scene.resolve()))
     for m in bpy.data.materials:
         geometry.MATERIALS[m.name]=m
@@ -17,7 +17,12 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False):
     assert len(items)==len(ids)
     names=[OIDS[e.i] for e in items]
     if teaching:names.extend(['way/'+str(i) for i in (382786880,382796822,382796818,381902395)])
+    if halls:names.extend(['way/'+str(i) for i in arenas.IDS])
     def chosen(o):
+        if halls and '两馆广场 · 弧形大阶梯' in o.name:return True
+        if halls and o.get('family')=='bike':
+            x,y,_=o.location
+            if -535<x<-501 and -13<y<40:return True
         if sports and o.get('role')=='pitch':return True
         if bridge and ('清水路 · 过街天桥' in o.name or o.get('skybridge')):return True
         if lakes and (o.get('waterside') or '曲桥与亭' in o.name):return True
@@ -36,6 +41,12 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False):
         for ob in set(bpy.context.scene.objects)-n0:
             if not ob.get('role'):ob['role']='building' if ob.get('osm') else 'attachment'
             terraces.move(ob,ground)
+    if halls:
+        arenas.halls()
+        for ob in set(bpy.context.scene.objects)-n0:
+            if ob.get('osm') in names:
+                ob['role']='building'
+                ob['campus']='XX'
     if lakes:
         import waterside
         waterside.model(ground)
@@ -68,6 +79,7 @@ if __name__=='__main__':
     p.add_argument('--lakes',action='store_true')
     p.add_argument('--bridge',action='store_true')
     p.add_argument('--sports',action='store_true')
+    p.add_argument('--halls',action='store_true',help='Use a base with the two pool excavations for water-level tests')
     p.add_argument('--views',nargs='+',required=True)
     p.add_argument('--device',default='CPU')
     p.add_argument('--width',type=int,default=1130)
@@ -76,5 +88,5 @@ if __name__=='__main__':
     a=p.parse_args()
     assert a.out.resolve()!=a.source.resolve().parent
     a.out.mkdir(exist_ok=True,parents=True)
-    replace(a.source,a.ids,a.teaching,a.lakes,a.bridge,a.sports)
+    replace(a.source,a.ids,a.teaching,a.lakes,a.bridge,a.sports,a.halls)
     render(a.out.resolve(),a.views,a.width,a.samples,'',a.device,a.clay)

@@ -57,7 +57,6 @@ VIEWS={
     'NorthPond':((-1102,1980,32),115,22,38,.66),
     'Hillside':((138,-679,2),199,33,22,.588),
     'Court':((-446,48,8),162,30,47,.81),
-    'Swim':((-541,83,3),110,36,52,.79),
     'Ridge':((-1083,1819,31),1275,35,15,.429),
     'Crossing':((-365,-532,0),267,-35,47,.775),
     'Cut':((-603,-290,0),183,38,57,.7),
@@ -171,8 +170,8 @@ STREETS={
     'Truss':('教学楼间连廊',(61,-516,1.15),(85,-516,8.25),18),
 }
 
-from interiors.cameras import presets, CUTS, LIGHTS, INTERIOR
+from interiors.cameras import presets, CUTS, LIGHTS, INTERIOR, SPORT_LAYOUTS
 presets(VIEWS,STREETS)
-for key,owner in [('Lecture',272333087),('Court',983556518),('Swim',1253865410)]:
+for key,owner in [('Lecture',272333087),('Court',983556518)]:
     CUTS[key]=(owner,1)
     INTERIOR[key]=(owner,1,next(title for k,title,_ in MENU if k==key))

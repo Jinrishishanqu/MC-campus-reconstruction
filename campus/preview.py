@@ -72,6 +72,7 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
     data=dict(version=version or folder.name,sha256=sha,size=len(packed),rawBytes=len(glb),
               buildings=report['roles']['building'],aerial=angles,street=cfg['STREETS'],
               rooms=indoor,levels=floors,routes=trips['profiles'],links=refs,stats=stats,
+              sports=cfg['SPORT_LAYOUTS'],
               datum=take('metrics')['terrain_datum_m'])
     return packed,data
 

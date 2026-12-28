@@ -175,9 +175,28 @@ export async function loadScene(scene){
   proxy.frustumCulled=false;
   scene.add(proxy);
   const frustum=new T.Frustum(),vp=new T.Matrix4();
-  let lastClay=null;
+  let lastClay=null,lastSport=null;
+  const kit=records.filter(r=>r.e.deploy).map(r=>[r,r.matrix.clone()]);
   function update(camera,options){
     const {cut,indoor,tree,ridge,works,white,eye,span}=options;
+    // Move stored, shared fixtures in the same ENU frame as Blender.
+    // Refresh world boxes as well so picking and frustum tests stay correct.
+    if(options.sport!==lastSport){
+      lastSport=options.sport;
+      for(const [r,home] of kit){
+        const {e,matrix}=r,b=meshes[r.mesh];
+        matrix.copy(home);
+        if(lastSport&&(e.deploy==='practice'||e.deploy===lastSport)){
+          matrix.elements[12]+=e.practice_dx;
+          matrix.elements[14]-=e.practice_dy;
+        }
+        r.box.copy(b.box).applyMatrix4(matrix);
+        if(b.instances.length===1)for(const obj of b.parts){
+          obj.matrix.copy(matrix);
+          obj.matrixWorldNeedsUpdate=true;
+        }
+      }
+    }
     const changed=lastClay!==white;
     lastClay=white;
     const at=eye||camera.position;
@@ -187,6 +206,7 @@ export async function loadScene(scene){
     frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const visible=r=>{
       const {e}=r;
+      if(options.sport&&e.folds)return false;
       if(cut)return e.role==='inside'&&!e.ceiling&&r.id===cut.parent&&e.storey===cut.storey;
       if(e.role==='ridge')return ridge;
       if(e.role==='works'&&!works)return false;
@@ -197,7 +217,7 @@ export async function loadScene(scene){
         if(e.family&&!['outdoorunit','academicwindow'].includes(e.family)&&
            !indoor&&span>420)return false;
         if(indoor&&e.family&&r.id===indoor.parent&&e.storey!==indoor.storey&&
-           !['academicwindow','outdoorunit'].includes(e.family))return false;
+           !['academicwindow','outdoorunit','tier','shotclock','game_net','shuttle'].includes(e.family))return false;
       }
       if(e.role==='trees'){
         const a=r.matrix.elements;

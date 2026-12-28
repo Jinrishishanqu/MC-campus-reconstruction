@@ -54,7 +54,7 @@ def halls():
             if G[1253865411].contains(Point(dx,dy)):m.block(dx,dy,.9,.9,0,5.35,'tile')
     m.finish()
 
-def bowl(passages=None):
+def bowl(passages=None,*,legacy_masts=True):
     m=register(17880215,'新校体育场 | 环形看台',SPORT,'看台',12.8,'轮廓拟合','OSM / P4-05 / P7-08','看台层数、座席色带及标高示意')
     p=G[17880215]
     if passages is not None:
@@ -90,7 +90,8 @@ def bowl(passages=None):
             m.beam(f,node(n,0),1.18,'light')
             m.beam((f[0],f[1],f[2]-2),(*node(n,0)[:2],node(n,0)[2]-2),.45,'light')
             m.beam((f[0],f[1],f[2]-2),node(n,0),.25,'metal')
-    for x in [-755,-586]:
+    # The combined campus model checks the plaza lighting separately.
+    for x in ([-755,-586] if legacy_masts else []):
         for y in [-176,18]:
             m.block(x,y,.9,.9,0,30,'metal')
             m.block(x,y,6.3,.85,29,32,'tile')

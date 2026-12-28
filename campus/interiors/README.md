@@ -71,3 +71,19 @@ $py = '.venv/Scripts/python.exe'
 在 [library_plan.py](library_plan.py) 维护层标高、洞口、梯跑、庭院和书架排布。构建入口为 [yuelu_library.py](yuelu_library.py)。[library_flow.py](library_flow.py) 处理连通，[library_skin.py](library_skin.py) 处理立面，[library_north.py](library_north.py) 处理北门与山坡步桥，[library_roof.py](library_roof.py) 处理屋顶平台、采光窗和屋盖，[library_rooms.py](library_rooms.py) 划分阅览及服务空间，[library_furniture.py](library_furniture.py) 建立共享家具。[library_audit.py](library_audit.py) 对导出几何、屋面开口、台阶和地面做抽样检查。
 
 快速核对可用视图 `WalkBookAerial`、`WalkBookSteps`、`WalkBookCourt`、`WalkBookReport`、`WalkBookDesk`、`WalkBookBar`、`WalkBookRows`、`WalkBookWell` 和 `WalkBookForeign`。楼层图从 `YueLibB` 到 `YueLib10`。沿 `BookSteps` 看南广场到二层，沿 `BookNorth` 看北坡到二层。另有 `WalkBookNorth`、`WalkBookDoors`、`WalkBookLights`、`WalkBookRoof`。
+
+## 潇湘体育馆与游泳馆
+
+[两馆图件与照片](../工程图件.md#潇湘体育馆与游泳馆)分开核对屋盖、标高、座椅和水面。详图与推断保留在各构件的 refs、basis 和 notes。室内楼层是观察分组。
+
+| 楼层 | 已建模内容 | 来源与局限 |
+| --- | --- | --- |
+| 主馆一层 | 比赛地板、可收看台、球架、计时器、发布厅和辅助用房 | 首层木地板按约 5513 平方米布置。房间位置、器械和灯具为示意 |
+| 主馆二层 | 观众入口、固定看台、环廊、折返梯 | 二层外走道对照总图，室内席位为按总数拟合的分区 |
+| 主馆三层 | 上部两色看台、两侧训练场、屋架和吊顶 | 展开时覆盖练习区。未细分局部更高的配套楼层 |
+| 副馆一层 | 比赛池、训练池、出发台、泳道、看台、部分更衣空间 | 场地地面实际开洞。池内能看到池底，池下设备区未划分 |
+| 副馆二层 | 前廊、双排十四片羽毛球场、屋盖和高窗 | 玻璃门洞和前坪据航拍拟合。未按实测划出全部辅助用房 |
+
+[arena_plan.py](arena_plan.py) 定义两馆局部坐标、池底开挖和台阶。[arenas.py](../arenas.py) 与 [arena_skin.py](../arena_skin.py) 建立两层步道、外墙与屋架外壳。[aquatics.py](aquatics.py)、[competition.py](competition.py)、[bleachers.py](bleachers.py) 和 [arena_games.py](arena_games.py) 负责室内。检查全景 GLB 时，[arena_audit.py](arena_audit.py) 读取椅架脚点、池面与池底、台阶和挑廊，并逐个核对训练器材的收放位置。
+
+在预览按 `WalkMatch`、`WalkVolleyDrill`、`WalkBasketDrill`、`WalkSideShuttle` 切换比赛、四片排球、两片篮球及侧台八片羽毛球训练布置。过场通过显示状态和器材位置切换，未制作收放机械动画。普通 GLB 软件和 Blender 打开时为比赛状态，网页和渲染脚本用同一组布置元数据。用 `WalkFront`、`WalkNameWall`、`WalkFolded` 看外墙和两馆关系。用 `WalkLengths`、`WalkRacing`、`WalkShuttles` 核对水面、出发台和上层净高。

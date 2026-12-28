@@ -80,17 +80,20 @@ function displayRoom(unit,key){
   $('floors').replaceChildren(...floorBtns);
   const select=$('inside');
   select.replaceChildren(new Option('本层剖面',floorKey(unit)));
-  for(const a of anchors.filter(v=>v.room===unit&&v.key.startsWith('s/'))){
+  for(const a of anchors.filter(v=>v.room===unit&&(v.key.startsWith('s/')||cfg.sports?.[aliasFor(v.key)]))){
     select.add(new Option(a.caption,a.key));
   }
-  select.value=key.startsWith('s/')?key:floorKey(unit);
+  select.value=(key.startsWith('s/')||state.sport)?key:floorKey(unit);
   $('parts').textContent=[...new Set(parts.filter(p=>!p.includes('推定')))].join('、');
   $('floorOnly').disabled=!!state.cut;
   $('floorOnly').onclick=()=>openView(floorKey(unit));
   $('outside').onclick=()=>openView('b/'+targets.get(parent));
-  const title=state.cut?shortName(unit)+' · '+label(storey):cfg.street[key.slice(2)][0];
+  const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(storey)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if(parent==='way/983556518'&&cfg.sports){
+    text=state.sport?'红、蓝活动看台已收起。练习场和移动器材位置按可用空间拟合。':'采用开馆时的看台总数，分区排布为推定。切换到训练视角可收起红、蓝看台。';
+  }
   if(state.cut)text+='已移开屋顶和其余楼层。';
   else text+='移动为自由观察，不含碰撞限制。';
   note(title,text,unit.refs);
@@ -361,7 +364,7 @@ function openView(key,collapse=true){
   disposeFocus();
   clearProfile();
   const category=isRoute?'route':unit?'room':'scene';
-  Object.assign(state,{current:key,mode:category,cut,indoor:unit,selected});
+  Object.assign(state,{current:key,mode:category,cut,indoor:unit,selected,sport:cfg.sports?.[aliasFor(key)]||null});
   let center,span=0,az=15,tilt=38,ratio=.63,position,lens,title;
   $('sky').value=isA&&!unit?id:'';
   $('walk').value=isS&&!unit?id:'';

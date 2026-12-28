@@ -3,11 +3,19 @@ from contextlib import contextmanager
 
 import bpy
 
-from .cameras import CUTS,LIGHTS
+from .cameras import CUTS,LIGHTS,SPORT_LAYOUTS
 from geometry import MATERIALS
 
 
 def lamps():
+    if 'poolwater' in MATERIALS:
+        m=MATERIALS['poolwater']
+        bs=m.node_tree.nodes.get('Principled BSDF')
+        bs.inputs['Roughness'].default_value=.114
+        bs.inputs['Specular IOR Level'].default_value=.34
+        bs.inputs['Alpha'].default_value=.32
+        m.surface_render_method='BLENDED'
+        m.use_backface_culling=False
     for key,rough,metal in [('inox',.24,.52),('cafeceiling',.29,.33),('steamtable',.35,.59),
                             ('orangechair',.42,.06),('oak',.56,.13),('linoleum',.3,.11),
                             ('striplight',.19,.03)]:
@@ -29,7 +37,18 @@ def prepare(scene,name):
     hidden=[]
     temp=[]
     isolated=None
+    moved=[]
+    mode=SPORT_LAYOUTS.get(name)
     try:
+        if mode:
+            for o in scene.objects:
+                if name not in CUTS and o.get('folds') and not o.hide_render:
+                    hidden.append(o)
+                    o.hide_render=True
+                if o.get('deploy') in (mode,'practice'):
+                    moved.append((o,o.location.copy()))
+                    o.location.x+=o['practice_dx']
+                    o.location.y+=o['practice_dy']
         if name in CUTS:
             building,level=CUTS[name]
             owner='way/'+str(building)
@@ -38,7 +57,7 @@ def prepare(scene,name):
             # storey into a temporary, visible collection instead.
             selected=[o for o in scene.objects if o.type=='MESH' and not o.hide_render and
                       o.get('role')=='inside' and o.get('parent_osm')==owner and
-                      o.get('storey')==level and not o.get('ceiling')]
+                      o.get('storey')==level and not o.get('ceiling') and not (mode and o.get('folds'))]
             assert selected,name
             isolated=bpy.data.collections.new('Section · '+name)
             for o in selected:isolated.objects.link(o)
@@ -66,6 +85,7 @@ def prepare(scene,name):
             temp.append(obj)
         yield
     finally:
+        for o,pos in moved:o.location=pos
         if isolated:bpy.data.collections.remove(isolated)
         for o in hidden:o.hide_render=False
         for o in temp:

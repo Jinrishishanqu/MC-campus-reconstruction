@@ -37,12 +37,13 @@ nvidia-smi
 | 修改内容 | 入口 |
 |---|---|
 | 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py、northwest.py、xiao_grade.py、lunan.py |
+| 潇湘两馆与前坪 | arenas.py、arena_skin.py、interiors/arena_plan.py、interiors/aquatics.py、interiors/competition.py |
 | 田径场、球场、器械与接坡 | athletics.py、courts.py、court_parts.py、lunan_gardens.py |
 | 道路、水系、湖岸与山径 | landscape.py、grove.py、waterside.py、trails.py、terraces.py、terrain_cells.py |
 | 清水路天桥、过水桥、跨线桥与下穿段 | skybridge.py、spans.py、bridgework.py、crossings.py |
 | 潇湘教学区和学院 | schools.py、fan.py、south.py、faculties.py |
 | 岳麓山老建筑、麓南楼群 | heritage.py、axis.py、buildings.py、residence.py、envelope.py |
-| 室内与地标 | interiors/、approach.py、lecture.py、arenas.py、commons.py、pavilions.py |
+| 室内与地标 | interiors/、approach.py、lecture.py、commons.py、pavilions.py |
 | 麓南五、八舍楼层与家具 | interiors/dorm_plan.py、dormitories.py、dorm_fittings.py |
 | 在建工程 | works.py |
 | 细部构件和植物 | craft.py、fixtures.py、trees.py、understory.py、woodland.py |

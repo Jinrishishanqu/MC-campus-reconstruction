@@ -6,6 +6,7 @@ import shapely as sh
 from shapely.geometry import Point, LineString
 from layout import BORDERS,GEOM,PADS,HILLSIDE,BRIDGES,YUDAI,WATER_Z
 from crossings import OPEN,BELT,PASSAGES
+from interiors import arena_plan as halls
 from landscape import bank,surface
 from terrain_cells import Cells
 from geometry import Mesh,lines,rot
@@ -58,6 +59,16 @@ def site(ground,reserve):
     links.extend(court_walks)
     layers['paver'].extend(links)
     layers['plaza'].extend(court_aprons)
+    apron=halls.footprint().buffer(3.7,join_style=2)
+    # xxp4-04. The paving extends south-west to the foot of the name
+    # wall. Keep the local grade continuous under both colours of stone.
+    square=halls.plan(sh.Polygon([(-105,14),(-84,27),(-40,24),(-40,-77.8),
+                                   (-89,-77.8),(-95,-49),(-102,-22)]))
+    layers['plaza'].extend([apron,square,halls.plan(sh.box(-48,-77.8,51,63))])
+    for y,x0,x1,w in [(-69.5,-89.7,21.92,4.61),(-62.92,-91.32,21.92,3.61),
+                      (-45.52,-94.35,-55.16,3.21),(-30.12,-97.7,-48.05,3.58),
+                      (-14.13,-101.38,-53.2,3.4)]:
+        layers['paver'].append(halls.plan(sh.box(x0,y-w*.5,x1,y+w*.5)))
     layers['plaza'].extend([sh.box(147,-884,169,-871),sh.box(185,-885,209,-871)])
     # Light paving in front of A and on the circuit around D (T02, P7-05).
     lawncut=sh.box(34,-389,86,-373)
@@ -66,11 +77,14 @@ def site(ground,reserve):
     layers['road']=[g.difference(lowerwalk) for g in layers['road']]
     layers['paver'].extend([lowerwalk,LineString([(165,-675),(173,-661),(169,-651)]).buffer(1.84)])
     lake=data[0]
-    siteplan.plants(data,reserve=[*reserve,*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
+    siteplan.plants(data,reserve=[*reserve,apron,square.buffer(2.),halls.plan(sh.box(-48,-77,53,-54)),*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
                     sh.box(-10,-484,157,-461),HILLSIDE.buffer(3),BELT.buffer(2),
                     PASSAGES.buffer(6),Point(-805,-82).buffer(9),
                     sh.box(-654,312,-578,340),sh.box(-867,774,-841,805),
                     sh.box(145,-890,211,-866)],ground=ground,tree_sink=plant)
+    for i,(x,y,w) in enumerate(halls.BEDS):
+        for j,u in enumerate(np.linspace(x-w/2+1.32,x+w/2-1.32,3)):
+            plant('XX',*halls.world(u,y,.326),3.26+.45*math.cos(i*2+j),'park')
     # Subtract the next patch from the remaining ground. This also keeps
     # the larger triangles under curving streets from cutting through them.
     m=Mesh(siteplan.LAND,'潇湘校区 | 滨水地形',basis='公开高程平滑、校舍平台与水岸调整',
@@ -78,7 +92,7 @@ def site(ground,reserve):
            notes='全区参考总图室外标高。西南宿舍用地参照施工前的高程分布，玉带河东岸另据测图校正。')
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
-    left=campus.difference(OPEN)
+    left=campus.difference(OPEN).difference(halls.excavation())
     road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
               refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
     from courts import XXCOURTS

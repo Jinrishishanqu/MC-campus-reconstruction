@@ -46,8 +46,8 @@ def xiaoxiang(ground):
     schools.teaching(ground)
     architecture.library()
     architecture.others(south.REVISIONS,south.CUSTOM)
-    sport.halls()
-    sport.bowl(crossings.PASSAGES)
+    arenas.halls()
+    sport.bowl(crossings.PASSAGES,legacy_masts=False)
     terraces.site(ground,(*(p.buffer(3) for p in SITES.values()),geometry.box(714,-432,847,-400),
                             geometry.box(454,-755,530,-687),geometry.box(138,-769,205,-745),
                             geometry.box(402,-666,494,-594),geometry.box(480,-635,503,-600)))
@@ -55,7 +55,7 @@ def xiaoxiang(ground):
     for ob in bpy.context.scene.objects:
         if ob.type!='MESH':continue
         ob['campus']='XX'
-        if ob.get('role')=='fitting':
+        if ob.get('role') in ('fitting','inside','detail') and ob.get('parent_osm'):
             terraces.move(ob,ground)
             continue
         ob['role']=roles.get(ob['layer'][:2],'building')
@@ -209,7 +209,6 @@ def make(folder,export):
     axis.island(ground)
     crossings.build(ground)
     build_sites(ground)
-    arenas.generate()
     lecture.model()
     msg('Mountain background')
     mountain=ridge.generate(ground)
@@ -285,7 +284,7 @@ def render(folder,views,width,samples,suffix,device,clay=False):
                 seen.add(o.data)
                 slots=o.data.materials
                 for j in range(len(slots)):
-                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass') else mat
+                    slots[j]=clear if slots[j].name in ('sheetglass','iceglass','poolwater') else mat
         s=bpy.context.scene
         s.view_settings.exposure=-.09
         s.world.node_tree.nodes['Background'].inputs[1].default_value=.48

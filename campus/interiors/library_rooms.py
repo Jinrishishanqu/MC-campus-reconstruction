@@ -216,7 +216,7 @@ def collections(l,n,z,t):
 
 
 def offices(l,n,z,t):
-    label={7:'南楼 · 文献与检索教学空间',8:'南侧外文阅览、整理及会议空间',9:'顶层接待与办公'}[n]
+    label={7:'南楼 · 文献与检索教学空间',8:'南侧外文阅览、整理及会议空间',9:'九层接待与办公'}[n]
     with room(l,n,label,refs=READ if n==8 else 'YRCAD',evidence='维修前房间分区，家具推定',
               notes='南侧外文区由服务表和原图交叉确认。上层其他功能依图中旧名称，桌椅、柜体位置为拟合。') as r:
         limit=16.87 if n==9 else 35.78

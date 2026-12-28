@@ -1,7 +1,7 @@
 """Yuelu Shan library. Physical storeys, open light courts and a shared base."""
 import numpy as np
 from shapely.geometry import box
-from . import library_plan as p,library_skin as skin,library_flow as flow
+from . import library_plan as p,library_skin as skin,library_flow as flow,library_roof,library_north
 from . import library_rooms as rooms,library_furniture,furnish,academic
 from .core import room,solid,item
 
@@ -43,8 +43,8 @@ def build(m,e,l):
               notes='台阶两段及中间平台按二层蓝图校准。与馆前铺地的最后衔接、级数及踏面宽按图拟合。') as r:
         r.m.props['library_entry']=True
         skin.entrance(r)
-    skin.crown(l)
-    solid(l,p.plan(9),39.542,39.739,'ylstone')
+    library_roof.build(l)
+    library_north.build(l)
     roof=p.plan(8).difference(p.plan(9))
     solid(l,roof,33.975,34.2,'ylbase')
     for n,z in p.LEVELS.items():
@@ -55,8 +55,8 @@ def build(m,e,l):
             if n==2:r.m.props['library_entry']=True
             flow.floor(r,n,z)
             flow.stairs(r,n,z,t)
-            if n>=1:
-                skin.south(r,n,z,t)
+            if 1<=n<=9:
+                skin.south(r,n,z,min(39.70,t))
                 skin.rear(r,n,z,t)
                 if 2<=n<=6:flow.gallery(r,n,z,t)
                 if n==1:flow.side_halls(r,z,t)
@@ -71,5 +71,5 @@ def build(m,e,l):
             rooms.services(l,z,t)
             rooms.reading(l,z,t)
         if 3<=n<=6:rooms.collections(l,n,z,t)
-        if n>=7:rooms.offices(l,n,z,t)
-        lighting(l,n,t)
+        if 7<=n<=9:rooms.offices(l,n,z,min(t,39.70))
+        if n<10:lighting(l,n,min(t,39.70))

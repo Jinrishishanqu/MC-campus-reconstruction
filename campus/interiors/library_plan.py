@@ -15,9 +15,9 @@ TOWERS={1032071233:1,1032071234:-1}
 ANGLE=8.2
 ORIGIN=(-922.4684497564,1698.1957999377)
 BASE=21.
-LEVELS={-1:-6.,1:0.,2:4.50,3:9.,4:13.20,5:17.40,6:21.60,7:25.80,8:30.,9:34.20}
-TOP={**dict(zip(list(LEVELS)[:-1],list(LEVELS.values())[1:])),9:39.7}
-# Upper three storeys only occupy the south. No full-height northern twin.
+LEVELS={-1:-6.,1:0.,2:4.50,3:9.,4:13.20,5:17.40,6:21.60,7:25.80,8:30.,9:34.20,10:40.80}
+TOP={**dict(zip(list(LEVELS)[:-1],list(LEVELS.values())[1:])),10:44.4}
+# The south rises to a partial tenth floor. The north ends at six.
 HALF=35.925
 SIDES=(-1,1)
 WELL=box(-5.468,-5.869,5.50,10.139)
@@ -77,6 +77,10 @@ def grade(x,y,height,curves):
     edge=np.where(u<0,44.9,40.1)
     t=ease((edge-abs(u))/(edge-36.8))*ease((39-v)/12)*ease((v+61)/8)
     result=height+(BASE+z-height)*t
+    # Grade to the hillside end of the upper bridge only. A tight falloff
+    # at its west and east edges would leave a lip on the approach path.
+    tie=ease((23.-abs(u))/13.)*ease((v-35.)/9.)*ease((56.-v)/6.)
+    result+=(BASE+4.486+(v-44.5)*.012-result)*tie
     if scalar:return float(result)
     out=h.copy()
     out[sel]=result
@@ -106,7 +110,7 @@ class Stair:
 
 # The old prints give a pair of transverse stairs, two side stairs and a
 # central stair projecting into the atrium. The intermediate flights are fit.
-FRONT=[Stair(s*7.975,-10.435,-s*pi/2,2.84,5.03,-1,9,s<0) for s in SIDES]
+FRONT=[Stair(s*7.975,-10.435,-s*pi/2,2.84,5.03,-1,10,s<0) for s in SIDES]
 SIDE=[Stair(s*31.175,3.575,pi,2.26,5.14,1,7,s<0) for s in SIDES]
 MIDDLE=Stair(.016,10.139,pi,3.70,4.95,2,6)
 STAIRS=FRONT+SIDE+[MIDDLE]
@@ -124,6 +128,7 @@ def north_pier(x):
 
 def plan(n):
     if n==-1:return CELLAR
+    if n==10:return box(-13.245,-25.695,13.245,-7.275)
     if n==9:return box(-16.995,-24.7,16.995,-8.775)
     front=box(-HALF,-21.455 if n<=2 else -25.695,HALF,-8.775)
     if n==1:front=front.union(box(-5.745,-22.695,5.745,-21.1))
@@ -145,8 +150,8 @@ def slab(n):
     return plan(n).difference(sh.union_all(holes))
 
 
-SITE=world(box(-52,-62,50,40))
-BANKS=world(sh.union_all([box(35.6,-61,41,31),box(-46,-61,-35.6,31),box(-36,-51,36,-39)]))
+SITE=world(box(-52,-62,50,58))
+BANKS=world(sh.union_all([box(-16,36,16,56),box(35.6,-61,41,31),box(-46,-61,-35.6,31),box(-36,-51,36,-39)]))
 PIT=world(CELLAR.buffer(-.12,join_style=2))
 
 def stacks(n):

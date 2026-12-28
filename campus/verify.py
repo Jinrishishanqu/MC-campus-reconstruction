@@ -210,6 +210,8 @@ def sections(folder,g):
     assert -2.45<actual['DormRoad']['change_m']<-1.57
     assert actual['CourtRoad']['low_m']<3.61 and actual['CourtRoad']['high_m']>5.9
     assert all(actual[k]['max_jump_m']<.102 for k in ('CourtRoad','SouthRoad','DormRoad'))
+    north=actual['BookNorth']
+    assert -.72<north['change_m']<0 and north['max_jump_m']<.03,north['max_jump_m']
     steps=actual['BookSteps']
     assert abs(steps['change_m']-5.1)<.014 and steps['max_jump_m']<=.14,steps['max_jump_m']
     from interiors import library_audit

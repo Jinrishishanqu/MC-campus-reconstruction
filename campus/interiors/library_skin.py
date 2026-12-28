@@ -13,7 +13,7 @@ from . import library_plan as p
 
 PALETTE.update(ylstone='e6e3d9',yljoint='aaa9a1',ylbase='bbb7a8',ylalu='acb9bb',
     ylindigo='2d4553',ylbronze='9c4937',ylteal='52737d',ylfloor='dfded3',
-    libraryblue='2a5168',parchment='fcf5df',leather='966344',readgreen='315a55',
+    ylroof='595d5f',ylgrout='979896',libraryblue='2a5168',parchment='fcf5df',leather='966344',readgreen='315a55',
     libred='9e2432',warmoak='c69562',paperedge='eadcbf',booksteel='798886')
 
 
@@ -138,6 +138,9 @@ def rear(l,n,z,t):
                 (s*33.145,1.2,1.16,1.5,2)]
         door=[(s*29.09,1.2,2.24)]
         window_wall(l,a,b,10.215,z,t,lights,door)
+        if 2<=n<=5:
+            from .core import item
+            item(l,'outdoorunit',24.19*s,10.089,z+.098,variant=1)
         window_wall(l,a,b,-8.895,z,t,lights,door)
         k=shift(l,35.805*s,0,pi/2)
         window_wall(k,-21.455 if n<3 else -25.695,-8.895,0,z,t,[(-12.525,1.5,1.21,1.5,2)])
@@ -150,9 +153,8 @@ def rear(l,n,z,t):
             glazing=([(-3.98,2.8,1.,2.1,3),(5.37,2.8,1.,2.1,3)] if s<0 else
                      [(-5.317,5.475,.91,2.1,6),(.695,5.45,.91,2.1,6),(7.033,6.125,.91,2.1,7)])
             window_wall(k,-8.895,10.215,0,z,t,glazing)
-    glazing=[(s*x,w,.935,2.1,ceil(w/.997)) for s in p.SIDES for x,w in
-             ((8.325,2.1),(16.875,6.9),(24.375,6.9),(30.825,2.1))]
-    window_wall(l,-35.925,35.925,25.575,z,t,glazing,[(0,2.7,2.6)] if n==1 else [])
+    from .library_north import facade
+    facade(l,n,z,t)
 
 
 def tower(l,s):
@@ -211,30 +213,3 @@ def entrance(l):
     # Behind the raised sill, a slender channel supports the three characters.
     for z in (8.89,9.88):
         l.block(0,-21.536,8.03,.053,z,z+.036,'ylalu')
-
-
-def crown(l):
-    """The crown over the ninth floor is open at the sides below +39.70."""
-    for s in p.SIDES:
-        for u in (-20.625,-13.125,-5.625,5.625,13.125,20.625):
-            shaft(l,u,-17.22+s*7.13,.345,34.19,39.81,'ylstone',14)
-        l.block(s*22.85,-25.53,26.15,.347,34.16,35.60,'ylstone')
-        l.block(s*31.78,-25.543,8.29,.369,35.6,36.6,'ylstone')
-        l.block(s*35.78,-17.255,.29,16.88,34.16,36.6,'ylstone')
-        l.block(s*26.42,-8.934,19.01,.36,34.16,35.6,'ylstone')
-    for s in p.SIDES:
-        z=39.7
-        l.block(s*17.795,-17.125,8.79,17.68,z,41.9,'ylstone')
-        for v in (-25.86,-8.39):
-            a,b=13.39*s,22.18*s
-            l.face([(a,v,41.88),(b,v,41.88),(a,v,45.29)],'ylstone')
-        l.face([(13.4*s,-25.924,45.3),(22.19*s,-25.924,41.9),
-                (22.19*s,-8.31,41.9),(13.4*s,-8.31,45.3)],'zinc')
-        l.block(13.36*s,-17.121,3.08,17.78,39.69,46.30,'ylstone')
-        l.block(13.36*s,-17.121,3.16,17.89,46.225,46.3,'coping')
-    l.block(0,-17.125,27.1,17.65,39.7,42.11,'ylstone')
-    l.block(0,-16.918,25.15,16.17,42.11,46.289,'ylbase')
-    l.block(0,-16.918,25.27,16.27,46.20,46.3,'zinc')
-    for v in (-25.954,-8.291):
-        l.block(0,v,44.4,.157,39.715,39.924,'ylbase')
-        l.block(0,v,44.4,.18,41.805,41.967,'coping')

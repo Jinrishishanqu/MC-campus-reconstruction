@@ -24,7 +24,7 @@ def steps():
         u=stair.w/4 if stair.swap else -stair.w/4
         for n,z in p.LEVELS.items():
             if not stair.low<=n<stair.high:continue
-            pairs=2 if n==-1 else 1
+            pairs=2 if n in (-1,9) else 1
             rise=(p.TOP[n]-z)/pairs
             num=ceil(rise/.349)
             for j in range(pairs):
@@ -44,6 +44,8 @@ def public_route():
     # east walk → rear service landing. Probe both side corridors separately.
     for v in np.linspace(-26.89,-8.44,81):yield .21,v,4.5
     for x in np.linspace(.21,7.79,35):yield x,-11.12,4.5
+    for u in (-.26,.08,.35):
+        for v in np.linspace(16.35,44.42,117):yield u,v,4.50
     for n in range(2,7):
         z=p.LEVELS[n]
         for s in p.SIDES:
@@ -53,6 +55,7 @@ def public_route():
         for x in np.linspace(lane,0,27):yield x,12.51,z
         for v in np.linspace(12.51,16.413,21):yield 0,v,z
     for n,z in p.LEVELS.items():
+        if n==10:continue
         for x in np.linspace(-9.2,9.2,59):yield x,-15.694,z
 
 
@@ -101,6 +104,13 @@ def inspect(g,props):
         ('flights',steps(),1.93),('passages',public_route(),1.93),
         ('atrium',[(x,y,4.50) for x in (-3.7,0.,3.7) for y in (-4.,0.,4.)],21.41),
         ('entrance',[(x,-19.742,4.5) for x in (-2.7,.71,2.983)],6.73),
+        ('curved_lights',[(x,y,26.38) for x in np.linspace(-3.64,3.672,3)
+                          for y in np.linspace(-4.2682,8.5382,5)],3.),
+        ('head_house',[(x,y,40.80) for x in (-3.,0.,3.) for y in (-9.89,-12.2,-15.32,-20.25)],2.89),
+        ('open_terraces',[(s*x,y,40.80) for s in p.SIDES for x in (6.9,8.7,10.5,12.3)
+                          for y in (-18.33,-20.12,-21.93,-23.67,-24.60)],8.),
+        ('high_roof',[(x,y,44.40) for x in (-3.,0.,3.) for y in (-9.89,-12.2,-15.32,-20.25)],6.),
+        ('parapets',[(s*14.55,y,46.30) for s in p.SIDES for y in (-23.,-20.,-13.,-9.)],5.),
         ('gardens',[(s*u,.243,-.604) for u in range(12,27) for s in p.SIDES],29.)):
         samples=[p.enu(*v) for v in points]
         worst=max(worst,query.inspect(samples,clearance))
@@ -115,6 +125,11 @@ def site(g,surface):
         xy=np.asarray([p.enu(u,v,0)[:2] for u,v in samples])
         return surface.query(xy,['site'])-p.BASE
     garden=at([(s*u,v) for u in np.arange(11.1,27.5,1) for v in np.arange(-8.3,10.,.56) for s in p.SIDES])
+    landing=at([(u,44.513) for u in np.arange(-6.5,6.7,.352)])
+    assert np.max(abs(landing-4.50))<.035,landing
+    approach=np.array([[u,v] for u in (-5.,.08,5.) for v in np.linspace(44.55,57.48,155)])
+    up=at(approach).reshape(3,-1)
+    assert np.all(np.isfinite(up)) and abs(np.diff(up)).max()<.03
     apron=at([(u,v) for u in (-33,-25,-5,0,5,25,33) for v in np.arange(-48,-45,.52)])
     assert np.isfinite(garden).all() and garden.max()<-.608,garden.max()
     assert np.all(abs(apron+.60)<.011),apron
@@ -142,5 +157,5 @@ def site(g,surface):
         vertices=local(enu(np.vstack([g.world(i,t) for t in g.parts(i)])))
         assert not np.any(sh.contains_xy(envelope,*vertices[:,:2].T)),(i,x,y)
     assert trunks>=6
-    return dict(nearby_trees=trunks,garden_checks=len(garden),wheels=len(tyres),max_wheel_m=round(float(error.max()),6),
+    return dict(nearby_trees=trunks,north_checks=up.size+len(landing),garden_checks=len(garden),wheels=len(tyres),max_wheel_m=round(float(error.max()),6),
                 max_road_crossfall_m=round(max(spread),4))

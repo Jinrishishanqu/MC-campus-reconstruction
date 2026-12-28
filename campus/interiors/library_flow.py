@@ -38,8 +38,8 @@ def stairs(l,n,z,t):
         if not s.low<=n<=s.high:continue
         k=shift(l,s.x,s.y,s.angle)
         if n<s.high:
-            # B1 has a 6 m rise. Two pairs of flights fit the same footprint.
-            pairs=2 if n==-1 else 1
+            # Both B1 and the head house rise by more than six metres.
+            pairs=2 if n in (-1,9) else 1
             rise=(t-z)/pairs
             for j in range(pairs):
                 turn_stair(k,0,0,z+rise*j,rise,s.w,s.d,swap=s.swap)
@@ -54,6 +54,7 @@ def stairs(l,n,z,t):
         if n in (s.low,s.high):
             side=1 if (n==s.low) != s.swap else -1
             rail(k,(0,0,z),(side*s.w/2,0,z),light=True)
+    if n==10:return
     for s in p.SIDES:
         # A pair of lifts in the south core. Jambs, track, door, fascia,
         # landing indicators and reveals face the transverse public passage.
@@ -149,7 +150,11 @@ def terrace(l):
     rear=p.plan(6).difference(p.plan(7))
     h=25.80
     for stair in p.SIDE:rear=rear.difference(stair.hole)
-    solid(l,rear.difference(p.WELL),h-.22,h,'ylstone','ylbase')
+    from .library_roof import surface_grid,canopy
+    slab=rear.difference(p.WELL)
+    solid(l,slab,h-.22,h,'ylstone','ylroof')
+    surface_grid(l,slab)
+    canopy(l)
     l.block(0,25.535,71.85,.328,h,27.3,'ylstone')
     l.block(0,10.249,71.85,.256,h,h+1.21,'ylstone')
     for s in p.SIDES:
@@ -162,18 +167,3 @@ def terrace(l):
         panel(k,-2.524,2.524,-4.963,h,29.22,'ylstone')
         panel(k,-2.524,2.524,4.963,h,29.22,'ylstone',holes=[(0,1.44,h,h+2.3)])
         passage(k,0,4.963,h,1.44,2.3,leaf='ylalu')
-    a,b,c,d=p.WELL.bounds
-    frame=p.WELL.buffer(.263,join_style=2).difference(p.WELL)
-    solid(l,frame,h,26.42,'ylstone')
-    # Three shallow framed lights, as in the transverse section.
-    for j in range(3):
-        x=a+(j+.5)*(c-a)/3
-        w=(c-a)/6
-        for s in p.SIDES:
-            l.face([(x,b,27.3),(x+s*w,b,26.42),(x+s*w,d,26.42),(x,d,27.3)],'sheetglass')
-            for v in np.linspace(b,d,12):
-                l.beam((x,v,27.31),(x+s*w,v,26.42),.091,'ylalu')
-            for v in (b,d):
-                l.face([(x,v,27.3),(x+s*w,v,26.42),(x,v,26.42)],'iceglass')
-        for u,v in ((x,27.3),(x-w,26.42),(x+w,26.42)):
-            l.beam((u,b,v),(u,d,v),.136,'ylalu')

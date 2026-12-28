@@ -130,8 +130,11 @@ function checkResidence(key,entities) {
 function checkLibrary(entities) {
     const byId = new Map(entities.map(e=>[e.handle,e]));
     const check = JSON.parse(readFileSync(new URL('../data/library.json',import.meta.url),'utf8'));
-    const levels = ['17F2F','17E91','17E95','17E9D','17EA5','17EAD','17EB5','17EBD','17EC5','18A9E'];
-    assert.deepEqual(levels.map(id=>Number(byId.get(id).text)),[-6,4.5,9,13.2,17.4,21.6,25.8,30,34.2,46.3]);
+    const levels = ['17F2F','17E91','17E95','17E9D','17EA5','17EAD','17EB5','17EBD','17EC5','17EC9','17EE9','17EF0','18A90','18A97','18A9E'];
+    assert.deepEqual(levels.map(id=>Number(byId.get(id).text)),[-6,4.5,9,13.2,17.4,21.6,25.8,30,34.2,
+        40.8,40.8,40.8,44.4,44.4,46.3]);
+    assert.deepEqual(['5F76','5F77','5F78','5F79','5F7A','5F3F'].map(id=>byId.get(id).text),
+        ['屋顶平台','屋顶平台','电梯机房','电梯机房','水箱间','排烟机房']);
     // Each row is drawn as an outer rectangle, a smaller rectangle and
     // two diagonals. Only recognise the complete outer boundary once.
     for (const n of [3,4,5,6]) {

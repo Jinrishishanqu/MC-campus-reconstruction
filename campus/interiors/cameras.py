@@ -136,15 +136,25 @@ def presets(views,streets):
     from . import library_plan as lib
     cut,eye=building(lib.OWNER,*lib.ORIGIN,lib.ANGLE,lib.BASE)
     for level,label in zip(lib.LEVELS,('南翼基础','两侧花园与报告厅','入口层与书吧','门厅上空与阅览区',
-               '工具书和北侧书库','采光中庭','密集书库','北翼屋面天窗','外文阅览区','顶层接待')):
-        south=level in (-1,8,9)
+               '工具书和北侧书库','采光中庭','密集书库','北翼屋面天窗','外文阅览区','九层接待','顶层平台与附属用房')):
+        south=level in (-1,8,9,10)
         cut('YueLib'+('B' if level<0 else str(level)),level,'岳麓山图书馆 · '+label,
-            (0,-16.78 if south else 0,lib.LEVELS[level]+1.286),48 if level==9 else 87,
+            (0,-16.78 if south else 0,lib.LEVELS[level]+1.286),39 if level==10 else 48 if level==9 else 87,
             -5 if south else -7,60 if south else 55,.602 if south else .713)
+    eye('BookRoof',10,'岳麓山图书馆 · 从北侧看屋顶和两处天井',
+        (48.1,69.52,65.41),(1.3,-3.36,26.62),27)
+    INTERIOR.pop('WalkBookRoof')
+    eye('BookLights',7,'岳麓山图书馆 · 天井和十五扇弧面采光窗',
+        (-12.62,-6.624,37.946),(-6.18,9.359,23.142),18)
+    INTERIOR.pop('WalkBookLights')
     def reading_lights(n,xs,ys,power=285):
         return [((x,y,lib.TOP[n]-.764),power,3.51,(1,.96,.883)) for x in xs for y in ys]
     eye('BookAerial',2,'岳麓山图书馆 · 云麓园上空',(5.664,-133.12,39.111),(0,-2.76,17.66),31)
     INTERIOR.pop('WalkBookAerial')
+    eye('BookNorth',2,'岳麓山图书馆 · 山坡上的北门厅',(-4.44,49.738,6.184),(.318,25.14,10.113),19)
+    INTERIOR.pop('WalkBookNorth')
+    eye('BookDoors',2,'二层 · 从北门进入书吧前厅',(.13,29.686,6.132),(-.26,19.414,6.139),18,
+        reading_lights(2,(-3,3),(22.421,15.746),335))
     eye('BookCourt',1,'首层 · 下沉阅读花园',(10.62,-6.851,1.021),(22.661,6.119,4.26),17,
         [((18,.7,12.4),4260,14.99,(.866,.94,1)),((14.1,-4.47,6.67),782,7.21,(1,.94,.84))])
     eye('BookReport',1,'首层 · 报告厅',(-2.296,-7.711,1.551),(.418,6.484,1.735),20,

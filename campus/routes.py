@@ -76,6 +76,8 @@ def sections():
             [(-845,1124),(-874,1384),(-842,1429),(-858,1517),(-891,1555),(-897,1614),(-909,1656)],1.55),
         Section('BookSteps','岳麓山图书馆 · 前坪至二层','YL','从车位间隙穿过前坪，取中段平台及两段主梯。级数依蓝图分格拟合，首层基准为估计。',
             ('前坪','梯脚','中段平台','门廊','二层大厅'),[lib.enu(.21,v,0)[:2] for v in (-51.6,-40,-33,-25,-20.32)],.075),
+        Section('BookNorth','岳麓山图书馆 · 从二办一侧进馆','YL','北侧山坡与二楼入口相接，桥面和两道玻璃门按蓝图及北立面照片拟合。跨距与现时通行状态未核实。',
+            ('二办前路','北坡','桥面','回廊','二层后厅'),[lib.enu(.08,v,0)[:2] for v in (57.46,48,37,26.4,16.36)],.08),
         Section('Grove','憩园 · 南坡至月云亭','YL','南侧曲折山路与广场铺地，局部石阶按地形示意。',
             ('南麓','山路','转角','月云亭'),[*WALKS[0],(-1294,2040),(-1302.4,2041.75)],.11),
         Section('Steps','云麓山庄 · 登山口至山林','YL','沿地图中向北延续的山径取样，仅表现校界附近的一段。',
@@ -147,7 +149,7 @@ def measure(surface,sec):
     line=sec.path if isinstance(sec.path,LineString) else LineString(sec.path)
     d=np.linspace(.008,line.length-.008,int(np.ceil(line.length/sec.step))+1)
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
-    targets={'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
+    targets={'BookNorth':['site','library'],'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
     h=surface.query(xy,targets.get(sec.key,['site']))
     valid=np.isfinite(h)
@@ -165,7 +167,7 @@ def measure(surface,sec):
     if sec.key=='Xinmin':marks[1:3]=[np.argmin(abs(xy[:,1]-1265)),np.argmin(abs(xy[:,1]-1352))]
     if sec.key=='Avenue':marks[1:4]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in
                                     [(-874,1384),(-850,1470),(-891,1555)]]
-    if sec.key=='BookSteps':
+    if sec.key in ('BookSteps','BookNorth'):
         marks[1:-1]=[int(np.argmin(abs(d-line.project(sh.Point(p))))) for p in line.coords[1:-1]]
     if sec.key=='Fan':marks[1]=np.argmin(np.abs(xy[:,1]-line.coords[1][1]))
     if sec.key in ('Sideline','DormSteps'):

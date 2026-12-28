@@ -152,7 +152,7 @@ def grounds(ground):
         (4,[(-393,807),(-375,798),(-346,798),(-321,786)]),
         (5,[(-863,1112),(-848,1124),(-849,1142)]),
         (3,[(-1183,1782),(-1190,1833)]),(5,[(-1120,1796),(-1126,1838)]),
-        (4,[(-979,1750),(-922,1749),(-919,1723)]),(3.7,[(-1017,1797),(-1017,1835)]),
+        (3.7,[(-1017,1797),(-1017,1835)]),
         (4,[(-862,1821),(-865,1849)]),(4,[(-490,503),(-485,570)]),
         (2.62,[(-361,829),(-367,827),(-376,825),(-382,813)]),
         (2.75,[(-337.3,872.73),(-340,880),(-332,892),(-313,895)]),
@@ -173,6 +173,8 @@ def grounds(ground):
     greens=[g for _,k,i,g,p in FEATURES if k=='green']
     roads.extend([grove.RIDE.buffer(1.87),library_green.PARKING])
     paths.extend(grove.TRAIL)
+    paths.extend([ylib.world(box(-7.28,43.962,7.28,57.53)),
+                  ylib.world(box(-36,26.125,36,29.726))])
     paths.extend(residence.CROSSINGS)
     paths.extend(terraces.paths())
     paths.append(ASCENT.buffer(1.49))
@@ -265,6 +267,7 @@ def grounds(ground):
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
     excludes.append(ylib.world(box(-42.15,-43,42.15,32.34)))
+    excludes.append(ylib.world(box(-11.,31.,11.,57.72)))
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])
     excludes.extend([g.buffer(2) for g in tr])
     excludes.extend([g.buffer(3.7) for g in SITES.values()])

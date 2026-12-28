@@ -26,11 +26,7 @@ def window(l,k):
             l.block(-.318*w+i*.206*w,.428,.026,.036,.368,h-.092,'alcove')
 
 
-def split(l,k):
-    craft.condenser(l,0,0,0,rich=bool(k))
-
-
-LIBRARY.update(academicwindow=('教室窗及窗台',window),outdoorunit=('壁挂式空调外机',split))
+LIBRARY.update(academicwindow=('教室窗及窗台',window))
 
 
 def foundation(l,poly,plan,cap):

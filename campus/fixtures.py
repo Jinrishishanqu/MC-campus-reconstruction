@@ -13,7 +13,7 @@ import numpy as np
 from layout import NAMES
 from geometry import Mesh,PALETTE,layer
 from buildings import Local
-from craft import pipe
+from craft import pipe,condenser
 
 GROUP='19 | 小品与园林 · 联动实例'
 QUEUE=[]
@@ -166,4 +166,10 @@ def shrub(l,k):
                 (x+.181*cos(c),y+.18*sin(c),z+.115)],
                rng.choice([col,col,'hedgerow','flowering']))
 
-LIBRARY={'bike':('自行车',cycle),'light':('庭院路灯',light),'bench':('长椅',bench),'shrub':('灌木',shrub)}
+
+def split(l,k):
+    condenser(l,0,0,0,rich=bool(k))
+
+
+LIBRARY={'outdoorunit':('壁挂式空调外机',split),
+         'bike':('自行车',cycle),'light':('庭院路灯',light),'bench':('长椅',bench),'shrub':('灌木',shrub)}

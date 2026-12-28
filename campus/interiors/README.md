@@ -58,15 +58,16 @@ $py = '.venv/Scripts/python.exe'
 
 ## 岳麓山图书馆
 
-入口面朝云麓园。主馆沿用 791601351，两个独立的地图构件 1032071233、1032071234 保存东、西梯廊的外屏，梯段与楼板按主馆的层号组织。三者共用首层。主馆高程起点为模型相对值 21 米，图内室外地坪低 0.60 米，主入口在二楼。首层以上的坡顶和设备间最高到 46.30 米，北翼在七层退成屋面。详见[图件说明](../工程图件.md#岳麓山图书馆)。
+入口面朝云麓园。主馆沿用 791601351，两个独立的地图构件 1032071233、1032071234 保存东、西梯廊的外屏，梯段与楼板按主馆的层号组织。三者共用首层。主馆高程起点为模型相对值 21 米，图内室外地坪低 0.60 米，主入口在二楼。南翼到十层，顶层平台 +40.80 米、上屋面 +44.40 米、边缘最高 +46.30 米。北翼在七层退成屋面。详见[图件说明](../工程图件.md#岳麓山图书馆)。
 
 | 楼层 | 模型内容 | 依据与限制 |
 | --- | --- | --- |
 | B1、首层 | 南翼箱形基础、两部贯通楼梯、报告厅、前厅、下沉阅读花园、会议与采编分区 | 维修前平面。仅作地下空间体量和分格，内部设备从略。厅内排椅、花池及陈设推定 |
-| 二层 | 大台阶、门厅、东侧服务台、新书架、自助机、两处原电子阅览室 | 二层总台方位有馆方依据。书吧在图中两间旧阅览室内示意，未给 218、222 强行贴方位。桌面插座和门材质依改造报道 |
+| 二层 | 大台阶、南入口、北侧步桥与双门厅、东侧服务台、新书架、自助机、两处原电子阅览室 | 二层总台方位有馆方依据。书吧在图中两间旧阅览室内示意，未给 218、222 强行贴方位。桌面插座和门材质依改造报道 |
 | 三至六层 | 门厅局部上空、通高中庭、两侧内天井、南侧阅览区、北翼书库 | 层间开口、各排书架位置和尺寸取图。存书类型参照现行服务信息，书籍、手轮、书架高度和桌椅为示意 |
-| 七至九层 | 采光顶、北翼屋面、南翼办公室、八层外文阅读、顶层接待 | 上层房间边界取近似投影。玻璃折面、檐下分格、办公陈设含拟合 |
+| 七至九层 | 采光顶、北翼屋面、南翼办公室、八层外文阅读、九层接待 | 2025 年鉴定报告图 1.3 核对三列五排单独起拱的采光窗。弧度、檐下分格、办公陈设含拟合 |
+| 十层 | 南翼局部顶层，两侧露台与附属用房、两组折返梯 | 采用顶层现状平面和屋面图的不同标高。室内按图分间，未模拟设备。该层的存在不代表向读者开放 |
 
-在 [library_plan.py](library_plan.py) 维护层标高、洞口、梯跑、庭院和书架排布。构建入口为 [yuelu_library.py](yuelu_library.py)。[library_flow.py](library_flow.py) 处理连通，[library_skin.py](library_skin.py) 处理立面，[library_rooms.py](library_rooms.py) 划分阅览及服务空间，[library_furniture.py](library_furniture.py) 建立共享家具。[library_audit.py](library_audit.py) 对导出几何、屋面开口、台阶和地面做抽样检查。
+在 [library_plan.py](library_plan.py) 维护层标高、洞口、梯跑、庭院和书架排布。构建入口为 [yuelu_library.py](yuelu_library.py)。[library_flow.py](library_flow.py) 处理连通，[library_skin.py](library_skin.py) 处理立面，[library_north.py](library_north.py) 处理北门与山坡步桥，[library_roof.py](library_roof.py) 处理屋顶平台、采光窗和屋盖，[library_rooms.py](library_rooms.py) 划分阅览及服务空间，[library_furniture.py](library_furniture.py) 建立共享家具。[library_audit.py](library_audit.py) 对导出几何、屋面开口、台阶和地面做抽样检查。
 
-快速核对可用视图 `WalkBookAerial`、`WalkBookSteps`、`WalkBookCourt`、`WalkBookReport`、`WalkBookDesk`、`WalkBookBar`、`WalkBookRows`、`WalkBookWell` 和 `WalkBookForeign`。楼层图从 `YueLibB` 到 `YueLib9`，入口剖面为 `BookSteps`。
+快速核对可用视图 `WalkBookAerial`、`WalkBookSteps`、`WalkBookCourt`、`WalkBookReport`、`WalkBookDesk`、`WalkBookBar`、`WalkBookRows`、`WalkBookWell` 和 `WalkBookForeign`。楼层图从 `YueLibB` 到 `YueLib10`。沿 `BookSteps` 看南广场到二层，沿 `BookNorth` 看北坡到二层。另有 `WalkBookNorth`、`WalkBookDoors`、`WalkBookLights`、`WalkBookRoof`。

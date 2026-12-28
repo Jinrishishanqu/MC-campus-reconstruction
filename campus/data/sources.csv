@@ -85,7 +85,7 @@ GYM-PHOTO,潇湘,湖南建投 · 建筑里的故事,屋架及斜面、弧形连�
 GYM-REPORT,潇湘,湖南省住建厅 · 体育馆施工汇报,PDF 第 1 页为方案鸟瞰，33 至 34 页提及 BIM 成果，未取得可编辑模型。,https://zjt.hunan.gov.cn/zjt/hngczl/aqbzhzs/201810/9390930/files/99233a0e4a6c49978e680fc0866093ce.pdf
 GYM-OPEN,潇湘,后勤保障部 · 游泳馆开放通知,校方已发布游泳馆开放通知，用于确认场馆性质。,https://hqbzb.csu.edu.cn/info/1015/1757.htm
 GYM-SEAT,潇湘,后勤保障部 · 看台座椅采购,活动看台和固定看台分类，未把采购数量当成座位总数。,https://hqbzb.csu.edu.cn/info/1019/6790.htm
-GYM-SPORT,潇湘,潇湘晨报 · 场馆建成报道,篮球比赛、训练、羽毛球及两个泳池的信息。泳池分布与座位总量未测，模型保留典型场地。,https://finance.sina.cn/2021-05-11/detail-ikmyaawc4540265.d.html?wm=3049_0015
+GYM-SPORT,潇湘,潇湘晨报 · 场馆建成报道,篮球比赛、训练、羽毛球及两个泳池的信息。施工阶段的数据另与设备方记录及校方开馆资料对照。,https://finance.sina.cn/2021-05-11/detail-ikmyaawc4540265.d.html?wm=3049_0015
 HILL,潇湘,学生工作部校园号 · 中南最符合对大学幻想的地方,D 座、临水草地、河岸垂柳与长椅。小型演出照片用于判断草坡的高低方向。,https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/250518/2006282.shtml
 HILL-CS,潇湘,计算机学院等 · 情人坡游园会,2026 年学院活动地点与临水步道，确认现名和相对位置。,https://cse.csu.edu.cn/info/1042/11140.htm
 HILL-T,潇湘,交通运输工程学院 · 交运与医技班联合活动,旧名新校区 D 座情人坡。阶梯教室外墙和草坪互为参照。,https://stte.csu.edu.cn/info/1044/6017.htm
@@ -313,3 +313,22 @@ RIVERPLAN,潇湘,采购中心 · 玉带河滨水步道及驳岸改造意向,2025
 RIVERBID,潇湘,采购中心 · 滨水步道及驳岸改造中标候选人,公布评标结果。不能据此确认竣工范围。,https://czzx.csu.edu.cn/csustatic/zbgsgcl/20250912/5630.html
 POCKET,麓南、潇湘,校工会 · 六届三次教代会提案工作报告,已拆麓南三教西侧围墙，建成休闲口袋公园。玉带河水岸一期计划约 2.5 万平方米，新增约 3 公里、改善约 1.3 公里，出入口 49 处。,https://gonghui.csu.edu.cn/info/1034/10658.htm
 RIVERNEWS,潇湘,中南大学 · 校媒滨水步道导览公开转载摘要,检索摘要给出水岸景观线约 4.4 千米，含长椅、廊桥与亭榭。正文未直接读取，未据此画线路。,https://www.sohu.com/a/959805991_407274
+GXSINA,潇湘,中南大学 · 体育馆建成图记（新浪转载）,2021 年 5 月校方给出主跨 92.1 米、电动天窗、主馆三层八片羽毛球、泳馆二层十四片。较早的 8157 席与十一月开馆数据有出入。,https://news.sina.com.cn/c/2021-05-10/doc-ikmyaawc4418030.shtml
+GXWATER,潇湘,联盛水环境 · 中南大学新校区游泳馆水处理项目,比赛池 50 × 25 米、水深 1.8 米，训练池 25 × 10 米、水深 1.5 米。设备方设计记录，配合两池并列实景判读。,https://www.laswim.com.cn/cases6/433.html
+GXART,潇湘,建筑与艺术学院 · 第五届和谐杯羽毛球团体赛,2024 年赛事的绿色塑胶场地、蓝墙、门扇和窗格。没有据此判断具体的门牌。,https://art.csu.edu.cn/info/1046/4527.htm
+GXBUILD,潇湘,中南大学 · 两馆竣工验收报道（转载）,2021 年 6 月工程通过验收。正文提到新闻发布厅，开馆前席位数与后期口径不同。,https://m.gbpxw.com/show/90643.html
+GXTEAM,潇湘,体育教研部 · 羽毛球馆临时布置乒乓球场地,2024 年 7 月说明乒乓球队临时使用部分羽毛球场。保留开馆布置。,https://sports.csu.edu.cn/info/2073/8070.htm
+GXTRAIN,潇湘,体育教研部 · 体育教学和锻炼保障,表内列新体育馆 306 为新体育馆和羽毛球馆的对应点，只确认房号存在。,https://sports.csu.edu.cn/info/2710/8134.htm
+GXJN,潇湘,基建处 · 两馆建筑智能化工程,2018 年招标阶段地上及地下估算面积。竣工口径按 2021 年公开资料。,https://jjc.csu.edu.cn/info/1047/1392.htm
+GXFLOOR,潇湘,采购中心 · 篮球运动木地板澄清答疑,2019 年问题四、五列地板 5512.78 平方米。回复限体育馆首层，未确认三层工程量。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20190606/189.html
+GXBADMIN,潇湘,采购中心 · 羽毛球木地板答疑,2019 年答复确认预算和面积，采购面积 3654.40 平方米，未说明两馆各占多少。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20190712/393.html
+GXQ1557,潇湘,采购中心 · 新校区两馆导视系统,第二包涉及室内总图、分流索引、楼梯、电梯、更衣室、看台和游泳馆入口。标牌数量不能代替房间数量。,https://czzx.csu.edu.cn/csustatic/zbggghwfwl/20210326/1557.html
+GXQ1795,潇湘,采购中心 · 新体育馆智能篮球架,第三包为一副篮球架与一套 24 秒计时器。,https://czzx.csu.edu.cn/csustatic/zbggghwfwl/20210630/1795.html
+GXQ1833,潇湘,采购中心 · 新体育馆羽毛球器材,第二包列移动式塑胶场地 22 片、移动网柱与球网各 22 副。两馆分配据开馆报道。,https://czzx.csu.edu.cn/csustatic/zbggghwfwl/20210709/1833.html
+GXQ2106,潇湘,采购中心 · 新体育馆训练器材与练习场篮球架,第二包列训练举重台、杠铃、可调训练椅等，第三包为两副练习场篮球架和一套 24 秒计时器。,https://czzx.csu.edu.cn/csustatic/zbggghwfwl/20211029/2106.html
+XXLREPAIR,潇湘,采购中心 · 潇湘校区图书馆维修工程,2026 年公告涉及一至五层天棚、墙地面和水电，拟修面积约 7835.52 平方米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260511/6556.html
+CAMPUSROAD,全校,采购中心 · 校园环境提质改造工程道路与停车位,2026 年公告列压印混凝土、50 毫米花岗石、沥青、树池和车棚等。未分校区定位。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260519/6598.html
+YLHALLWORK,岳麓山,采购中心 · 立功厅学生活动场地维修,2026 年公告提及大厅、过道、辅助用房和楼梯间。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20260519/6599.html
+XXACWORK,潇湘,采购中心 · 公共教学空间维修一期,2024 年公告涉及教学楼 A、C 座吊顶、灯具、窗帘盒和配套电气。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20240603/4385.html
+YLFORMER,岳麓山,采购中心 · 原商学院教学楼维修工程,2024 年公告列校本部原商学院教学楼 6488 平方米，为旧址。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20240606/4404.html
+XXBGARDEN,潇湘,采购中心 · 商学楼景观工程,2019 年招标范围内景观 4185.015 平方米，含屋顶花园 1859 平方米。另有东侧绿地 492 平方米。,https://czzx.csu.edu.cn/csustatic/zbgggcl/20190923/583.html

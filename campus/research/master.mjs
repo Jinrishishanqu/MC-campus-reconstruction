@@ -20,6 +20,7 @@ export function master(map,key,hash,folder) {
         assert.equal(Math.hypot(a.x,a.y),0);
     const space=entries.find(b=>b.name==='*Model_Space');
     assert(space.entities.some(e=>e.text==='中南大学新校区总平面图 1:3000'));
+    checkHalls(space.entities);
     const control={}, grades=[], symbols=[], labels=[], avenues=[], retained=[];
     for (const e of space.entities) {
         if (ties.includes(e.handle)) control[e.handle]=e.vertices.map(xy);
@@ -59,4 +60,54 @@ export function master(map,key,hash,folder) {
     const result=JSON.stringify(data);
     if (existsSync(file)) assert(readFileSync(file,'utf8')===result,'existing survey differs');
     else writeFileSync(file,result,{flag:'wx'});
+}
+
+// The inset has two frames. Use the main roof centre for both and rotate
+// the axes before taking bounding boxes on the annex steps.
+function checkHalls(entities) {
+    const spec=JSON.parse(readFileSync(new URL('../data/arenas.json',import.meta.url),'utf8'));
+    const ids=new Map(entities.map(e=>[e.handle,e]));
+    assert.equal(ids.get('693').text,'体育馆主馆(已批已建)');
+    assert.equal(ids.get('5187').text,'游泳馆(已批已建)');
+    const roof=['6552','656D'].flatMap(id=>ids.get(id).vertices);
+    const extent=vs=>[Math.min(...vs),Math.max(...vs)];
+    const [[w,e],[s,n]]=['x','y'].map(k=>extent(roof.map(p=>p[k])));
+    function compare(a,b) {
+        assert.equal(a.length,b.length);
+        a.forEach((v,i)=>assert(Math.abs(v-b[i])<.011,[v,b[i]]));
+    }
+    compare([e-w,n-s],spec.roof);
+    const a=Math.PI*spec.annex_degrees/180;
+    const point=p=>[p.x-(w+e)/2,p.y-(s+n)/2];
+    const turn=([x,y])=>[x*Math.cos(a)+y*Math.sin(a),y*Math.cos(a)-x*Math.sin(a)];
+    const front=ids.get('6445').vertices.map(point).map(turn);
+    compare([front[3][0],front[2][0],front[2][1]],spec.annex_front);
+    compare(ids.get('6484').vertices.map(p=>turn(point(p))[0]),spec.annex_roof);
+    const segment=ids.get('6564');
+    compare([...point(segment.center),segment.radius,segment.endAngle*180/Math.PI],spec.link_arc);
+    const inlet=entities.filter(o=>o.layer?.includes('体育馆屋盖平面图+二层平面'));
+    const steps=Array.from({length:5},()=>[]);
+    const bands=[[],[]];
+    for (const o of inlet) {
+        if (o.type==='LWPOLYLINE' && o.layer.endsWith('$S_FLOOR')) {
+            for (const p of o.vertices.map(point)) {
+                if (Math.abs(p[0]+(e-w)/2)<.01) bands[0].push(p[1]);
+                const [x,y]=turn(p);
+                if (Math.abs(x-spec.annex_roof[0])<.01) bands[1].push(y);
+            }
+        }
+        if (o.type!=='LINE' || !o.layer.endsWith('$STAIR')) continue;
+        const v=[point(o.startPoint),point(o.endPoint)];
+        const [x,y]=v[0].map((p,i)=>(p+v[1][i])*.5);
+        const k=y<-60?0:x>0?1:y<0&&x>-60?2:x<-70?3:4;
+        steps[k].push(...(k<3?v:v.map(turn)));
+    }
+    for (const [i,values] of [spec.main_folds,spec.annex_folds].entries())
+        for (const value of values) assert(bands[i].some(y=>Math.abs(y-value)<.011),value);
+    compare(steps.map(v=>v.length/2),[98,81,100,121,121]);
+    steps.forEach((v,i)=>{
+        const [[x0,x1],[y0,y1]]=[0,1].map(j=>extent(v.map(p=>p[j])));
+        compare([x0,y0,x1,y1],spec.stairs[i]);
+    });
+    console.info('XX halls: roof edges, platform arc and five flights confirmed');
 }

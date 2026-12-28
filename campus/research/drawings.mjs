@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
+import {checkAlumni} from './alumni.mjs';
 import {checkTaohua} from './taohua.mjs';
 import {master} from './master.mjs';
 
@@ -18,14 +19,16 @@ const campus = process.argv.includes('--master');
 const survey = process.argv.includes('--survey');
 const library = process.argv.includes('--library');
 const taohua = process.argv.includes('--taohua');
+const alumni = process.argv.includes('--alumni');
+const bFiles = [...keys].filter(k=>k.startsWith('alumni'));
 const peachFiles = ['taohuaC','taohuaStructure','tcNote'];
 const dorms = process.argv.includes('--dorms');
 const residences = ['lnDorm5','lnDorm8'];
 const folder = resolve('local/tri/trade');
 const pkg = resolve('local/tri/cad/node_modules/@mlightcad/libredwg-web');
-const args = process.argv.slice(2).filter(k => !['--master','--survey','--dorms','--library','--taohua'].includes(k));
+const args = process.argv.slice(2).filter(k => !['--master','--survey','--dorms','--library','--taohua','--alumni'].includes(k));
 const defaults = [...(campus ? ['xxDormSite'] : []), ...(survey ? Object.keys(names) : []),
-                  ...(taohua ? peachFiles : []), ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
+                  ...(alumni ? bFiles : []), ...(taohua ? peachFiles : []), ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
 const selected = args.length ? args : defaults.length ? defaults : [...keys];
 for (const key of selected) {
     assert(keys.has(key),key);
@@ -47,6 +50,7 @@ async function measure(key,hash,input) {
     try {
         const map = core.convert(doc);
         if (key==='xxDormSite') return master(map,key,hash,folder);
+        if (bFiles.includes(key)) return checkAlumni(key,map);
         if (peachFiles.includes(key)) return checkTaohua(key,map);
         if (key==='ylLibrary') return checkLibrary(map.entities);
         if (residences.includes(key)) return checkResidence(key,map.entities);

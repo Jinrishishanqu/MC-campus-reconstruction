@@ -55,7 +55,7 @@ MEAL-2,潇湘,基建处 · 综合餐饮大楼施工,总高 23.9 米，地上五�
 MEAL-TOP,潇湘,基建处 · 综合餐饮大楼封顶,层数与总高复核。,https://jjc.csu.edu.cn/info/1045/1146.htm
 MEAL-OPEN,潇湘,基建处 · 一食堂开业,入口、外框和通高玻璃实景。,https://jjc.csu.edu.cn/info/1045/1762.htm
 B-MUSEUM,潇湘,基建处 · 新校区工程一览,地上四层、地下一层，和悬挑实景互证。金贵楼与地信楼方位关系。,https://jjc.csu.edu.cn/info/1045/1085.htm
-MUSEUM,潇湘,档案馆 · 校史馆简介,确认校史馆用途和开放时间。,https://dag.csu.edu.cn/jgjj/xsgjj.htm
+MUSEUM,潇湘,档案馆 · 校史馆简介,2024 年 11 月 18 日建成开放。开馆后为上下两篇 16 个单元，试运行报道曾写 17 个。,https://dag.csu.edu.cn/jgjj/xsgjj.htm
 DESIGN,潇湘,建筑与艺术学院 · 毕业展,艺术楼入口和一楼空间用途线索。,https://art.csu.edu.cn/info/1059/5112.htm
 ALUMINIUM,潇湘,机电工程学院 · 研究生代表大会,补充中铝科技大楼 B 区名称线索，栋间划分待核。,https://cmee.csu.edu.cn/info/1089/7480.htm
 IT-1,潇湘,计算机学院 · 实训通知,信息楼五楼使用线索，不据单个房间号推断总层数。,https://cse.csu.edu.cn/info/1040/11109.htm
@@ -362,3 +362,16 @@ AHB,潇湘,采购中心 · 素质教育中心 B 栋校友之家,2025 年 12 月�
 ALCAD,潇湘,长沙公共资源交易中心 · 校友之家施工图与补充说明,从公开上网附件筛出建筑、精装一三四层、说明、报告厅钢架与屋顶景观图。另核材料手册与设计补充说明。,https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=708d43d7-fd27-48a2-902f-dd2ce65e9bbe&t=GC
 AHR,潇湘,采购中心 · 校友之家装修中标,2026 年 1 月定标。以施工图推算的装修细节仍需验收或建成照片复核。,https://czzx.csu.edu.cn/csustatic/zbgsgcl/20260109/6217.html
 YC2020,岳麓山,校工会 · 教代会提案办理答复,桃花公寓一带学生公寓与居民用地混合。2021 年发布的答复不能据以确定今天的权属线，不沿地图分区补围墙。,https://gonghui.csu.edu.cn/info/1029/7930.htm
+XHPUB,潇湘,党委宣传部 · 校史馆素材,总览照可见上层外挑、白色穿孔幕墙、折顶、架空层与开角广场。内景可核对展厅配色。,https://xcb.csu.edu.cn/info/1309/1885.htm
+XHTRIAL,潇湘,档案馆 · 校史馆建设和试运行,展区约 2000 平方米。试运行时写 17 个单元，开馆后以馆介 16 个单元为准。单元数无法确定房间数。,https://dag.csu.edu.cn/info/1015/1821.htm
+XHMICRO,潇湘,中国大学生在线 · 校史馆开馆,开馆报道与校方供稿线索。未将页面上的其他建筑配图当作 B 栋。,https://dxs.moe.gov.cn/zx/a/lhxy_zk/241127/1980929.shtml
+XHHUM,潇湘,人文学院 · 校史馆参观记录,架空柱外方形展套、入口标识、室内立柱与展板转角。,https://clj.csu.edu.cn/info/1017/7438.htm
+XHCIV,潇湘,土木工程学院 · 力学系校史馆纪实,柱列正视、校史馆立字、浮雕与玻璃柜、室内电子屏。,https://civil.csu.edu.cn/info/1990/11870.htm
+XHSPA,潇湘,公共管理学院 · 校史馆实景,三面浮雕墙、中央低斜展台、轨道照明、出入口木饰面及分区色。,https://csuspa.csu.edu.cn/info/1034/6956.htm
+XHSRE,潇湘,资源与安全工程学院 · 采矿党支部参观,转角展墙、红色分隔、黑色裸顶、侧向陈列柜及门口反向视野。,https://srse.csu.edu.cn/info/1271/2980.htm
+XHTRA,潇湘,交通运输工程学院 · 参观校史馆,序厅侧视、入口开口、亮灯的历史建筑沙盘与投影背景。,https://stte.csu.edu.cn/info/1012/7166.htm
+XHYOUTH,潇湘,校团委 · 资源加工与生物工程学院校史教育,门厅立柱、室内大屏和展厅内折线布展。,https://54sh.csu.edu.cn/info/1092/5208.htm
+XHHEALTH,潇湘,湘雅公共卫生学院 · 校史馆联合党日,序厅展台相对人体的尺度、展板之间的通道、低位置斜柜。,https://sph.csu.edu.cn/info/1165/4504.htm
+XHRED,潇湘,马克思主义学院 · 概论中心赴校史馆,门厅屏幕和弧形展板，可与其他院系照片交叉核对。,https://ps.csu.edu.cn/info/1165/10252.htm
+XHPLAY,潇湘,校团委 · 校史馆上演校史剧,馆内活动线索，不从单张剧照反推固定表演场地。,https://54sh.csu.edu.cn/info/1093/3443.htm
+XHPM,潇湘,学生工作网 · 粉末冶金研究院校史馆拉练,2026 年参观照可见玻璃展柜、贴墙图文与通道。出发地照片不用于定位馆前道路。,https://xgw.csu.edu.cn/info/1121/17007.htm

@@ -4,6 +4,8 @@
 
 本阶段集中复原三校区的建筑、室内、道路及坡地。可从[麓南三教四层](https://jinrishishanqu.github.io/MC-campus-reconstruction/#f/382796820/4)、[中南讲堂](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lecture)或[求知路剖面](https://jinrishishanqu.github.io/MC-campus-reconstruction/#r/Qiuzhi)进入。各楼精度不同，房间位置和地形含推定。
 
+[体育馆与游泳馆](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/Front) · [馆内看台](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/UpperRow) · [麓南五舍寝室](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/FiveRoom) · [岳麓山图书馆中庭](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/BookWell)
+
 [三校区建模与复现](campus/README.md) · [室内分层说明](campus/interiors/README.md) · [规划和 CAD 核查](campus/工程图件.md) · [建模记录](campus/工作记录.md) · [模型提取与离线查看](docs/预览说明.md#模型文件)
 
 以下保留早期单校区工程与试用存档的说明。

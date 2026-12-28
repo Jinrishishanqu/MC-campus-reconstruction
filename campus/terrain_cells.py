@@ -48,5 +48,19 @@ class Cells:
     def pieces(self,area):
         sh.prepare(area)
         cells=self.tree.geometries[self.tree.query(area,predicate='intersects')]
-        items=sh.get_parts(sh.intersection(cells,area))
-        return items[sh.area(items)>1.e-8]
+        # The detailed landings add thousands of interior cells. Intersecting
+        # each with the whole road network is unnecessary for cells covered
+        # by a single material. Keep all their shared boundary vertices.
+        whole=sh.contains_properly(area,cells)
+        cut=cells[~whole]
+        if len(cut)>160 and sh.get_num_coordinates(area)>1400:
+            # Each 32/4/.5 m cell belongs to one 128 m tile. Cut with a
+            # margin to avoid introducing vertices into the mesh at tile
+            # edges. Dense paths are much cheaper to clip from nearby parts.
+            tiles,ids=np.unique(np.floor(sh.bounds(cut)[:,:2]/128),axis=0,return_inverse=True)
+            x,y=(tiles*128).T
+            neighbourhood=sh.intersection(sh.box(x-1,y-1,x+129,y+129),area)
+            shapes=neighbourhood[ids.ravel()]
+        else:shapes=area
+        items=sh.get_parts(sh.intersection(cut,shapes))
+        return np.concatenate([cells[whole],items[sh.area(items)>1.e-8]])

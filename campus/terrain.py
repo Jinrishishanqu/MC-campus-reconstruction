@@ -17,6 +17,12 @@ def streets(ground):
     # Sample at 2 m intervals and compare elevations over 10 m of centreline,
     # excluding structures and short clips.
     segments=NORTH_ROADS+[(c,i,g,p) for c,k,i,g,p in FEATURES if c=='XX' and 'highway' in p]
+    from crossings import TUBES
+    # Open portions of the lower road are cut out of the grid, which
+    # represents the height at the wall coping there.
+    lower={i:TUBES[1] for i in (153147647,785842359,785842361,1026755233,
+                                   1026755244,1026755247,1030743550,1030978610)}
+    lower.update({i:TUBES[0] for i in (1024671590,1025796087,1025796088,1025796090)})
     grades={c:[] for c in NAMES}
     for c,i,g,p in segments:
         if p['highway']=='steps' or p.get('bridge') or p.get('tunnel'):continue
@@ -29,6 +35,10 @@ def streets(ground):
             s=np.arange(0,f.length+.00001,2.)
             xy=sh.get_coordinates(sh.line_interpolate_point(f,s))
             z=ground(*xy.T)
+            if i in lower:
+                t=lower[i]
+                use=(-xy[:,1]>=t.start-1.)&(-xy[:,1]<=t.end+1.)
+                z[use]=t.profile(-xy[use,1],ground(t.centre(t.start),-t.start),ground(t.centre(t.end),-t.end))
             r=np.abs(z[5:]-z[:-5])*10
             j=r.argmax()
             grades[c].append((r,dict(way=i,road=p.get('name',p['highway']),
@@ -101,10 +111,10 @@ def analyse(folder,cop=None):
     print('Ground grades',[(k,d['max_pct'],d['over_15_pct']) for k,d in roads.items()])
     data=dict(datum_m=DATUM,source_glb=profiles["source_sha256"],
            patches={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                    for name in ('waterfront','entrance','lunan')},
+                    for name in ('waterfront','entrance','lunan','xiaoxiang')},
            model_spacing_m=t.step,source_spacing_m=30,sites=summary,streets=roads,samples=samples,
            source_sha256=hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest(),
-           note='相对地形示意。坡度取沿路每 2 米采样、相隔 10 米的地面高差绝对值除以 10，排除不足 10 米的道路片段、台阶、桥梁和隧道。剖面单独取自模型网格的地面、桥板、梯道、覆土和下沉道路。样带仅用于比对模型。',
+           note='相对地形示意。坡度取沿路每 2 米采样、相隔 10 米的路面高差绝对值除以 10，排除不足 10 米的道路片段、台阶、桥梁和隧道。下沉道路露天段取下层纵坡。剖面单独取自模型网格的地面、桥板、梯道、覆土和下沉道路。样带仅用于比对模型。',
            attribution=ATTR+' · '+EXTRA)
     if cop:
         data['comparison']=compare(t,cop)

@@ -5,6 +5,7 @@ import shapely as sh
 from shapely.affinity import rotate
 from shapely.geometry import box
 from layout import GEOM, WEN, SMART, DORMS
+from xiao_grade import SMART_GRADE
 
 SITES={
     'XX':WEN.buffer(10.7,join_style=2).intersection(GEOM[382885109].buffer(3)),
@@ -16,9 +17,9 @@ SITES={
 }
 STATUS={
     'XX':('潇湘 · 文科综合楼施工区示意','XX-SITE / NEWX-02 / ATWEN / WORKAX'),
-    'INT':('潇湘 · 智能科学与信息技术大楼在建主体','SMARTNOW-01 / SMART / SMART2 / JJ1822'),
-    'SW1':('潇湘 · 新宿舍一期西南侧施工范围示意','ATDOC / ATDORM-02 / DORMER4 / RLNEW'),
-    'SW2':('潇湘 · 新宿舍二期东侧施工范围示意','ATDOC / ATDORM-02 / DORMER2 / RLNEW'),
+    'INT':('潇湘 · 智能科学与信息技术大楼在建主体','SMARTNOW-01 / SMARTS / SMART / SMART2 / JJ1822'),
+    'SW1':('潇湘 · 新宿舍一期西南侧施工范围示意','XDCAD / ATDOC / ATDORM-02 / DORMER4 / RLNEW'),
+    'SW2':('潇湘 · 新宿舍二期东侧施工范围示意','XDCAD / ATDOC / ATDORM-02 / DORMER2 / RLNEW'),
     'YL':('岳麓山 · 交叉学科大楼施工区示意','YL-SITE / NEWB-03 / WORKYL / RLYLA'),
     'LN':('麓南 · 公共教学楼施工区示意','LN-BUILD / LN-HEIGHT / NEWL-02 / RLN2')
 }
@@ -34,7 +35,7 @@ def build_sites(ground):
                basis='现场航拍与设计指标拟合' if code=='INT' else '公开项目资料与周围楼栋推定',
                refs=refs,notes=(
                '2026 年 12 月 14 日现场轮廓。按双天井和南侧开口拟合，围护及楼板细节示意。'
-               if code=='INT' else '以可研阶段用地为参照，二期和一期隔玉带路相望。分区和范围有变更可能。'
+               if code=='INT' else '场地坡向参考建设前地形，用地参考可研，二期和一期隔玉带路相望。分区和范围有变更可能。'
                if code.startswith('SW') else '仅标记所在区域。占地、临时围挡和设备均为示意，未模拟真实施工进度。'))
         surface(m,poly,ground,.104,'sand')
         buffer=poly.buffer(-5.1,join_style=2)
@@ -101,10 +102,10 @@ def scaffold(m,ground):
     from buildings import Local
     PALETTE.update(netting='2278ae',netstrip='2f91bc',rebar='825245',steelrod='a37b69')
     l=Local(m,84,-823.5,radians(-2.55))
-    z=-.61
+    z=SMART_GRADE
     g=smart_outline()
     assert abs(g.area*7/42522.05-1)<.02
-    m.prism(g,z-.86,z+.26,'base','zinc')
+    m.prism(g,z-.86,z+.25,'base','zinc')
     # The southern notch opens beneath the upper storeys.
     entry=rotate(box(47,-858,64,-839),-2.55,origin=(84,-823.5))
     for j in range(1,8):

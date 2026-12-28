@@ -43,4 +43,7 @@ def model():
             cub(x,z,.68,.66,h,h+.48,'cocoa')
             cub(x,z-.31,.7,.19,h+.31,h+1.05,'terra')
             cub(x+.346,z,.075,.49,h+.45,h+.63,'wood')
-    m.finish()
+    from xiao_grade import PADS
+    ob=m.finish()
+    ob.location.z=PADS[272333087]
+    ob['base_m']=float(ob.location.z)

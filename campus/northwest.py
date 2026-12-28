@@ -1,16 +1,17 @@
 """Xiaoxiang's northern spur, formerly cut off below the Yuelu roundabout.
 
-ATDOC I p.215 and RUNMAP constrain the broad grades, loop and green wedge.
+XDCAD, ATDOC I p.215 and RUNMAP constrain the broad grades, loop and green wedge.
 No extension of the administrative boundary. All heights are relative to 35 m.
 """
 import numpy as np
 import shapely as sh
 from shapely.geometry import LineString,Point
 
-# The 36.50 apron on both sides of 毓秀楼 is legible. Other pads between
-# there and the northern green are interpolated, not transcriptions of levels.
-PADS={601681750:1.5,660915679:2.02,1029393717:2.02,1029393718:2.02,
-      1029410057:2.02,1029410058:2.02,660915680:2.54,1029393708:2.54,1029393709:2.54}
+# The unambiguous 35.50 attributes on either side of 毓秀楼 (5868 and
+# 586B) supersede the reading of the raster. Upper platforms are estimates
+# between the street and courtyard marks. Do not project 38.90 on the road.
+PADS={601681750:.50,660915679:1.74,1029393717:1.74,1029393718:1.74,
+      1029410057:1.74,1029410058:1.74,660915680:2.01,1029393708:2.01,1029393709:2.01}
 
 
 def grade(X,Y,xx):
@@ -21,8 +22,8 @@ def grade(X,Y,xx):
     # Keep the eastern shoulder lower, along Qingshui Road. The public
     # crossroads east of the geology block is labelled about 36.4.
     y=[200,355,413,450,592,706,810,860,920,975,1030,1070]
-    west=np.interp(Y,y,[0,.32,1.32,1.5,1.8,2.16,2.6,2.99,3.21,4.04,5.19,6.6])
-    east=np.interp(Y,y,[0,.24,.71,.77,.89,1.04,1.75,2.51,3.06,3.92,5.16,6.6])
+    west=np.interp(Y,y,[0,.22,.49,.50,.86,1.38,2.51,3.07,4.10,4.49,5.19,6.6])
+    east=np.interp(Y,y,[0,.24,.45,.50,.83,1.21,1.89,2.81,3.86,4.32,5.16,6.6])
     edge=X+817.+.093*(Y-406)
     target=west+fade((edge+4)/46)*(east-west)
     weight=fade((Y-308)/111)*fade((1050-Y)/58)
@@ -33,7 +34,7 @@ def grade(X,Y,xx):
     # Keep this transition above the sporting pond's bank. To the west the
     # service lane climbs along the field, below the Yuxiu entry platform.
     span=fade((Y-187)/57)*fade((437-Y)/70)*fade((X+957)/54)*fade((-558-X)/115)
-    apron=np.interp(Y,[202,309,360,415],[0,.12,.21,.88])
+    apron=np.interp(Y,[202,309,360,415],[0,.12,.21,.5])
     w=span*(1-weight)
     return (target*weight+apron*w)/np.maximum(weight+w,1.e-8),weight+w
 

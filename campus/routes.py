@@ -11,7 +11,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import LineString
 from model import Model,enu
-from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM
+from layout import ASCENT,OUT,PIERS,NORTH_ROADS,GEOM,BRIDGES
 from lunan import COURT,DORM
 from interiors import library_plan as lib
 import northwest
@@ -32,6 +32,9 @@ class Section:
     step:float=1.
 
 
+SPANS={b.key:b for b in BRIDGES}
+
+
 def sections():
     """Named anchors are distances on the specified line, not indices."""
     east=WINGS[0]
@@ -43,7 +46,7 @@ def sections():
     east_lane,west_lane=northwest.routes(GEOM)
     ln={i:g for c,i,g,p in NORTH_ROADS if c=='LN'}
     return [
-        Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','沿地图环路取样。毓秀楼场坪参考 2018 年总图，其他平台高程推定。',
+        Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','沿地图环路取样。毓秀楼场坪参考总图标高 35.50 米，路面与其他平台按相邻标高拟合。',
             ('毓秀楼东南','毓秀楼东北','冶金楼群','地球科学楼南','东路折角'),east_lane,.72),
         Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北端弧形转弯回到毓秀楼西北。比赛图只用于核对连通顺序。',
             ('东路折角','地球科学楼西侧','金贵楼西侧','毓秀楼西北'),west_lane,.72),
@@ -61,6 +64,8 @@ def sections():
             ('D 座前','坡脚路','草坪','柳岸'),stations,.5),
         Section('Fan','D 座东翼 · 覆土与主坡','XX','自覆土坡顶穿过环路，下至柳岸。门口与挡墙会改变邻近断面。',
             ('覆土高点','环路','坡地','近岸'),[(x,y),east.xy(a,east.out(a)+3), (159,-690),(160,-712)],.35),
+        *[Section(b.key,b.title,'XX','由一侧接坡经桥面至另一侧。两端高程沿道路衔接，桥面弧度推定。',
+                  ('引道','桥头','桥中','桥尾','接坡'),b.trace(),.19) for b in BRIDGES],
         Section('Bridge','清水路 · 两端踏步与拱顶','LINK','读取可走的桥面和踏步，避开上方棚顶。底图桥线只覆盖主跨。',
             ('潇湘侧','桥顶','麓南侧'),PLAN,.128),
         Section('Cycle','麓南 · 西侧骑行道','LN','沿围墙内侧的步行线。两端补线按环境改造资料估计。',
@@ -82,7 +87,10 @@ def sections():
             ('南麓','山路','转角','月云亭'),[*WALKS[0],(-1294,2040),(-1302.4,2041.75)],.11),
         Section('Steps','云麓山庄 · 登山口至山林','YL','沿地图中向北延续的山径取样，仅表现校界附近的一段。',
             ('山庄后','石阶','山径上端'),ASCENT,.11),
-        *[Section(key,t.name,'XX','按下沉道路纵剖取线，只取路面，不含横跨的上层通道。洞口和埋深待工程图校核。',
+        Section('HouhuNorth','后湖路 · 靳江路口至第一段下穿','LINK',
+            '沿西侧车道接入低层路面，旧地形图只覆盖末端。北侧衔接为插值。',
+            ('北侧路口','下坡','引道','盖板北端'),next(g for c,i,g,p in NORTH_ROADS if i==1030743550),.23),
+        *[Section(key,t.name,'XX','纵剖仅取下层。后湖路参考地形点的沿程变化，玉带路按靳江路口双值标记及邻点推定。',
             ('北口','最低处','南口'),[(x+2.83,-s) for s,x in t.points],.614)
            for key,t in zip(('Cut','Crossing'),TUBES)]
     ]
@@ -97,6 +105,7 @@ def category(n,mat):
     if r=='pitch' and 'family' not in e:return 'sport'
     if r in ('ground','land') and mat not in ('soil','hedge','metal','wall','lane','water'):return 'site'
     if r=='underpass' and mat=='road':return 'cut'
+    if r=='underpass' and mat=='base':return 'soffit'
     if e.get('skybridge') and '主梁' in name and mat in ('stone','paver'):return 'qingshui'
     if '桥面、栏板' in name and mat in ('paver','road'):return 'deck'
     if '半月湖' in name and '折桥' in name and mat=='paver':return 'pier'
@@ -151,13 +160,19 @@ def measure(surface,sec):
     xy=sh.get_coordinates(sh.line_interpolate_point(line,d))
     targets={'BookNorth':['site','library'],'BookSteps':['site','library'],'DormSteps':['site','external_stairs'],'Cut':['cut'],'Crossing':['cut'],'Lotus':['pier'],'Bridge':['qingshui','deck'],'Sideline':['site','sport'],
              'Steps':['site','steps'],'Grove':['site','garden'],'Fan':['site','terrace']}
+    if sec.key in SPANS:targets[sec.key]=['site','deck']
     h=surface.query(xy,targets.get(sec.key,['site']))
+    if sec.key=='HouhuNorth':
+        lower=surface.query(xy,['cut'])
+        h=np.where(np.isfinite(lower),lower,h)
     valid=np.isfinite(h)
     if not valid.all():
         missing=np.where(~valid)[0]
         raise ValueError((sec.key,len(missing),np.round(xy[missing[:5]],2).tolist()))
     n=len(h)
     marks=np.linspace(0,n-1,len(sec.labels)).round().astype(int)
+    if sec.key in SPANS:
+        marks[1:4]=[int(np.argmin(abs(d-v))) for v in (9.,line.length/2,line.length-9.)]
     if sec.key in ('Yuxiu','Loop'):
         picks=[(-826,503),(-833,598),(-844,716)] if sec.key=='Yuxiu' else [(-961,785),(-943,653)]
         marks[1:-1]=[int(np.argmin(np.hypot(xy[:,0]-x,xy[:,1]-y))) for x,y in picks]

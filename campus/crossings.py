@@ -4,7 +4,6 @@ import math
 import numpy as np
 import shapely as sh
 from shapely.geometry import LineString
-from layout import GEOM
 
 
 @dataclass(frozen=True)
@@ -13,8 +12,8 @@ class Trench:
     ids:str
     half:int
     points:tuple  # (south, east) on the centre median
-    covers:tuple  # covered intervals in south metres
-    level:int     # floor elevation in model metres
+    covers:tuple  # covered intervals. Elevated spans have their own deck
+    grades:tuple  # (south, relative finished road height in metres)
 
     @property
     def start(self):
@@ -28,10 +27,9 @@ class Trench:
         return float(np.interp(z,*zip(*self.points)))
 
     def profile(self,z,entry,exit):
-        # Gently graded approach at each portal. Level through the cut-and-cover.
-        a,b=self.covers[0][0],self.covers[-1][1]
-        t=max(0.,(a-z)/(a-self.start),(z-b)/(self.end-b))
-        return self.level+(entry-self.level if z<a else exit-self.level)*t
+        d,h=zip(*self.grades)
+        return np.interp(z,(self.start,*d,self.end),(entry,*h,exit))
+
 
     def covered(self,z):
         return any(a<=z<b for a,b in self.covers)
@@ -47,11 +45,14 @@ class Trench:
 
 
 TUBES=[
-    Trench('玉带路下穿靳江路','way/1024671591 / way/1025796089 / RUNMAP',7,
-           ((231,-586),(264,-595),(315,-609),(349,-618)),((264,315),),-5),
-    Trench('后湖路下沉段','B-MUSEUM / LOWER-05 / LOWER-06 / way/785842363 / way/1026755246',9,
+    Trench('玉带路下穿靳江路','way/1024671591 / way/1025796089 / RUNMAP / XDCAD',7,
+           ((231,-586),(264,-595),(315,-609),(349,-618)),((264,315),),
+           ((247,-.90),(264,-1.04),(289,-1.15),(315,-1.02),(328,-.69))),
+    Trench('后湖路下沉段','B-MUSEUM / LOWER-05 / LOWER-06 / way/785842363 / way/1026755246 / XDCAD',9,
            ((449,-359),(507,-360.5),(536,-361),(565,-362),(600,-363),(630,-363.5),
-            (665,-364.5),(713,-366),(769,-368)),((507,536),(565,600),(630,665),(680,714)),-5),
+            (665,-364.5),(713,-366),(769,-368)),((507,536),(565,600),(630,665)),
+           ((476,-3.40),(500,-3.83),(538,-4.31),(564,-4.28),
+            (613,-4.17),(660,-4.10),(683,-4.09),(706,-3.78),(738,-3.04))),
 ]
 OPEN=sh.union_all([t.footprint(True) for t in TUBES])
 BELT=sh.union_all([t.footprint() for t in TUBES])
@@ -63,28 +64,40 @@ PASSAGES=sh.union_all([LineString([(x,-z),(u,-v)]).buffer(3.28)
 def build(ground):
     from geometry import Mesh
     for t in TUBES:
-        m=Mesh('17 | 校区间通道',t.name,campus='XX',role='underpass',basis='地图道路与竖向推定',
-               refs=t.ids,notes='道路中线和交叉层次取地图。下沉深度、开口长度、挡墙与净空为估计。')
+        m=Mesh('17 | 校区间通道',t.name,campus='XX',role='underpass',basis='公开总图、分层高程与地图道路',
+               refs=t.ids,notes='道路中线、洞口按地图。靳江路口参考双数值标记，后湖路坡向按宿舍片区地形点。挡墙、灯具与净空为推定。')
         first=ground(t.centre(t.start),-t.start)
         last=ground(t.centre(t.end),-t.end)
         def p(z,d,h=0):
-            return (t.centre(z)+d,-z,t.profile(z,first,last)+.04+h)
+            return (t.centre(z)+d,-z,t.profile(z,first,last)+h)
         w=t.half+.54
         for z in range(t.start,t.end):
             roof=t.covered(z)
             m.face([p(z,-w),p(z+1,-w),p(z+1,w),p(z,w)],'road')
             for s in (-1,1):
                 a,b=p(z,w*s),p(z+1,w*s)
-                u,v=[(*q[:2],ground(*q[:2])+.23) for q in (a,b)]
-                m.face([a,b,v,u],'base')
-                if not roof:m.beam(u,v,.32,'tile',.45)
+                u,v=[(*q[:2],max(q[2]+.04,ground(*q[:2])+.03)) for q in (a,b)]
+                m.face([a,b,v,u][::s],'base')
+                if not roof:
+                    m.beam(u,v,.34,'tile',.19)
+                    def rail(v):return (*v[:2],v[2]+1.11)
+                    m.beam(rail(u),rail(v),.089,'metal')
+                    if z%2==0:m.beam(u,rail(u),.082,'charcoal')
+                    if z%4==0:m.beam(a,u,.071,'stone')
+                m.beam(p(z,s*(w-.26),.075),p(z+1,s*(w-.26),.075),.43,'stone',.15)
                 if z%8<4:m.beam(p(z,s*3.92,.035),p(z+1,s*3.92,.035),.15,'lane',.04)
                 if roof and z%6==0:
-                    m.block(*p(z,s*4)[:2],.8,.9,-.94,-.68,'chalk')
+                    x,y,h=p(z,s*4,4.35)
+                    m.block(x,y,.56,1.43,h-.15,h+.015,'metal')
+                    m.block(x,y,.47,1.26,h-.173,h-.143,'chalk')
             m.beam(p(z,0,.09),p(z+1,0,.09),.43,'tile',.19)
             if roof:
                 m.face([p(z,w,4.35),p(z+1,w,4.35),p(z+1,-w,4.35),p(z,-w,4.35)],'base')
                 if not t.covered(z-1) or not t.covered(z+1):
                     q=z if not t.covered(z-1) else z+1
-                    m.block(t.centre(q),-q,w*2+.75,.56,-.71,ground(t.centre(q),-q)+.24,'tile')
+                    top=ground(t.centre(q),-q)
+                    low=p(q,0,4.32)[2]
+                    assert top>low,(t.name,q,top,low)
+                    m.block(t.centre(q),-q,w*2+.75,.56,low,top+.19,'tile')
+                    m.block(t.centre(q),-q,w*2+.91,.68,top+.19,top+.26,'stone')
         m.finish()

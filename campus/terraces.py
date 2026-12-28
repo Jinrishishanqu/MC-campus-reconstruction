@@ -4,9 +4,10 @@ import math
 import numpy as np
 import shapely as sh
 from shapely.geometry import Point, LineString
-from layout import BORDERS,GEOM,PADS,HILLSIDE,DECKS,YUDAI,WATER_Z
+from layout import BORDERS,GEOM,PADS,HILLSIDE,BRIDGES,YUDAI,WATER_Z
 from crossings import OPEN,BELT,PASSAGES
 from landscape import bank,surface
+from terrain_cells import Cells
 from geometry import Mesh,lines,rot
 from buildings import Local
 import siteplan
@@ -19,7 +20,6 @@ def site(ground,reserve):
     campus=BORDERS['XX']
 
     class Paving(Mesh):
-        deck_height=None
         def flat(self,g,z,key):
             if key=='stone':
                 surface(self,g,ground,.17,key)
@@ -34,16 +34,16 @@ def site(ground,reserve):
             super().prism(g,z0,z1,key,cap)
             for i in range(a,len(self.v)):
                 x,y,z=self.v[i]
-                base=ground(x,y) if self.deck_height is None else self.deck_height
-                self.v[i]=x,y,z+base
+                self.v[i]=x,y,z+ground(x,y)
 
         def block(self,x,y,l,w,z0,z1,key,a=0):
-            h=ground(x,y) if self.deck_height is None else self.deck_height
-            if self.deck_height is not None and z0<-.9:
-                z0=min(z0,WATER_Z-h-.4)
+            if key=='lane' and sh.intersects_xy(OPEN,x,y):return
+            h=ground(x,y)
             super().block(x,y,l,w,z0+h,z1+h,key,a)
 
-    data=siteplan.details(skip={382796826},surface_mesh=Paving,deck_heights=DECKS)
+    from bridgework import build
+    data=siteplan.details(skip={382796826},surface_mesh=Paving,
+                          bridge_builder=lambda ways:build(ways,BRIDGES,ground))
     links=[LineString(pts).buffer(1.72) for pts in [
         [(-644,325),(-650,337),(-644,351),(-627,371),(-626,389)],
         [(-622,330),(-632,365),(-627,371)],[(-622,330),(-615,326),(-605,320)],
@@ -74,16 +74,19 @@ def site(ground,reserve):
     # Subtract the next patch from the remaining ground. This also keeps
     # the larger triangles under curving streets from cutting through them.
     m=Mesh(siteplan.LAND,'潇湘校区 | 滨水地形',basis='公开高程平滑、校舍平台与水岸调整',
-           refs='TERRAIN / RLXXB / HILL / HILLS-07 / HILLC-03 / ATDOC',
-           notes='北段结合旧总图的毓秀楼场坪、清水路和转盘下方坡地分区拟合。')
+           refs='TERRAIN / RLXXB / HILL / HILLS-07 / HILLC-03 / ATDOC / XDCAD',
+           notes='全区参考总图室外标高。西南宿舍用地参照施工前的高程分布，玉带河东岸另据测图校正。')
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
     left=campus.difference(OPEN)
     road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
-              refs='OSM / ATDOC / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
+              refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
     from courts import XXCOURTS
     bed=sh.union_all([*XXCOURTS,GEOM[1184141286].convex_hull])
-    surface(m,bed.intersection(left),ground,0,'base')
+    joints=sh.union_all([Point(p).buffer(span.width/2+1.7)
+                         for span in BRIDGES for p,_ in span.lands])
+    cells=Cells(campus.bounds,joints.buffer(10).union(BELT.buffer(4)),joints)
+    surface(m,bed.intersection(left),ground,0,'base',cells)
     left=left.difference(bed)
     for key in ['water','road','paver','path','gravel','plaza','edge','field','lime']:
         g=sh.union_all(layers[key])
@@ -97,9 +100,9 @@ def site(ground,reserve):
             pond.finish()
         else:
             mesh=m if key in ('edge','lime') else road
-            surface(mesh,left.intersection(g),ground,0,key)
+            surface(mesh,left.intersection(g),ground,0,key,cells)
         left=left.difference(g)
-    surface(m,left,ground,0,'lawn')
+    surface(m,left,ground,0,'lawn',cells)
     m.finish()
     road.finish()
 
@@ -127,9 +130,9 @@ def hillside(ground):
     from understory import riverside
     riverside()
     m=Mesh('14 | 水榭与地标','潇湘 · D 座情人坡与柳岸',campus='XX',role='ground',
-           refs='HILL / HILL-CS / HILL-T / HILLS-03 / HILLS-07 / HILLS-12 / HILLH-01',
+           refs='HILL / HILL-CS / HILL-T / HILLS-03 / HILLS-07 / HILLS-12 / HILLH-01 / XDCAD / RIVER',
            basis='校园号与多学院活动照片',
-           notes='草坡自 D 座向玉带河下降。高差按东侧岸线与假定平台高程推定，柳树、长椅位置示意。')
+           notes='草坡自 D 座向玉带河下降。高差按东侧岸线、教学楼总图场坪与坡面插值拟合，柳树、长椅位置示意。')
     path=LineString([(81,-702),(108,-711),(139,-714),(167,-713),(186,-700),
                      (202,-677),(213,-654),(222,-628)])
     surface(m,path.buffer(1.46),ground,.105,'redpath')

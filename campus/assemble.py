@@ -40,6 +40,9 @@ ORIGINAL={k:r[-1] for k,r in SOUTH.items()}
 
 
 def xiaoxiang(ground):
+    from xiao_grade import PADS as graded
+    from northwest import PADS as northpads
+    revised=set(graded)|set(northpads)
     schools.teaching(ground)
     architecture.library()
     architecture.others(south.REVISIONS,south.CUSTOM)
@@ -60,8 +63,9 @@ def xiaoxiang(ground):
             ob['role']='attachment'
         if '东门' in ob.name or '桥面' in ob.name:
             ob['role']='detail'
-        if '桥面' in ob.name:
-            ob['refs']='B-MUSEUM / LOWER-05 / LOWER-06 / RUNMAP / OSM'
+        if ob['role']=='building' and int(ob['osm'].split('/')[1]) in revised:
+            ob['refs']=ob.get('refs','OSM')+' / XDCAD'
+            ob['notes']=ob.get('notes','')+' 总图标高用于场坪拟合。'
         if '新校体育场' in ob.name:
             ob.name=ob.name.replace('新校体育场','潇湘体育场')
             ob['refs']+=' / RUN / RUNMAP'

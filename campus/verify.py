@@ -97,6 +97,48 @@ def driveway(surface,g):
     return dict(wheels=len(points),spires=len(spires),max_delta_m=round(float(np.max(np.abs(delta))),6))
 
 
+def crossings(surface):
+    """Check actual paved surfaces, both edges of joints and the lower carriageway."""
+    from layout import BRIDGES
+    from crossings import TUBES
+    import shapely as sh
+    report={}
+    for b in BRIDGES:
+        d=np.linspace(.033,b.axis.length-.033,1+int(np.ceil(b.axis.length/.22)))
+        samples=np.vstack([b.station(d,k*b.width) for k in (0,.34,-.34)])
+        z=surface.query(samples[:,:2],['deck'])
+        assert np.all(np.isfinite(z)) and np.max(abs(z-samples[:,2]))<.012,b.key
+        above=surface.query(samples[:,:2],['site'])-z
+        assert above.max()<.012,(b.key,above.max())
+        # Include graded land on both sides of the sills. No isolated holes
+        # can be hidden between profile labels or beside the centre line.
+        path=b.trace(7.)
+        d=np.linspace(0.,path.length,1+int(np.ceil(path.length/.124)))
+        p=sh.get_coordinates(sh.line_interpolate_point(path,d))
+        v=np.gradient(p,axis=0)
+        unit=v[:,::-1]*[-1,1]/np.linalg.norm(v,axis=1)[:,None]
+        xy=np.vstack([p+k*b.width*unit for k in (-.34,-.15,0,.15,.34)])
+        q=surface.query(xy,['site','deck']).reshape(5,-1)
+        assert np.all(np.isfinite(q)),b.key
+        jump=np.max(abs(np.diff(q,axis=1)))
+        assert jump<.045,(b.key,jump)
+        report[b.key]=dict(width_checks=len(z),passage_checks=len(xy),max_jump_m=round(float(jump),4))
+    caps=[]
+    for t in TUBES:
+        for a,b in t.covers:
+            d=np.arange(a+.18,b,.29)
+            x=np.array([t.centre(v) for v in d])
+            xy=np.vstack([np.c_[x+j,-d] for j in (-5.7,-2.7,2.7,5.7)])
+            low=surface.query(xy,['cut'])
+            slab=surface.query(xy,['soffit'])
+            high=surface.query(xy,['deck','site'])
+            clearance=slab-low
+            assert np.all(np.isfinite(high)) and np.max(abs(clearance-4.35))<.002
+            assert np.min(high-slab)>.22,(a,np.min(high-slab))
+            caps.append((len(xy),round(float(np.min(high-low)),3)))
+    return dict(decks=report,covered_checks=sum(n for n,_ in caps),surface_gaps_m=[h for _,h in caps])
+
+
 def bank_seams(surface):
     """Probe both sides of exterior and shared triangle edges at the
     school, court and dormitory stairs. Offsets and heights are metres."""
@@ -188,8 +230,9 @@ def sections(folder,g):
     terrain=read(folder,'terrain')
     assert g.digest==src['source_sha256']==terrain['source_glb']
     assert terrain['source_sha256']==hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest()
+    assert all(state['over_15_pct']==0 for state in terrain['streets'].values()),terrain['streets']
     assert terrain['patches']=={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                                for name in ('waterfront','entrance','lunan')}
+                                for name in ('waterfront','entrance','lunan','xiaoxiang')}
     sampler=routes.Surface(g)
     actual={t.key:routes.measure(sampler,t) for t in routes.sections()}
     assert list(actual.values())==src['profiles']
@@ -198,7 +241,11 @@ def sections(folder,g):
         assert np.isfinite(xyzh).all() and np.all(np.diff(xyzh[:,0])>0)
         assert all(0<=i['sample']<len(xyzh) for i in s['labels'])
         if k in ('Steps','Grove','Bridge'):assert s['max_jump_m']<=.191,(k,s['max_jump_m'])
-        if k in ('Cut','Crossing'):assert s['low_m']<min(xyzh[0,-1],xyzh[-1,-1])-2
+        if k in ('Cut','Crossing'):
+            assert s['max_jump_m']<.05
+            assert s['low_m']<min(xyzh[0,-1],xyzh[-1,-1])-(.28 if k=='Cut' else 1.69)
+        if k=='HouhuNorth':assert s['change_m']<-3.2 and s['max_jump_m']<.063,s['max_jump_m']
+        if k in routes.SPANS:assert s['max_jump_m']<.034,(k,s['max_jump_m'])
         if k=='Lotus':assert s['high_m']-s['low_m']<.015
         if k=='Bridge':assert s['high_m']>max(xyzh[0,-1],xyzh[-1,-1])+4
     assert actual['Steps']['change_m']>0 and actual['Hillside']['change_m']<0
@@ -215,7 +262,7 @@ def sections(folder,g):
     steps=actual['BookSteps']
     assert abs(steps['change_m']-5.1)<.014 and steps['max_jump_m']<=.14,steps['max_jump_m']
     from interiors import library_audit
-    return dict(library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
+    return dict(crossings=crossings(sampler),library_site=library_audit.site(g,sampler),forecourt=driveway(sampler,g),athletics=sports(sampler,g),seams=bank_seams(sampler),
                 section_count=len(actual),samples=sum(len(s['points']) for s in actual.values()),
                 section_change_m={k:s['change_m'] for k,s in actual.items()})
 

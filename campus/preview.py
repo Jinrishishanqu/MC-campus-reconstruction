@@ -19,6 +19,7 @@ EXTRA=dict(Plan='潇湘平面',Smart='智能信息大楼',West='潇湘西南片�
     Public='公共教学楼地块',CrossDiscipline='交叉学科楼',Medical='医学生命科学楼',
     Physics='物理楼',Arts='建筑与艺术楼',Chemistry='化学楼',Faculties='东南院系楼群',
     Science='岳麓山西片区',Shenghua='升华雕塑',OldLibrary='老图书馆片区',
+    Zhizhi='致知桥与情人坡',Yourong='有容桥',Qiuzhen='求真桥',Duxing='笃行桥',Yudai='玉带路跨后湖路',
     Fan='D 座扇形教室',NorthA='A 座门廊',GardenB='B 座内院',PortalD='D 座东翼',
     Mountain='山麓全景',Pavilion='半月湖亭台',MoonGate='半月湖月洞门',Roof='重檐屋顶',
     SouthHalls='升华公寓东区',Gables='升华公寓西区',Apt14='升华 14 栋',

@@ -6,20 +6,23 @@ import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
+import {master} from './master.mjs';
 
 const inventory = readFileSync(new URL('drawings.csv',import.meta.url),'utf8')
     .trim().split(/\r?\n/).slice(1).map(line => line.split(','));
 const keys = new Set(inventory.map(([key]) => key));
 assert.equal(keys.size,inventory.length);
 const names = {lnMaster:'hythxfftggt',lnPlace:'ghyjt'};
+const campus = process.argv.includes('--master');
 const survey = process.argv.includes('--survey');
 const library = process.argv.includes('--library');
 const dorms = process.argv.includes('--dorms');
 const residences = ['lnDorm5','lnDorm8'];
 const folder = resolve('local/tri/trade');
 const pkg = resolve('local/tri/cad/node_modules/@mlightcad/libredwg-web');
-const args = process.argv.slice(2).filter(k => !['--survey','--dorms','--library'].includes(k));
-const defaults = [...(survey ? Object.keys(names) : []), ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
+const args = process.argv.slice(2).filter(k => !['--master','--survey','--dorms','--library'].includes(k));
+const defaults = [...(campus ? ['xxDormSite'] : []), ...(survey ? Object.keys(names) : []),
+                  ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
 const selected = args.length ? args : defaults.length ? defaults : [...keys];
 for (const key of selected) {
     assert(keys.has(key),key);
@@ -28,7 +31,7 @@ for (const key of selected) {
     assert.equal(data.subarray(0,6).toString('ascii'),format);
     assert.equal(createHash('sha256').update(data).digest('hex'),hash,key);
     console.info(key,ref,format,data.length);
-    if ((survey && names[key]) || (library && key==='ylLibrary') || (dorms && residences.includes(key))) await measure(key,hash,data);
+    if (defaults.includes(key)) await measure(key,hash,data);
 }
 
 async function measure(key,hash,input) {
@@ -40,6 +43,7 @@ async function measure(key,hash,input) {
     const doc = core.dwg_read_data(raw,api.Dwg_File_Type.DWG);
     try {
         const map = core.convert(doc);
+        if (key==='xxDormSite') return master(map,key,hash,folder);
         if (key==='ylLibrary') return checkLibrary(map.entities);
         if (residences.includes(key)) return checkResidence(key,map.entities);
         const name = names[key];

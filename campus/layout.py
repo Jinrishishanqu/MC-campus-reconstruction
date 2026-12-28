@@ -11,6 +11,8 @@ import shapely as sh
 from scipy.ndimage import map_coordinates, gaussian_filter, distance_transform_edt
 from shapely.geometry import box, shape, LineString, Point
 from extract import DATA, HERE, LOCAL, IDS
+import spans
+import xiao_grade
 import northwest
 from interiors import library_plan as ylib
 import lunan
@@ -273,11 +275,11 @@ def width(tag):
 DATUM=35
 PADS={382863581:-.33,382873097:-.06,382863583:-1.65,21214696:-1.48,
       **lunan.PADS,
-      382786880:2,382796822:2,382796818:2,381902395:2,1253896187:2,1253896188:2,
+      **xiao_grade.PADS,
       **northwest.PADS,
       381465638:0,381465656:0,
-      1546451604:2,983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
-      983566665:0,1257104114:0,1257104115:0,272333087:0,
+      983556518:0,1253865410:0,1253865411:0,17880215:0,1304083515:0,
+      983566665:0,1257104114:0,1257104115:0,
       289010341:4,382863602:12,1023634498:7.06,
       791601351:ylib.BASE,**dict.fromkeys(ylib.TOWERS,ylib.BASE),382877674:27,382877694:28}
 # Approximate the local apron 25 cm below the first floor, before easing.
@@ -302,9 +304,7 @@ def court_edge(y):
     west=p[0]+(q[0]-p[0])*(y-p[1])/(q[1]-p[1])
     z=np.interp(y,lunan.NORTH,lunan.LEVEL)
     return x,west,z
-DECKS={382796827:0,382807524:-1.25,382809373:0,382809538:0,382813619:0,382813681:2,
-       835206202:1,835206205:1,1025796091:2,1025796093:2,1025796095:0,
-       1025796099:0,1026958182:-1.25}
+BRIDGES=spans.plans(GEOM)
 HILLSIDE=sh.Polygon([(73,-674),(127,-665),(167,-637),(195,-601),
                      (220,-650),(175,-717),(127,-716),(88,-700)])
 
@@ -326,6 +326,9 @@ class Ground:
         start[xx]=np.clip(start[xx]*.69,-1.65,5.)
         xx_north,xx_north_weight=northwest.grade(X,Y,xx)
         start+=(xx_north-start)*xx_north_weight
+        master=json.loads((DATA/'xiaoxiang.json').read_bytes())
+        assert master['datum_m']==DATUM
+        marks,sw=xiao_grade.restore(start,X,Y,xx,self.step,master)
         # The 5 x 5 low-quantile window erases the small hill at Qiyuan.
         # Blend back the original DSM inside the park, allowing roughly
         # 5 m for canopy returns. Neither the deduction nor the summit level
@@ -351,6 +354,9 @@ class Ground:
         mask=sh.intersects_xy(oldsite,X,Y)
         influence_sw=np.clip((distance_transform_edt(mask)-distance_transform_edt(~mask)+6)/6,0,1)
         lowland=.10+1.2*np.clip((Y+730)/198.,0,1)
+        # Retain this broad fallback only where the pre-construction spot
+        # survey gives out. The present excavations have unknown depths.
+        lowland+=(start-lowland)*sw
         start+=(lowland-start)*influence_sw
         # ATWEN entrance and road spot labels. The tie to the local vertical
         # datum is approximate. Constrain only the area around the new building.
@@ -399,14 +405,14 @@ class Ground:
         level(box(-488,361,-480,373),1,2)
         level(box(145,-886,211,-871),2,-2)
         level(WEN,1.5,.03)
-        level(SMART,1.8,-.61)
+        level(SMART,1.8,xiao_grade.SMART_GRADE)
         # Retain the broad slope across the two plots after smoothing.
         pads[mask]=lowland[mask]
         fixed[mask]=True
         # Courtyards, steps and the upper edge of the grass bank by D.
         for bounds,h in [
-                ((-42,-569,177,-366),2),((-126,-610,-59,-520),2),
-                ((281,-532,327,-463),0),((606,-370,652,-318),0),
+                ((-42,-569,177,-366),xiao_grade.TEACH),((-126,-610,-59,-520),PADS[1546451604]),
+                ((281,-532,327,-463),PADS[272333087]),((606,-370,652,-318),0),
                 ((759,-438,817,-402),0),((-871,771,-850,804),PADS[1029393708]),((-571,495,-515,558),4),
                 ((-438,770,-348,797),PADS[382786877]),((-397,1019,-372,1043),12),
                 ((-863,1112,-840,1142),PADS[1023634498]),((-943,1643,-892,1673),20),
@@ -429,7 +435,7 @@ class Ground:
         fixed[plaza]=True
         pads[plaza]=np.interp(v[plaza],[-37,-14,-4,83,89,110,125],
                              [11.22,13.53,14.6,14.6,15.08,16.23,16.53])
-        level(GEOM[381902395],2.5,2)
+        level(GEOM[381902395],2.5,xiao_grade.TEACH)
         # The D-block event photos place the waterside path just above the bank.
         # Interpolate along the lawn between the fan-shaped facade and the river.
         river=GEOM[382863603]
@@ -438,18 +444,16 @@ class Ground:
         a=sh.distance(p,GEOM[381902395])
         b=sh.distance(p,river)
         r=np.clip((a-4)/np.maximum(1,a+b-10),0,1)
-        pads[sl]=2+(BANK_Z-2)*r*r*(3-2*r)
+        pads[sl]=xiao_grade.TEACH+(BANK_Z-xiao_grade.TEACH)*r*r*(3-2*r)
         fixed[sl]=True
         for i,g in {**NORTH_WATER,**{i:GEOM[i] for i in LEVELS}}.items():
             level(g,3.5,LEVELS.get(i))
         # Retain each distinct water table. The deck is a separate mesh.
-        wet=sh.union_all([GEOM[i] for i in LEVELS if i not in NORTH_WATER])
-        for i,h in DECKS.items():
-            for p in (Point(GEOM[i].coords[0]),Point(GEOM[i].coords[-1])):
-                apron=p.buffer(9).difference(wet.buffer(1))
-                if not apron.is_empty:level(apron,0,h)
+        for span in BRIDGES:
+            for p,h in span.lands:level(Point(p).buffer(6),0,h)
         # Keep surveyed trends visible between fixed, level foundations.
-        ties=influence*.43+gate_strength*.62+xx_north_weight*.34+ln_strength*.60
+        ties=np.maximum.reduce([influence*.43,gate_strength*.62,xx_north_weight*.34,
+                                marks*.47,sw*.60,ln_strength*.60])
         self.z=pads
         level(box(-1310,2034,-1281,2049),2,44)
         level(box(-1267,2111,-1231,2134),2,39)
@@ -459,7 +463,11 @@ class Ground:
         self.z=gaussian_filter(self.z,.89)
         self.smooth_roads(X,Y)
         self.library_edges=None
+        xiao_grade.cut_grades(self.z,X,Y)
+        spans.approaches(self.z,X,Y,BRIDGES)
         self.blend_grades(X,Y)
+        spans.approaches(self.z,X,Y,BRIDGES)
+        spans.substructure(self.z,X,Y,BRIDGES)
         # The smoothing pass can otherwise bring the uphill shoulder back
         # through the outer lanes. Restore the subgrade under the slab and
         # feather for five metres beyond the interpolation support.
@@ -555,7 +563,7 @@ class Ground:
                     high[k]=max(high[k],high[k-a.step]-dh)
             target=(low+high)*.5
             if anchor:
-                target=np.maximum(target,DECKS[382813681]-(d[-1]-d)*cap)
+                target=np.maximum(target,BRIDGES[0].start-(d[-1]-d)*cap)
             mask=(X>points[:,0].min()-18)&(X<points[:,0].max()+18)&(
                   Y>points[:,1].min()-18)&(Y<points[:,1].max()+18)
             q=np.column_stack((X[mask],Y[mask]))

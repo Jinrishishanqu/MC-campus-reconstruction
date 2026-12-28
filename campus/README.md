@@ -23,7 +23,7 @@ $py = '.venv/Scripts/python.exe'
 - CSU.blend 包含以米为单位的场景和相机，校外山体单独成组，默认隐藏。CSU.glb 内嵌贴图和可追溯属性，采用 glTF 的向上 Y 轴，三轴依次是东、高度、负北。两份文件都保留联动实例，编辑同一网格会影响所有引用。要单改一个窗格或树形，请先将网格独立化。
 - parameters.csv 以建筑分件为行。面积是参考范围，不等于总建筑面积。metrics.json 同时统计建筑来源要素与分件，实例展开后三角形计数不等于独特细节数。Sources.html 可离线查询来源和参考图注。
 - interiors.json 由 verify.py 生成。主楼、楼层、家具以及室内观察方法见[分层室内](interiors/README.md)。可生成 Auditorium、Dining1、DiningB 等剖看视角，WalkAudience、WalkPodium、WalkMeals 等为室内人眼视角。
-- terrain.json 的路段坡度上下文来自平滑的地表。routes.json 是读取实际 GLB 三角网格后取样的剖面，列顺序是里程、东、北、相对高程。verification.json 保存网格、剖面与来源校验结果。可给 terrain.py 添加 `--check local/tri/copdem.tif`，使用另一套高程核对趋势。平滑与插值不会提高源数据的实测精度。
+- terrain.json 的路段坡度基于平滑地表和下沉道路的独立纵坡。routes.json 是读取实际 GLB 三角网格后取样的剖面，列顺序是里程、东、北、相对高程。verification.json 保存网格、剖面与来源校验结果。可给 terrain.py 添加 `--check local/tri/copdem.tif`，使用另一套高程核对趋势。平滑与插值不会提高源数据的实测精度。
 - [视角表](frames.py) 中的 STREETS 键名以 Walk 为前缀调用。体块或材质改动后必须从头构建。不改场景只出图时可用下列命令。CPU 环境省略设备选项，NVIDIA 显卡可用 OPTIX，结束后核对 RENDER_PID 已退出。
 
 ```powershell
@@ -36,10 +36,10 @@ nvidia-smi
 
 | 修改内容 | 入口 |
 |---|---|
-| 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py、northwest.py、lunan.py |
+| 统一坐标与地形 | extract.py、layout.py、survey.py、ridge.py、northwest.py、xiao_grade.py、lunan.py |
 | 田径场、球场、器械与接坡 | athletics.py、courts.py、court_parts.py、lunan_gardens.py |
 | 道路、水系、湖岸与山径 | landscape.py、grove.py、waterside.py、trails.py、terraces.py、terrain_cells.py |
-| 清水路天桥与下穿段 | skybridge.py、crossings.py |
+| 清水路天桥、过水桥、跨线桥与下穿段 | skybridge.py、spans.py、bridgework.py、crossings.py |
 | 潇湘教学区和学院 | schools.py、fan.py、south.py、faculties.py |
 | 岳麓山老建筑、麓南楼群 | heritage.py、axis.py、buildings.py、residence.py、envelope.py |
 | 室内与地标 | interiors/、approach.py、lecture.py、arenas.py、commons.py、pavilions.py |

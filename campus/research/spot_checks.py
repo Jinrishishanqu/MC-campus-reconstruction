@@ -31,7 +31,7 @@ FIRST = re.compile(HEAD + r'[\d.]+\s+' + SPOT + NORTH + EAST)
 DORMITORY = re.compile(HEAD + NORTH + EAST + SPOT)
 
 
-def read(key, root=ROOT):
+def read(key, root=ROOT, local_table=False):
     import pdfplumber
     digest, (first, last), total, low, high = SOURCES[key]
     path = Path(root) / (key + '.pdf')
@@ -69,6 +69,14 @@ def read(key, root=ROOT):
     assert np.isfinite(q).all() and len(np.unique(q[:, :2], axis=0)) == len(q)
     assert q[:, 2].min() == low and q[:, 2].max() == high
     print(f'{key} pp. {first}–{last} | {len(q)} of {total} | {low:.2f} to {high:.2f} m')
+    if local_table:
+        table = root / (key + '.local.csv')
+        lines = ''.join(f'{n},{x:.3f},{y:.3f},{h:.2f}\n' for n, (x, y, h) in rows.items())
+        if table.exists():
+            assert table.read_text('utf8') == lines, key
+        else:
+            with table.open('x', encoding='utf8', newline='') as stream:
+                stream.write(lines)
     return q
 
 
@@ -76,6 +84,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reports', nargs='*', help='interPoints, smartGround, xdGround')
     parser.add_argument('--folder', type=Path, default=ROOT)
+    parser.add_argument('--local-table', action='store_true', help='Save or verify local comparison tables.')
     args = parser.parse_args()
     for key in args.reports or SOURCES:
-        read(key, args.folder)
+        read(key, args.folder, args.local_table)

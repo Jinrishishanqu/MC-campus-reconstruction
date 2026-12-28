@@ -10,7 +10,7 @@ widths={'footway':3.25,'path':2.4,'residential':6.45,'service':5.1,'tertiary':8,
 special={382809538:7.1,382846121:11,1026539896:7,382813681:6.25,835206202:9.3,835206205:9.3,382816117:4.8}
 stats={}
 rng=random.Random(33)
-def details(*,skip=(),surface_mesh=Mesh,deck_heights=None):
+def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None):
     lake=union_all([G[i] for i,t in tags.items() if t.get('natural')=='water']).intersection(CAMPUS)
     buildings=union_all([G[i] for i,t in tags.items() if t.get('building')])
     lawns=union_all([G[i] for i,t in tags.items() if t.get('landuse') in ('grass','meadow','forest')]).intersection(CAMPUS)
@@ -73,7 +73,9 @@ def details(*,skip=(),surface_mesh=Mesh,deck_heights=None):
     m.finish()
     m=surface_mesh(ROADS,'桥面、栏板与桥墩',basis='地图 bridge 标签，结构和坡度概化')
     decks=[]
-    for i,l,w in bridges:
+    if bridge_builder:
+        bridge_builder(bridges)
+    for i,l,w in (() if bridge_builder else bridges):
         if deck_heights is not None:
             m.deck_height=deck_heights[i]
         buf=l.buffer(w/2+.3,cap_style=2,quad_segs=3)

@@ -39,3 +39,19 @@ $py = '.venv/Scripts/python.exe'
 | 407 | 156 位 | 宽 660，前后 550，高 950。暂排 13 行，每行 2 组各 6 位。主席台座椅另计 |
 
 2026 年新增 13 位礼堂椅和 24 位课桌椅没有对应房号，不直接叠加。检查程序对导出网格的局部三轴包络和部分椅间距进行数值比对。楼板、楼梯和室内构件共用 [college_plan.py](college_plan.py) 的局部坐标和层高。使用 `WalkLecture403`、`WalkForum`、`WalkCarrels`、`WalkImmersive`、`WalkReading`、`WalkStacks` 复核室内，使用 `Law`、`Second`、`Stacks`、`ThirdFloor` 和 `Forum` 核对分层。
+
+## 麓南五舍、八舍
+
+平面和外立面取自[校方招标](https://czzx.csu.edu.cn/csustatic/zbgggcl/20250609/5270.html)对应的[长沙交易中心工程标段](https://changsha.hnsggzy.com/#/resources/transactionDetail/construction?bidSectionId=081f3374-fe2a-4f97-902e-802fefd2819a&t=GC)。[后勤部回顾](https://hqbzb.csu.edu.cn/info/1008/6315.htm)记载 2025 年暑期竣工。实际完成情况仍可能与修缮图不同。
+
+| 模型 | 五舍 | 八舍 |
+| --- | --- | --- |
+| 图纸及入口 | 图上朝上为北，主入口向南 | 图上朝下为北，主入口向北 |
+| 建筑轴线 | 19 × 3.8 米加 0.30 米变形缝 | 19 × 3.6 米加 0.30 米变形缝 |
+| 分层 | 七层，3.2 米层高 | 六层，3.4 米层高 |
+| 地坪相对首层 | 室外 −0.75 米，门厅 −0.30 米，梯下 −0.70 米 | 室外 −0.92 米，门厅 −0.47 米，梯下按维修后 −0.60 米 |
+| 屋面与局部高点 | 主屋面 22.40 米，正面装饰高点 26.00 米 | 上层楼板 20.40 米，屋面 21.30 米，局部女儿墙 22.71 米 |
+| 样板间 | 走廊两侧成组，折线阳台 | 东端外廊，北侧短翼，直边阳台 |
+| 剖面与人视 | Five1、Five2、Five7、FiveRoom、WalkFiveRoom、WalkFiveStairs | Eight1、Eight2、Eight6、EightRoom、WalkEightHall、WalkEightLobby |
+
+朝向以建筑图指北针为准，地图缺角和入口突出部分作复核。位置以地图长边方向及最小化平面不重合面积拟合。楼板、楼梯和门洞均为有厚度的独立几何。上铺和桌柜参考[学工部迎新导览](https://xyh.univs.cn/a/xyh_xyh_zndxxsgzbc/231008/1862287.shtml)、[公共管理学院走访](https://xgw.csu.edu.cn/info/1114/16953.htm)及[计算机学院宿舍照片](https://cse.csu.edu.cn/info/1110/5725.htm)。报道中有多栋宿舍，照片没有逐栋对应。卫浴内部、开门角度、床具与活动室布置含推定。模型内房间数由图面上“四人间”的计数展开，不代表实际住宿人数。

@@ -143,6 +143,44 @@ def equipment_checks(g,props,ids,level,report):
     report['4F 403 adjacent centres']=93-9*3
 
 
+def residences(g,props):
+    """Check the actual plates, openings and objects. Furniture is linked,
+    so index one storey at a time to bound the memory cost of the test."""
+    from .dorm_plan import PLANS as dorms
+    rooms=samples=0
+    registration={}
+    error=0.
+    for owner,p in dorms.items():
+        key='way/'+str(owner)
+        building=NORTH[owner]
+        fit=p.overlap(building.shape)
+        assert fit>.93 and fit>p.overlap(building.shape,p.angle+180)+.035
+        registration[key]=round(fit,4)
+        ids=[i for i,e in enumerate(props) if key in (e.get('osm'),e.get('parent_osm'))]
+        plate=[i for i in ids if props[i].get('osm')==key]
+        assert len(plate)==1
+        assert abs(props[plate[0]]['base_m']-p.grade)<.01
+        assert {props[i]['storey'] for i in ids if 'storey' in props[i]}==set(range(1,p.levels+1))
+        assert building.floors==p.levels
+        for n in range(1,p.levels+1):
+            level=[i for i in ids if props[i].get('storey')==n]
+            above=[i for i in ids if props[i].get('storey')==n+1 and not props[i].get('family')]
+            count=len(list(p.bays(n)))
+            assert count==(31 if p.five else 25 if n==1 else 26)
+            assert sum(props[i].get('room_count',0) for i in level)==count
+            assert sum(props[i].get('illustrated_beds',0) for i in level)==4*count
+            for kind in ('loftbeds','dormbay'):
+                fixtures=[i for i in level if props[i].get('family')==kind]
+                assert len(fixtures)==count
+                assert np.max(abs(g.offset[fixtures,1]-p.grade-p.elevation(n)))<.0002
+            test=list(p.probes(level=n))
+            error=max(error,Faces(g,level+above+plate).inspect(test,clearance=1.93))
+            samples+=len(test)
+            rooms+=count
+    return dict(openings_and_stairs=samples,illustrative_rooms=rooms,
+                illustrative_beds=rooms*4,footprint_iou=registration,max_delta_m=round(error,6))
+
+
 def verify(folder,g):
     props=[n['extras'] for n in g.nodes]
     owners={p['osm']:i for i,p in enumerate(props) if p['role']=='building'}
@@ -215,10 +253,11 @@ def verify(folder,g):
         probes3d=list(building.probes(origin,base))
         step_error=max(step_error,Faces(g,structural).inspect(probes3d,clearance=1.95))
         step_total+=len(probes3d)
-    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,
+    dorms=residences(g,props)
+    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,
         caution='房间边界、数量和布局含推测。座位数为模型摆放数量。踏步中心检查不等同于整条路径的碰撞或安全检查。')
     (folder/'interiors.json').write_text(json.dumps(report,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
     return dict(storeys=len(floors),owners=len({k for k,j in floors}),support_checks=probes,
                 max_support_delta_m=round(worst,6),tread_checks=step_total,
                 max_tread_delta_m=round(step_error,6),furniture_checks=sum(measured.values()),
-                corridor_spans=checked_spans)
+                corridor_spans=checked_spans,residences=dorms)

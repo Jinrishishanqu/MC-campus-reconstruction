@@ -133,19 +133,20 @@ def flight(l,x,y,z,w,d,rise,count,material='creamfloor',*,sides=(-1,1),trim='non
         rail(l,(u,y+.075,z+h),(u,y+d-.062,z+rise),.949,pitch=.88,light=True)
 
 
-def turn_stair(l,x,y,z,rise,w=3.32,d=5.66,angle=0):
+def turn_stair(l,x,y,z,rise,w=3.32,d=5.66,angle=0,*,swap=False):
     """Two adjacent flights with a rear landing. Slab cut = w by d."""
     k=shift(l,x,y,angle)
     run=d-1.57
     n=ceil(rise/.349)
     step=(w-.16)*.5
     mid=z+rise/2
-    flight(k,-w/4,0,z,step,run,rise/2,n)
+    start=w/4 if swap else -w/4
+    flight(k,start,0,z,step,run,rise/2,n)
     k.block(0,d-.78,w,1.594,mid-.22,mid,'creamfloor')
     rail(k,(-w/2+.05,d-.073,mid),(w/2-.05,d-.073,mid))
     for s in (-1,1):
         rail(k,(s*(w/2-.05),run,mid),(s*(w/2-.05),d-.07,mid),.96)
-    flight(shift(k,0,run,pi),-w/4,0,mid,step,run,rise/2,n)
+    flight(shift(k,0,run,pi),start,0,mid,step,run,rise/2,n)
     return box(x-w/2,y,x+w/2,y+d)
 
 

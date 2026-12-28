@@ -63,6 +63,13 @@ def plazas():
     yield rect(TWIN[0],3.5,-1.99,14.46,4.21)
     yield rect(DORM,0,-1.5,16.6,3.4)
     yield rect(DORM,0,5.47,15.83,2.56)
+    # Reconnect all three apron entrances on the north side of Eight.
+    # The architectural north arrow faces down on this sheet.
+    from interiors.dorm_plan import EIGHT
+    for u,w in [(-7.05,4.52),(21.75,4.67),(27.15,9.34)]:
+        points=[EIGHT.world(u+dx,-v,0)[:2] for dx,v in
+                [(-w/2,8.6),(w/2,8.6),(w/2,16.25),(-w/2,16.25)]]
+        yield sh.Polygon(points)
 
 
 def stairs(f):

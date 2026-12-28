@@ -106,3 +106,29 @@ def presets(views,streets):
         24,lightbox(-13.994,-5.622,.418,3,4.236,153))
     eye('Second',1,'麓南二教 · 门前',(-8.129,-30.913,.981),(.671,-10.731,6.93),16)
     INTERIOR.pop('WalkSecond')
+
+    from .dorm_plan import FIVE,EIGHT
+    for p in (FIVE,EIGHT):
+        nm='五舍' if p.five else '八舍'
+        code='Five' if p.five else 'Eight'
+        cut,eye=building(p.owner,*p.origin,p.angle,p.grade)
+        for j in (1,2,p.levels):
+            cut(code+str(j),j,'麓南'+nm+' · '+str(j)+' 层',(0,0,p.elevation(j)+.86),
+                p.span+10,0,67,.473)
+        x=p.axis(8 if p.five else 11)
+        z=p.elevation(2)
+        cut(code+'Room',2,nm+' · 四人间与阳台',(x,5.516,z+.896),12.9,11,60,.823)
+        eye(code+'Room',2,nm+' · 寝室内看阳台',(x,3.523,z+1.578),(x-.075,p.depth,z+1.338),
+            15,[((x,4.541,z+2.77),78,1.36,(1,.935,.821)),((x,6.824,z+2.81),102,1.74,(1,.944,.884))])
+        eye(code+'Hall',2,nm+' · '+('中走廊' if p.five else '东侧敞开式外廊'),
+            (-29.556,-.034,z+1.618),(-7.57,.13,z+1.33),18,
+            [((u,0,z+2.76),117,1.757,(1,.939,.866)) for u in (-28,-21,-14,-7,0,7,14,21,28)])
+        u=-13.45 if p.five else 27.15
+        outside=(u+2.64,-22.949,3.757) if p.five else (u+1.439,-22.342,1.871)
+        eye(code+'Front',1,nm+' · 主入口',outside,(u,-7.845,5.835),16)
+        INTERIOR.pop('Walk'+code+'Front')
+        eye(code+'Lobby',1,nm+' · 门厅',(u,-6.927,p.plinth+1.24),(u+.36,.32,p.plinth+1.449),
+            18,[((u,v,p.plinth+2.73),327,2.644,(1,.947,.859)) for v in (-7,-3,.25)])
+        eye(code+'Stairs',3,nm+' · 楼梯间',(p.stairs[0],p.side*1.066,p.elevation(3)+1.633),
+            (p.stairs[0],p.side*5.983,p.elevation(3)+1.634),19,
+            [((p.stairs[0],p.side*v,p.elevation(3)+2.82),103,2.3,(1,.931,.866)) for v in (1,4.4)])

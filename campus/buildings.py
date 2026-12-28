@@ -265,11 +265,14 @@ def generate(ground,entries=ENTRIES):
             angle=max(dirside(g),key=lambda v:v[-1])[2]%pi
         else:angle=radians(a)
         local=Local(m,g.centroid.x,g.centroid.y,angle)
-        if e.style not in ('bridge','gate','site','tiered','depot','canteen'):
+        if e.style not in ('bridge','gate','site','tiered','depot','canteen','dorm'):
             m.prism(g,-3.4,.015,'base')
         if e.i in PLANS:
             from interiors import first,second,third
             {382786877:first,382863566:second,382796820:third}[e.i].build(m,e,local)
+        elif e.style=='dorm':
+            from interiors import dormitories
+            dormitories.build(m,e)
         elif e.style=='depot':
             import approach
             approach.depot(m,e,local,ground)

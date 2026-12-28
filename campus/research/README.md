@@ -41,10 +41,26 @@ nvidia-smi
 & $vision -B campus/research/sparse.py local/tri local/tri/sfm2 --sets $north --prior local/tri/depth1 --loose
 & $vision -B campus/research/sparse.py local/tri local/tri/sfm3 --sets $north --prior local/tri/depth1
 & $vision -B campus/research/sparse.py local/tri local/tri/sfm4 --sets $detail --prior local/tri/daStudy --loose
+$rooms = 'Mining','MineWing','MineBack','RedHall','BlueHall','B214'
+& $vision -B campus/research/multiview.py local/tri local/tri/da3-small local/tri/depthMine --sets $rooms --size 784 560
+nvidia-smi
+& $vision -B campus/research/sparse.py local/tri local/tri/sfmMineFree --sets $rooms
+& $vision -B campus/research/sparse.py local/tri local/tri/sfmMine --sets $rooms --prior local/tri/depthMine --loose
 .venv/Scripts/python.exe -B campus/research/record.py local/tri
 ```
 
 单次推理程序在 finally 中同步设备、释放缓存，随后进程退出。核对日志打印的进程号已经退出，再进行下一批。不要关闭其他程序。已存在的完整稀疏模型会被重读，改变输入或参数请使用新的输出目录。不同版本、线程调度及随机初始化可能令点数略有变化。
+
+### 采矿楼和中铝科技大楼
+
+同批 36 张图按门楼、前翼、背面、红椅讲堂、蓝椅讲堂和中铝 B214 分六组。推理峰值 1978.2 MiB。累计输入 104 次，对应 100 个原图摘要。每组取自[照片表](../data/photos.csv)，与参数文件 [sparse.py](sparse.py) 中的照片名对应。
+
+| 固定预测内参并放宽初始化 | 注册 / 输入 | 稀疏点 / 至少三视图 | 中位三角化角 | 平均重投影偏差 |
+| --- | ---: | ---: | ---: | ---: |
+| 采矿楼中段正面 | 3 / 7 | 128 / 82 | 28.53° | 0.808 像素 |
+| 采矿楼 T302 | 3 / 7 | 62 / 39 | 48.25° | 0.635 像素 |
+
+另四组以及内参自由估计对照组没有得到保留的稀疏重建。照片中座位重复，幕布内容会变，不能用匹配点数推算座数。通过 `python campus/research/facades.py local/tri/depthMine --mining` 重算正面门楼红砖外缘。以照片原始宽度 831 像素标定同一墙面，檐下至室外墙脚高除以宽，在 ZMINH-04、08、15 分别为 1.066、1.055、1.073。透视投影所得角度为 87° 至 93° 之间。近正面图的深度趋势相对差约 0.002，其余两张约 0.235、0.179，树木及雨篷遮挡的位置只读轮廓，不取深度。这个比例不含坡屋面，不能直接代替总高度。
 
 ## 其他几何工具
 
@@ -84,12 +100,14 @@ node --max-old-space-size=4096 campus/research/parcel.mjs
 
 ## 工程图纸版本
 
-查找入口及附件位置见[工程图件](../工程图件.md)。按 [drawings.csv](drawings.csv) 将逐项登记的 38 份建筑、规划和景观 DWG 在 `local/tri/trade` 中以第一列命名。首条命令检查所有 DWG 文件的版本和摘要，也可只传要核对的一个或几个文件名，不带扩展名。第二条需要与 parcel.mjs 相同的 libredwg-web 版本，仅对两份确认过的图提取本地地形校核所需的记录。已有同名选取结果会停止，避免覆盖手工核对的记录。
+查找入口及附件位置见[工程图件](../工程图件.md)。按 [drawings.csv](drawings.csv) 将逐项登记的 93 份建筑、规划和景观 DWG 在 `local/tri/trade` 中以第一列命名。首条命令检查所有 DWG 文件的版本和摘要，也可只传要核对的一个或几个文件名，不带扩展名。第二条需要与 parcel.mjs 相同的 libredwg-web 版本，仅对两份确认过的图提取本地地形校核所需的记录。已有同名选取结果会停止，避免覆盖手工核对的记录。
 
 ```powershell
 node campus/research/drawings.mjs
 node --max-old-space-size=4096 campus/research/drawings.mjs --survey
 ```
+
+如需核对带专业图层的分图，可以单独运行 `node --max-old-space-size=4096 campus/research/drawings.mjs --extract ylMiningPlan ylMineFrame ylMineBase`。只处理清单中明确点名且摘要一致的图，重建被 Git 忽略的 `local/tri/trade/<编号>.json` 与同名 `.blocks.json`。前者为所选标准实体，后者为图块。该命令会覆盖这两类自动缓存，不覆盖手工判读或原件。各个项目可能有依赖未加载的自定义对象，图上留白需查另一专业底图。分图命令与测量模式分开运行。
 
 公共教学楼总承包附件的大 RAR 内含嵌套 ZIP 与 RAR。Windows tar 列出的文件可能只是最后一层的两份装配式图。用 rarfile 4.2 检查外层目录和 CRC，可读取以存储方式封装的建筑 ZIP 与景观 RAR。ZIP 旧式中文目录可用 Python 的 `metadata_encoding="gb18030"` 识别。只提取指定文件到自定本地路径。PDF 按文件页序，避免封面和附图导致页码错位。
 

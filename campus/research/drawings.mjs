@@ -14,6 +14,12 @@ const inventory = readFileSync(new URL('drawings.csv',import.meta.url),'utf8')
     .trim().split(/\r?\n/).slice(1).map(line => line.split(','));
 const keys = new Set(inventory.map(([key]) => key));
 assert.equal(keys.size,inventory.length);
+assert.equal(new Set(inventory.map(row=>row[3])).size,inventory.length,'duplicate DWG');
+for (const row of inventory) {
+    assert.equal(row.length,5);
+    assert.match(row[0],/^[a-zA-Z][a-zA-Z0-9]*$/);
+    assert.match(row[3],/^[a-f0-9]{64}$/);
+}
 const names = {lnMaster:'hythxfftggt',lnPlace:'ghyjt'};
 const campus = process.argv.includes('--master');
 const survey = process.argv.includes('--survey');
@@ -26,9 +32,13 @@ const dorms = process.argv.includes('--dorms');
 const residences = ['lnDorm5','lnDorm8'];
 const folder = resolve('local/tri/trade');
 const pkg = resolve('local/tri/cad/node_modules/@mlightcad/libredwg-web');
-const args = process.argv.slice(2).filter(k => !['--master','--survey','--dorms','--library','--taohua','--alumni'].includes(k));
+const extract = process.argv.includes('--extract');
+const args = process.argv.slice(2).filter(k => !['--extract','--master','--survey','--dorms','--library','--taohua','--alumni'].includes(k));
 const defaults = [...(campus ? ['xxDormSite'] : []), ...(survey ? Object.keys(names) : []),
                   ...(alumni ? bFiles : []), ...(taohua ? peachFiles : []), ...(dorms ? residences : []), ...(library ? ['ylLibrary'] : [])];
+// Limit raw caches to explicitly selected local files. Do not expand the
+// default inventory into a multi-gigabyte export when validating checksums.
+if (extract) assert(args.length && !defaults.length,'use --extract <sheet> ...');
 const selected = args.length ? args : defaults.length ? defaults : [...keys];
 for (const key of selected) {
     assert(keys.has(key),key);
@@ -37,7 +47,7 @@ for (const key of selected) {
     assert.equal(data.subarray(0,6).toString('ascii'),format);
     assert.equal(createHash('sha256').update(data).digest('hex'),hash,key);
     console.info(key,ref,format,data.length);
-    if (defaults.includes(key)) await measure(key,hash,data);
+    if (extract || defaults.includes(key)) await measure(key,hash,data);
 }
 
 async function measure(key,hash,input) {
@@ -49,6 +59,17 @@ async function measure(key,hash,input) {
     const doc = core.dwg_read_data(raw,api.Dwg_File_Type.DWG);
     try {
         const map = core.convert(doc);
+        if (extract) {
+            const types = new Set(['LINE','CIRCLE','TEXT','MTEXT','ARC','POLYLINE','LWPOLYLINE',
+                'INSERT','POINT','DIMENSION','SPLINE','ELLIPSE','ATTDEF','ATTRIB','SOLID']);
+            const entities = map.entities.filter(e=>types.has(e.type));
+            const blocks = map.tables.BLOCK_RECORD.entries;
+            assert(entities.length && blocks.length,key);
+            writeFileSync(resolve(folder,key+'.json'),JSON.stringify(entities));
+            writeFileSync(resolve(folder,key+'.blocks.json'),JSON.stringify(blocks));
+            console.info(key,'entities',entities.length,'block records',blocks.length);
+            return;
+        }
         if (key==='xxDormSite') return master(map,key,hash,folder);
         if (bFiles.includes(key)) return checkAlumni(key,map);
         if (peachFiles.includes(key)) return checkTaohua(key,map);

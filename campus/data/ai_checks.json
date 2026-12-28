@@ -1,6 +1,6 @@
 {
-  "image_uses": 68,
-  "unique_images": 64,
+  "image_uses": 104,
+  "unique_images": 100,
   "relative_depth": {
     "depth1": {
       "model": "depth-anything/DA3-SMALL",
@@ -288,6 +288,155 @@
             0.476,
             0.822,
             0.918
+          ]
+        }
+      ]
+    },
+    "depthMine": {
+      "model": "depth-anything/DA3-SMALL",
+      "weights": "364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf",
+      "gpu": "NVIDIA GeForce RTX 4060 Ti",
+      "cuda": "12.8",
+      "torch": "2.9.1+cu128",
+      "peak_mib": 1978.2,
+      "reserved_mib": 3584.0,
+      "sets": [
+        {
+          "group": "Mining",
+          "inputs": [
+            "zminh-04",
+            "zminh-05",
+            "zminh-06",
+            "zminh-08",
+            "zminh-15",
+            "pr1214-01",
+            "pr1214-02"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            0.828,
+            0.826,
+            0.849,
+            0.825,
+            0.852,
+            0.786,
+            0.957
+          ]
+        },
+        {
+          "group": "MineWing",
+          "inputs": [
+            "zminh-10",
+            "zminh-11",
+            "zminh-13",
+            "zminh-14",
+            "zminh-16",
+            "zminh-17"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            0.907,
+            0.892,
+            0.932,
+            0.892,
+            0.892,
+            0.948
+          ]
+        },
+        {
+          "group": "MineBack",
+          "inputs": [
+            "zminh-19",
+            "zminh-20",
+            "zminh-21",
+            "zminh-22",
+            "zminh-23",
+            "zminh-24",
+            "zminh-30"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            1.424,
+            0.897,
+            1.117,
+            0.96,
+            0.958,
+            0.957,
+            1.566
+          ]
+        },
+        {
+          "group": "RedHall",
+          "inputs": [
+            "zminy-01",
+            "rm2154-01",
+            "rm2301-02",
+            "rm2301-03"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            0.883,
+            0.724,
+            1.831,
+            0.994
+          ]
+        },
+        {
+          "group": "BlueHall",
+          "inputs": [
+            "rm2047-01",
+            "rm2040-01",
+            "rm2040-03",
+            "rm2030-03",
+            "rm2006-01",
+            "rm2006-07",
+            "rm2074-01"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            0.593,
+            0.83,
+            0.903,
+            0.85,
+            0.804,
+            0.797,
+            0.825
+          ]
+        },
+        {
+          "group": "B214",
+          "inputs": [
+            "sm16367-02",
+            "yjc01-01",
+            "yjc02-01",
+            "yjc02-03",
+            "sm16367-03"
+          ],
+          "shape": [
+            784,
+            560
+          ],
+          "focal_ratio": [
+            0.979,
+            0.83,
+            0.826,
+            0.925,
+            2.188
           ]
         }
       ]
@@ -606,6 +755,114 @@
           ]
         }
       ]
+    },
+    "sfmMineFree": {
+      "pycolmap": "4.2.1",
+      "fixed": false,
+      "loose": false,
+      "sets": [
+        {
+          "group": "Mining",
+          "images": 7,
+          "models": []
+        },
+        {
+          "group": "MineWing",
+          "images": 6,
+          "models": []
+        },
+        {
+          "group": "MineBack",
+          "images": 7,
+          "models": []
+        },
+        {
+          "group": "RedHall",
+          "images": 4,
+          "models": []
+        },
+        {
+          "group": "BlueHall",
+          "images": 7,
+          "models": []
+        },
+        {
+          "group": "B214",
+          "images": 5,
+          "models": []
+        }
+      ]
+    },
+    "sfmMine": {
+      "pycolmap": "4.2.1",
+      "fixed": true,
+      "loose": true,
+      "sets": [
+        {
+          "group": "Mining",
+          "images": 7,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                26.85,
+                28.53,
+                30.6
+              ],
+              "registered": 3,
+              "total": 7,
+              "points": 128,
+              "three_or_more": 82,
+              "mean_reprojection_px": 0.808,
+              "focal_ratio_range": [
+                0.825,
+                0.852
+              ]
+            }
+          ]
+        },
+        {
+          "group": "MineWing",
+          "images": 6,
+          "models": []
+        },
+        {
+          "group": "MineBack",
+          "images": 7,
+          "models": []
+        },
+        {
+          "group": "RedHall",
+          "images": 4,
+          "models": []
+        },
+        {
+          "group": "BlueHall",
+          "images": 7,
+          "models": [
+            {
+              "triangulation_angle_percentiles": [
+                45.83,
+                48.25,
+                50.69
+              ],
+              "registered": 3,
+              "total": 7,
+              "points": 62,
+              "three_or_more": 39,
+              "mean_reprojection_px": 0.635,
+              "focal_ratio_range": [
+                0.593,
+                0.825
+              ]
+            }
+          ]
+        },
+        {
+          "group": "B214",
+          "images": 5,
+          "models": []
+        }
+      ]
     }
   },
   "face_checks": [
@@ -704,6 +961,42 @@
       ],
       "corner_deg": 89.8,
       "relative_depth_disagreement": 0.746
+    },
+    {
+      "group": "Mining",
+      "photo": "ZMINH-04",
+      "reference": "门楼外墙 / 檐下至室外墙脚",
+      "vertical_per_horizontal": 1.066,
+      "f_sensitivity": [
+        1.046,
+        1.089
+      ],
+      "corner_deg": 89.6,
+      "relative_depth_disagreement": 0.002
+    },
+    {
+      "group": "Mining",
+      "photo": "ZMINH-08",
+      "reference": "门楼外墙 / 檐下至室外墙脚",
+      "vertical_per_horizontal": 1.055,
+      "f_sensitivity": [
+        1.027,
+        1.081
+      ],
+      "corner_deg": 88.1,
+      "relative_depth_disagreement": 0.235
+    },
+    {
+      "group": "Mining",
+      "photo": "ZMINH-15",
+      "reference": "门楼外墙 / 檐下至室外墙脚",
+      "vertical_per_horizontal": 1.073,
+      "f_sensitivity": [
+        1.064,
+        1.084
+      ],
+      "corner_deg": 92.6,
+      "relative_depth_disagreement": 0.179
     }
   ]
 }

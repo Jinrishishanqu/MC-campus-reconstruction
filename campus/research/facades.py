@@ -22,6 +22,15 @@ MEASUREMENTS=[
 ]
 
 
+# The front edge of the canopy is not in the plane of the brick wall.
+# Read the wall itself, extrapolating the partially hidden lower corners.
+MINING_WALLS=[
+    ('Mining','ZMINH-04',831,'门楼外墙 / 檐下至室外墙脚',[(183,77),(614,77),(690,572),(118,579)]),
+    ('Mining','ZMINH-08',831,'门楼外墙 / 檐下至室外墙脚',[(411,160),(759,85),(811,539),(395,506)]),
+    ('Mining','ZMINH-15',831,'门楼外墙 / 檐下至室外墙脚',[(441,87),(769,88),(809,454),(433,460)]),
+]
+
+
 def properties(k,quad):
     rays=np.column_stack((quad,np.ones(4)))@np.linalg.inv(k).T
     # For a rectangle the diagonal midpoints coincide. Estimate the four
@@ -36,9 +45,9 @@ def properties(k,quad):
     return r,skew,pt[:,2]
 
 
-def study(folder):
+def study(folder,measurements=MEASUREMENTS):
     fits=[]
-    for scene,key,w,kind,quad in MEASUREMENTS:
+    for scene,key,w,kind,quad in measurements:
         with np.load(folder/(scene+'.npz')) as a:
             j=list(map(str.upper,a['names'])).index(key+'.JPG')
             xy=np.array(quad,dtype=float)*a['original'][j,0]/w
@@ -71,7 +80,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('depth',type=Path)
     p.add_argument('--save',type=Path)
+    p.add_argument('--mining',action='store_true')
     args=p.parse_args()
-    fits=study(args.depth)
+    fits=study(args.depth,MINING_WALLS if args.mining else MEASUREMENTS)
     if args.save:
         args.save.write_text(json.dumps(fits,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

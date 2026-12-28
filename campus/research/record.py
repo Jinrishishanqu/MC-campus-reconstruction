@@ -4,7 +4,7 @@ import csv
 import json
 from pathlib import Path
 
-from facades import study
+from facades import MINING_WALLS,study
 
 DATA=Path(__file__).resolve().parents[1]/'data'
 
@@ -19,7 +19,8 @@ def record(folder):
         return [Path(p).stem.lower() for p in names]
     trials={}
     faces=study(folder/'depth1')
-    for task in ('depth1','daStudy'):
+    faces.extend(study(folder/'depthMine',MINING_WALLS))
+    for task in ('depth1','daStudy','depthMine'):
         batch=json.loads((folder/task/'summary.json').read_bytes())
         scenes=[]
         for entry in batch['scenes']:
@@ -31,7 +32,7 @@ def record(folder):
     keys_used=[i for batch in trials.values() for entry in batch['sets'] for i in entry['inputs']]
     digests={ids[i] for i in keys_used}
     runs={}
-    for key in ('sfm1','sfm2','sfm3','sfm4'):
+    for key in ('sfm1','sfm2','sfm3','sfm4','sfmMineFree','sfmMine'):
         report=json.loads((folder/key/'report.json').read_bytes())
         tests=[]
         for t in report['scenes']:

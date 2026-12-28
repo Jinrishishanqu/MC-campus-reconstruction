@@ -24,7 +24,15 @@ SETS={
     'Gate':['YL1-01','YL4-01','QUIZ-03','NIGHT-03'],
     'Avenue':['YL1-04','YL3-08','FLAGMB-01','FLAGMB-02','FLAGM-01','FLAGE-01'],
     'Plaza':['SQUAREN-01','SQUAREV-01','SQUAREV-02','SQUAREV-03','SQUAREN-02'],
-    'Hillside':['HILLS-01','HILLS-02','HILLS-03','HILLS-07','HILLS-08','HILLS-10','HILLS-12']
+    'Hillside':['HILLS-01','HILLS-02','HILLS-03','HILLS-07','HILLS-08','HILLS-10','HILLS-12'],
+    # Separate near-planar scenes. The two tiered rooms have different
+    # seats and walls. Panoramas and thumbnails with white margins are out.
+    'Mining':['ZMINH-04','ZMINH-05','ZMINH-06','ZMINH-08','ZMINH-15','PR1214-01','PR1214-02'],
+    'MineWing':['ZMINH-10','ZMINH-11','ZMINH-13','ZMINH-14','ZMINH-16','ZMINH-17'],
+    'MineBack':['ZMINH-19','ZMINH-20','ZMINH-21','ZMINH-22','ZMINH-23','ZMINH-24','ZMINH-30'],
+    'RedHall':['ZMINY-01','RM2154-01','RM2301-02','RM2301-03'],
+    'BlueHall':['RM2047-01','RM2040-01','RM2040-03','RM2030-03','RM2006-01','RM2006-07','RM2074-01'],
+    'B214':['SM16367-02','YJC01-01','YJC02-01','YJC02-03','SM16367-03']
 }
 
 

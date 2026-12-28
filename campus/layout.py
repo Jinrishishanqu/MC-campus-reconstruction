@@ -14,6 +14,7 @@ from extract import DATA, HERE, LOCAL, IDS
 import spans
 import xiao_grade
 import northwest
+import earth_site
 from interiors import library_plan as ylib, taohua_plan as peach, alumni_plan as history
 import lunan
 from west_road import Approach
@@ -641,6 +642,7 @@ class Ground:
             height=ylib.grade(x,y,height,self.library_edges)
             height=peach.landing_grade(x,y,height)
             height=history.landing_grade(x,y,height)
+            height=earth_site.grade(x,y,height)
         return lunan.graded(x,y,height,court_edge)
 
     def base(self,g):

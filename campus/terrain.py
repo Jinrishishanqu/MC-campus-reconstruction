@@ -111,7 +111,7 @@ def analyse(folder,cop=None):
     print('Ground grades',[(k,d['max_pct'],d['over_15_pct']) for k,d in roads.items()])
     data=dict(datum_m=DATUM,source_glb=profiles["source_sha256"],
            patches={name:hashlib.sha256((DATA/(name+'.json')).read_bytes()).hexdigest()
-                    for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua','alumni')},
+                    for name in ('waterfront','entrance','lunan','xiaoxiang','arenas','taohua','alumni','geoscience')},
            model_spacing_m=t.step,source_spacing_m=30,sites=summary,streets=roads,samples=samples,
            source_sha256=hashlib.sha256((DATA/'elevation.json').read_bytes()).hexdigest(),
            note='相对地形示意。坡度取沿路每 2 米采样、相隔 10 米的路面高差绝对值除以 10，排除不足 10 米的道路片段、台阶、桥梁和隧道。下沉道路露天段取下层纵坡。剖面单独取自模型网格的地面、桥板、梯道、覆土和下沉道路。样带仅用于比对模型。',

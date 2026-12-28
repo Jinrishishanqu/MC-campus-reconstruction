@@ -13,11 +13,14 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False,halls
         geometry.MATERIALS[m.name]=m
     for c in bpy.data.collections:
         geometry.LAYERS[c.name]=c
+    import earth
+    complex_ids=sorted(set(earth.g.IDS)&set(ids))
+    ids=[i for i in ids if i not in complex_ids]
     history=museum.p.OWNER in ids
     ids=[i for i in ids if i!=museum.p.OWNER]
     items=[e for e in ENTRIES if e.i in ids]
     assert len(items)==len(ids)
-    names=[OIDS[e.i] for e in items]
+    names=[OIDS[e.i] for e in items]+['way/'+str(i) for i in complex_ids]
     if history:names.append("way/"+str(museum.p.OWNER))
     if teaching:names.extend(['way/'+str(i) for i in (382786880,382796822,382796818,381902395)])
     if halls:names.extend(['way/'+str(i) for i in arenas.IDS])
@@ -39,6 +42,18 @@ def replace(scene,ids,teaching=False,lakes=False,bridge=False,sports=False,halls
     ground=Ground()
     if items:buildings.generate(ground,items)
     n0=set(bpy.context.scene.objects)
+    # Reuse the existing landscape when replacing an academic wing. Tree
+    # and bench positions are already present in the loaded campus.
+    ntrees,nitems=len(arboretum.POSITIONS),len(fixtures.QUEUE)
+    for i in complex_ids:
+        name,n,h,basis,refs,note=earth.REV[i]
+        m=architecture.register(i,name,architecture.CAMP,n,h,basis,refs,note)
+        earth.CUSTOM[i](m,GEOM[i],n,h)
+        m.props.update(campus='XX',role='building')
+        terraces.move(m.finish(),ground)
+    if complex_ids:
+        del arboretum.POSITIONS[ntrees:]
+        fixtures.QUEUE[nitems:]=[record for record in fixtures.QUEUE[nitems:] if record[6]!='amenity']
     if teaching:
         schools.teaching(ground)
         for ob in set(bpy.context.scene.objects)-n0:

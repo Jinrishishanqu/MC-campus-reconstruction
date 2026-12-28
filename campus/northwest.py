@@ -6,12 +6,13 @@ No extension of the administrative boundary. All heights are relative to 35 m.
 import numpy as np
 import shapely as sh
 from shapely.geometry import LineString,Point
+import earth_site
 
 # The unambiguous 35.50 attributes on either side of 毓秀楼 (5868 and
 # 586B) supersede the reading of the raster. Upper platforms are estimates
 # between the street and courtyard marks. Do not project 38.90 on the road.
 PADS={601681750:.50,660915679:1.74,1029393717:1.74,1029393718:1.74,
-      1029410057:1.74,1029410058:1.74,660915680:2.01,1029393708:2.01,1029393709:2.01}
+      1029410057:1.74,1029410058:1.74,**dict.fromkeys(earth_site.g.IDS,earth_site.g.BASE)}
 
 
 def grade(X,Y,xx):
@@ -54,11 +55,7 @@ def commons(roads,border):
 
 def routes(features):
     """Trace the northern leg of the loop shared by the plan and RUNMAP."""
-    x0,y0=features[660915685].coords[0]
-    lane=features[660915683]
-    idx=list(lane.coords).index((x0,y0))
-    assert idx==4
-    return LineString(list(lane.coords)[:idx+2]),LineString(list(lane.coords)[idx+1:])
+    return earth_site.halves(features)
 
 
 def access(features):
@@ -69,13 +66,12 @@ def access(features):
         (4.0,[(-814,413),(-836,430),(-843,432)]),
         (3.4,[(-908,406),(-895,391)]),
         (3.3,[(-937,433),(-916,445),(-894,448),(-882,444)]),
-        (4.1,[(-854,785),(-860,785)]),
         (4.2,[(-909,662),(-897,665),(-882,659)]),
         (3.9,[(-907,640),(-886,643),(-862,642)]),
         (3.6,[(-858,634),(-857,642)]),
         (3.4,[(-858,678),(-858,665)])]]
     aprons=[yuxiu.buffer(3.9,join_style=2).difference(yuxiu),
-            sh.box(-861,776,-847,796),sh.box(-869,648,-854,666)]
+            sh.box(-869,648,-854,666)]
     buildings=sh.union_all([features[i] for i in PADS])
     # The paved walk separating the long sides of the outdoor courts is
     # visible in xx5-07 and xx5-09. Keep the connection to the main road.
@@ -89,4 +85,6 @@ def access(features):
         (4.2,[(-823,92.8),(-662,92.8),(-628,92.8),(-603,90)]),
         (3.3,[(-683,194),(-681,134),(-670,130),(-649,134)]),
         (3.3,[(-663,126),(-646,131),(-632,114)])]])
-    return [p.difference(buildings) for p in paths],[p.difference(buildings) for p in aprons]
+    new_walks,new_aprons=earth_site.footprints()
+    return (new_walks+[p.difference(buildings) for p in paths],
+            new_aprons+[p.difference(buildings) for p in aprons])

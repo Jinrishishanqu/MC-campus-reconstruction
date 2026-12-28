@@ -10,7 +10,7 @@ widths={'footway':3.25,'path':2.4,'residential':6.45,'service':5.1,'tertiary':8,
 special={382809538:7.1,382846121:11,1026539896:7,382813681:6.25,835206202:9.3,835206205:9.3,382816117:4.8}
 stats={}
 rng=random.Random(33)
-def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None):
+def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None,road_lines=None):
     lake=union_all([G[i] for i,t in tags.items() if t.get('natural')=='water']).intersection(CAMPUS)
     buildings=union_all([G[i] for i,t in tags.items() if t.get('building')])
     lawns=union_all([G[i] for i,t in tags.items() if t.get('landuse') in ('grass','meadow','forest')]).intersection(CAMPUS)
@@ -33,7 +33,10 @@ def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None):
         if i in skip or not t.get('highway') or t.get('tunnel')=='yes':continue
         w=special.get(i,widths.get(t['highway'],5.2))
         foot=t['highway'] in ['footway','path']
-        for l in lines(G[i].intersection(CAMPUS)):
+        feature=G[i]
+        if road_lines and i in road_lines:
+            feature,w=road_lines[i]
+        for l in lines(feature.intersection(CAMPUS)):
             if l.length<.5:continue
             centres.append((l,w,foot,i))
             p=l.buffer(w*.5,quad_segs=4)
@@ -64,6 +67,7 @@ def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None):
     m.flat(veh,.12,'road')
     for l,w,foot,i in centres:
         if foot or w<6.2 or l.length<46 or tags[i].get('bridge'):continue
+        if road_lines and i in road_lines:continue
         for q in np.arange(6,l.length-4,11):
             a,b=l.interpolate(q-1.7),l.interpolate(q+1.7)
             m.block((a.x+b.x)/2,(a.y+b.y)/2,3.4,.16,.124,.147,'lane',math.atan2(b.y-a.y,b.x-a.x))

@@ -8,7 +8,7 @@ from geometry import MATERIALS
 
 
 def lamps():
-    for surface,opacity in [('poolwater',.32),('bclear',.167),('bprivacy',.42)]:
+    for surface,opacity in [('poolwater',.32),('bclear',.167),('bprivacy',.42),('earthpane',.625),('reflect',.47),('earthclear',.155)]:
         if surface not in MATERIALS:continue
         m=MATERIALS[surface]
         bs=m.node_tree.nodes.get('Principled BSDF')
@@ -18,6 +18,8 @@ def lamps():
         m.surface_render_method='BLENDED'
         m.use_backface_culling=False
     for key,rough,metal in [('bfold',.38,.24),('bmetal',.33,.42),('bglass',.18,.26),('bbronze',.39,.24),
+                            ('limestonegrey',.48,.163),('granito',.26,.193),('earthbeige',.33,.08),
+                            ('parkfloor',.53,.076),('lapjoint',.42,.23),('citygrey',.375,.184),
                             ('bseat',.757,.018),('bmarble',.33,.04),('inox',.24,.52),('cafeceiling',.29,.33),('steamtable',.35,.59),
                             ('orangechair',.42,.06),('oak',.56,.13),('linoleum',.3,.11),
                             ('striplight',.19,.03)]:

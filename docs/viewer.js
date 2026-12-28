@@ -91,6 +91,19 @@ function displayRoom(unit,key){
   const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(storey)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if(parent==='way/660915680'){
+    text=storey===-1?'总图有地下室外缘和车库口。地下标高、柱位、楼梯及车道布局推定。':
+      '南北两翼室内零点分别为 37.15 和 37.75 米。连廊如何接续、楼层净高和房间所在开间为推定。';
+    if(storey===3)text+=' 338 会议室确认在南楼。';
+    if(storey===4)text+=' 424 与 422 是同一间活动室。';
+  }
+  if(parent==='way/1029393709'){
+    text='总图标一层、高 5.30 米。学院清单列 127 报告厅 180 人。所在连体、排数和舞台位置据照片与尺寸拟合。';
+  }
+  if(parent==='way/1029393708'){
+    text=storey===1?'校方馆介确认两层。入口、中庭与楼梯参考实景，科普报告厅位置、座席及楼板开口推定。':
+      '二楼有矿物岩石厅。采光顶、回廊和其他展区参照总图和照片拟合，未取得展陈施工图。';
+  }
   if(parent==='way/983566665'){
     text=[
       '一层按原状平面和装修方案。图名标 164 人，图中有 156 把观众椅、7 把台上椅及 1 座讲台。',
@@ -115,6 +128,7 @@ function clean(x){
     .replace(/校本部|本部|岳麓山校区/g,'岳麓山').replace(/新校区|潇湘校区/g,'潇湘')
     .replace(/第?([一二三])教(?:学楼)?/g,'$1教').replace(/马克思主义学院|马院/g,'马院')
     .replace(/(?:学生)?素质教育中心|素教(?:中心)?/g,'素教').replace(/素教\s*b\s*(?:栋|座)?/g,'素教b')
+    .replace(/地球科学楼|地信楼/g,'地科楼').replace(/地科楼422/g,'地科楼424')
     .replace(/桃花学生公寓/g,'桃花公寓').replace(/桃(?:花)?(?:公寓)?\s*c(?:栋)?(?:公寓)?/g,'桃花公寓c')
     .replace(/第?二食堂|升华餐饮楼/g,'二食堂').replace(/荷花塘/g,'荷花池')
     .replace(/[。，·\s/\-（）()|、]/g,'');
@@ -139,13 +153,14 @@ function search(){
   }
   for(const a of anchors){
     const u=a.room;
-    const extra=u?shortName(u)+' '+a.caption:'';
+    const extra=u?shortName(u)+' '+a.caption+(u.parent==='way/1029393709'?' 127报告厅 地科楼127':''):'';
     if(u&&/^\d{3}$/.test(q)&&!a.caption.includes(q))continue;
     add(a.key,a.caption,a.caption+' '+extra,a.key.startsWith('s/')?1:3,u);
   }
   for(const u of levels.values()){
     const h=shortName(u);
-    add(floorKey(u),h+' · '+label(u.storey)+' 剖面',h+' '+label(u.storey)+' '+u.parts.join(' '),5,u);
+    add(floorKey(u),h+' · '+label(u.storey)+' 剖面',h+' '+label(u.storey)+' '+u.parts.join(' ')+
+      (u.parent==='way/660915680'&&u.storey===4?' 422活动室':''),5,u);
   }
   model.buildings.forEach(({e,name},i)=>{
     const text=titleOf(e,name);
@@ -274,6 +289,7 @@ function profile(key){
   river.add(line,marker);
   atDistance(Math.floor(n/2));
   const refs=key.startsWith('Centre')?['ALCAD','XDCAD','XHHUM-01']:
+    ['EarthCourt','EarthSlope','Yuxiu','Loop'].includes(key)?['XDCAD','JJWP1107','GOPEN-01','JJWP1107-01']:
     key==='Pocket'?['POCKET','JJWP1113','CLH2']:
     ['WestRoad','WestReturn'].includes(key)?['JJWP1113','JJWP1113-03','PY19','POCKET']:
     key.startsWith('Peach')?['TCCAD']:key.startsWith('Book')?['YRCAD']:[];

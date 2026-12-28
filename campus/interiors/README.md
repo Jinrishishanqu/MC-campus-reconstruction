@@ -116,3 +116,17 @@ $py = '.venv/Scripts/python.exe'
 | 四层 | Alumni、WalkCommonsB、WalkCouncilB、WalkFoldsB、WalkCourtLight、WalkPavilionB、WalkHighLight | [校友之家](alumni.py)分讨论区、会议及座谈室、办公、茶歇、文创长廊和露台。[折面屋盖](alumni_roof.py)裁出 30 处菱形天窗，沿斜墙开 43 处窗。分隔及家具参考施工图与材料手册，呈现设计方案 |
 
 [几何检查](alumni_audit.py)从导出的三角形复查踏步、转台、室内陈设和天窗玻璃。通道沿三条平行线每 4 厘米采样，横向间隔 30 厘米，检查脚下支承和其上 1.92 米范围。梯段检查中心，转角与相邻采样点之间仍可能有障碍。室外接缝另查高低入口、东侧与南侧台阶底边。
+
+### 地信楼与地质博物馆
+
+[总图读数](../工程图件.md#潇湘地球科学楼和地质博物馆)和[楼层坐标](earth_plan.py)用南楼西南角作基点，+x 沿南墙向东，+y 进入中庭。两栋的相对零点分别为 2.15、2.75 米。西侧两段连廊各消化 0.30 米是建模假设。
+
+| 空间 | 三维视角 | 可确认程度 |
+| --- | --- | --- |
+| 北楼、内院与廊桥 | WalkEarthFront、WalkEarthEntry、WalkEarthCourt、WalkEarthLink | 校方正面和内院图。楼间浅坡、石材分缝、廊桥竖向位置、植栽高度推定 |
+| 五个楼层 | EarthFloor1–5、WalkEarthNorth、WalkEarthWood、WalkEarthLime、WalkEarthBloom、WalkEarthTalk | 北一和南一至四的交流空间逐层有实景，开间位置、工作间与家具推定 |
+| 学院会议室 | WalkEarth216、WalkEarth338、EarthAuditorium、WalkEarthStage | 清单与实景互证。127 暂排 10 排共 180 席，置于一层连体，非房间定位图。338 明确在南楼 |
+| 地库 | EarthB1、WalkEarthBend、WalkEarthBay | 在[地库模型](earth_garage.py)里从入口沿坡道至弧形转弯，保留两处上行楼梯。外圈和车库口有图，车道高程和内部布局推定 |
+| 博物馆东翼 | WalkGeoDoor、WalkGeoSteps、Geo1、Geo2、WalkGeoTheatre | 入口收进，通高玻璃，楼梯中间有平台。1483 矩形与天窗的关系未确证。科普报告厅用途有据，位置及 108 席为推定 |
+
+[地信楼检查](earth_audit.py)从 GLB 的楼板、台阶和家具实例读取几何。检查走道与坡廊采样点的净空、各梯段及平台，车库内沿两条车道检查支撑面，并确认露天坡道上没有地面封口。楼南路线和内院南北步道必须落在铺装上。测试有间距，未作全场景碰撞或使用安全鉴定。

@@ -4,6 +4,7 @@ import numpy as np
 from shapely.geometry import box
 from buildings import Local
 import faculties
+import earth
 from architecture import facade
 from geometry import ring
 
@@ -13,12 +14,7 @@ REVISIONS = {
                 '地上五层，地下室未建模。按开业照片增加两层通高窗、白色外框和门厅。'),
     660915679:('金贵楼',5,21.2,'校方层数＋估高','GOLD / GOLD-2 / build6-10–13',
                '校方说明六层含地下一层，地图六层只保存在底图中。地上高度估算。'),
-    660915680:('地球科学楼（地信楼）',5,21.7,'地图层数＋估高','GEO / LOWER-10 / LOWER-11 / GEO-HALL',
-               '参考总平面与开馆照片。东翼地质博物馆独立分件，屋顶及高度推定。'),
-    1029393708:('地球科学楼东翼 · 地质博物馆',2,11.6,'校方层数＋照片拟合',
-                'GEO-HALL / GEO-MUS / GEONEWS-01 / GEOVIS-01 / RUNMAP',
-                '校方明确两层七个主要展厅。与东侧附体轮廓的匹配按照片推定，室内分区和层高未测。'),
-    1029393709:('地球科学楼中部连体',3,12,'轮廓＋估高','LOWER-10 / OSM','与东翼分开，位置按底图，层数待核。'),
+    **earth.REV,
     1257104114:('江湾商学楼 · 裙房',3,12.25,'工程资料＋照片拟合','BIZ / BIZ-LOC / JIANGPLAN-05 / WALK-11',
                 '低区局部二至三层，参照照片和地图折线分段，分界以及门宽为估算。'),
     1257104115:('江湾商学楼 · 主楼',6,23.4,'工程资料＋照片拟合','BIZ / BIZ-H / BIZ-LOC / JIANGPLAN-05 / WALK-11',
@@ -113,32 +109,4 @@ def meal(m,p,n,h):
         m.block(x,-561,7.5,12.8,h+2.2,h+2.35,'light')
 
 
-def geology(m,p,n,h):
-    # The glazed entrance faces the road on the east of the red brick block.
-    m.prism(p,0,h,'charcoal','roof')
-    m.prism(ring(p,.38),h,h+.34,'dark')
-    l=Local(m,-862.36,786.8,np.radians(97.3))
-    l.block(0,-.38,46,1.42,0,1.1,'base')
-    for s in (-1,1):
-        l.block(s*16,-.4,14,1.34,2.84,h,'charcoal')
-        l.block(s*8.75,-.65,1.23,.96,.14,10.61,'shade')
-        for j in range(6):
-            l.block(s*(9.75+2.3*j),-1.086,.045,.055,3.15,h,'dark')
-        l.block(s*15.53,-.47,13.4,.39,.46,2.91,'glass')
-        for j in range(7):l.block(s*(9.31+j*2.07),-.7,.11,.17,.37,3.01,'metal')
-    l.block(0,-.41,46,1.39,10.4,h,'charcoal')
-    l.block(0,-.14,16.78,.32,.1,9.84,'blue')
-    for i in range(-5,6):
-        l.block(i*1.59,-.34,.086,.15,.17,10.13,'charcoal')
-    for z in (2.75,5.1,7.53,9.83):
-        l.block(0,-.37,16.8,.18,z,z+.12,'metal')
-    l.block(0,-1.8,14.58,3.15,2.96,3.26,'inkblue')
-    l.sign('中南大学地质博物馆',-18.31,-1.14,7.16,.94,'gold',vertical=True,spacing=1.07)
-    for j in range(4):
-        l.block(0,-4.37+.83*j,15.26,.88,-.43,.16+.11*j,'tile')
-    for x in (-12,12):
-        l.block(x,-3.4,6.68,2.14,-.1,.42,'base')
-        l.block(x,-3.4,6.57,1.91,.43,.97,'hedge')
-
-
-CUSTOM = {**faculties.CUSTOM,1546451604:meal,1257104114:annex,1257104115:business,1029393708:geology}
+CUSTOM = {**faculties.CUSTOM,1546451604:meal,1257104114:annex,1257104115:business,**earth.CUSTOM}

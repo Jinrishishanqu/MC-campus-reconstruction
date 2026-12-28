@@ -248,6 +248,8 @@ def presets(views,streets):
         [((x,y,5.96),177,3.67,(1,.921,.813)) for x in (34.9,39.34) for y in (12.42,16.37,20.43)])
     eye('Weights',1,'体育馆 · 健身房器材示意',(-33.957,13.362,2.019),(-37.604,17.49,1.777),15,
         [((x,y,5.96),161,3.17,(.945,.959,1.)) for x in (-34.91,-39.24) for y in (12.42,16.37,20.43)])
+    from . import earth_views
+    earth_views.register(building,INTERIOR)
     from . import alumni_plan as history
     cut,eye=building(history.OWNER,*history.ORIGIN,history.ANGLE,history.BASE)
     for k,title,e,t,f in [

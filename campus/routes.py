@@ -17,6 +17,7 @@ from interiors import library_plan as lib, taohua_plan as peach, alumni_plan as 
 from layout import WEST
 from west_road import PARK
 import northwest
+import earth_site
 from grove import WALKS,RIDE
 from skybridge import PLAN
 from crossings import TUBES
@@ -51,10 +52,14 @@ def sections():
     east_lane,west_lane=northwest.routes(GEOM)
     ln={i:g for c,i,g,p in NORTH_ROADS if c=='LN'}
     return [
-        Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','沿地图环路取样。毓秀楼场坪参考总图标高 35.50 米，路面与其他平台按相邻标高拟合。',
+        Section('Yuxiu','毓秀楼至地球科学楼 · 东路','XX','毓秀楼场坪参考总图标高 35.50 米。地信楼东路按总图 36.20、36.90 和 37.80 米调整，东北角接原路。',
             ('毓秀楼东南','毓秀楼东北','冶金楼群','地球科学楼南','东路折角'),east_lane,.72),
-        Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北端弧形转弯回到毓秀楼西北。比赛图只用于核对连通顺序。',
+        Section('Loop','地球科学楼至毓秀楼 · 西路','XX','经北门前场和总图半径 15.5 米的弧形转弯回到毓秀楼西北。设计坡度与现状可能有差异。',
             ('东路折角','地球科学楼西侧','金贵楼西侧','毓秀楼西北'),west_lane,.72),
+        Section('EarthSlope','地信楼南路 · 金贵楼路口','XX','总图南路两段标注坡度均为 0.74%。中间路口较高。接到既有道路处平缓过渡。',
+            ('西口','楼间路口','东口'),earth_site.cross(),.22),
+        Section('EarthCourt','地球科学楼 · 院内高差','XX','总图南楼室内零点 37.15 米，北楼 37.75 米。院内两片绿地间铺装顺接两侧室外标高，步道坡形推定。',
+            ('南楼前','横向步道','北楼前'),earth_site.yard(),.118),
         Section('Sideline','麓南 · 球场西南角梯道','LN','沿总图南北向梯道，从南侧上层路面下到场坪。台阶数按图示分格估计。',
             ('南侧路面','上阶','梯脚','场坪'),[COURT.xy(0,v) for v in (-3.18,0,COURT.length,22.45)],.076),
         Section('DormSteps','麓南 · 六舍至五舍','LN','沿宽梯中线检查上下平台。总图有宽度和进深，级数按相邻标高推定。',

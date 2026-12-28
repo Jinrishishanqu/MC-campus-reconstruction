@@ -28,7 +28,8 @@ GALLERY=NORTH,NORTH+4.38
 STAIRS=((4.10,12.12),(83.38,12.12),(16.9,63.52),(64.5,63.52))
 SW,SD=3.76,5.97
 STEPS=29
-ESCALIER=(73.95,57.20,2.67,8.78)
+ESCALIER=(75.67,57.20,2.67,8.78)
+HALT=1.54
 SOUTH,WING,WEST,CLUB=(box(*P[k]) for k in ('south','north','west','centre'))
 FRONT=box(26.4,70.5,P['east_outer'][2][0],72.6)
 LINKS=[box(P['bridges'][0],a,P['bridges'][1],b) for a,b in [(20.8,28.4),(46.2,53.4)]]
@@ -39,6 +40,14 @@ EAST=Polygon([(52.8,53.4),*P['east_inner'][1:3],(92.5,43.7),(92.5,55.7),
               (90.32,55.7),(90.32,72.9),(92.5,72.9),*P['east_outer'][4:1:-1],
               (56.17,70.5),(72.2,70.5),(72.2,53.4)])
 WELL=box(*P['lightwell'])
+# A narrow rim on the west and a landing keep the upper gallery continuous.
+VOID=box(74.2,54.3,82.8,69.6).difference(box(74.2,54.3,77.3,57.2))
+CHEST=EAST.difference(VOID)
+RUN=ESCALIER[3]/STEPS
+UPPER_Y=ESCALIER[1]+22*RUN
+LOWER_Y=UPPER_Y+HALT
+BOTTOM=ESCALIER[1]+ESCALIER[3]+HALT
+RISE=(GALLERY[1]-GALLERY[0])/STEPS
 RAMP=box(*P['forecourt'])
 SHRUBS=[Polygon(P[k]) for k in ('lower_terrace','upper_terrace')]
 
@@ -101,3 +110,11 @@ def stairs(x,y,z,h):
         yield point(x-SW/4,y+d,z+(j+1)*h/(count*2))
         yield point(x+SW/4,y+SD-1.57-d,z+h*.5+(j+1)*h/(count*2))
     yield point(x,y+SD-.85,z+h*.5)
+
+def stair_run():
+    x,_,w,_=ESCALIER
+    for u in (x-w*.26,x,x+w*.26):
+        for i in range(STEPS):
+            y=BOTTOM-(i+.5)*RUN-(HALT if i>=7 else 0.)
+            yield point(u,y,GALLERY[0]+(i+1)*RISE)
+        yield point(u,(LOWER_Y+UPPER_Y)/2,GALLERY[0]+7*RISE)

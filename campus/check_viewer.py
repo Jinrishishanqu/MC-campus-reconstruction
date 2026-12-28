@@ -1,6 +1,10 @@
 """Exercise a file bundle or locally routed copy of Pages, without outside traffic."""
 import argparse
 import mimetypes
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 from PIL import Image,ImageChops,ImageStat
@@ -9,9 +13,42 @@ from playwright.sync_api import sync_playwright
 from layout import OUT
 
 
+@contextmanager
+def preview_server(folder):
+    """Stream on loopback. Sending a large GLB through Playwright's
+    control pipe as one base64 reply can close the testing browser."""
+    if folder is None:
+        yield None
+        return
+    root=folder.resolve()
+
+    class Asset(BaseHTTPRequestHandler):
+        def log_message(self,*args):pass
+
+        def do_GET(self):
+            path=(root/(urlsplit(self.path).path.lstrip('/') or 'index.html')).resolve()
+            if not path.is_relative_to(root) or not path.is_file():
+                self.send_error(404)
+                return
+            kind='text/javascript' if path.suffix=='.js' else mimetypes.guess_type(path)[0]
+            self.send_response(200)
+            self.send_header('Content-Type',kind or 'application/octet-stream')
+            self.send_header('Content-Length',str(path.stat().st_size))
+            self.end_headers()
+            with path.open('rb') as src:shutil.copyfileobj(src,self.wfile)
+
+    with ThreadingHTTPServer(('127.0.0.1',0),Asset) as server:
+        thread=Thread(target=server.serve_forever,daemon=True)
+        thread.start()
+        try:yield 'http://127.0.0.1:'+str(server.server_port)+'/'
+        finally:
+            server.shutdown()
+            thread.join()
+
+
 def check(folder,save,channel='msedge',web=None,quick=False):
     save.mkdir(exist_ok=True,parents=True)
-    with sync_playwright() as api:
+    with preview_server(web) as origin,sync_playwright() as api:
         browser=api.chromium.launch(channel=channel,headless=True,chromium_sandbox=True,
           args=['--disable-background-networking','--no-default-browser-check'])
         try:
@@ -20,22 +57,17 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             external=[]
             if web:
                 def offline(route):
-                    parsed=urlsplit(route.request.url)
-                    if parsed.hostname!='campus.invalid':
-                        external.append(parsed.hostname)
+                    if route.request.url.startswith(origin):route.continue_()
+                    else:
+                        external.append(urlsplit(route.request.url).hostname)
                         route.abort()
-                        return
-                    path=(web/(parsed.path.lstrip('/') or 'index.html')).resolve()
-                    assert path.is_relative_to(web.resolve())
-                    kind='text/javascript' if path.suffix=='.js' else mimetypes.guess_type(path)[0]
-                    route.fulfill(path=path,content_type=kind or 'application/octet-stream')
                 context.route('**/*',offline)
             page=context.new_page()
             page.set_default_timeout(90000)
             page.on('pageerror',lambda err:failures.append(str(err)[:350]))
             page.on('console',lambda msg:print('Console',msg.text[:340],flush=True)
                     if msg.type=='error' or 'WebGL' in msg.text and 'performance' not in msg.text else None)
-            url='https://campus.invalid/' if web else (folder/'CSU.html').resolve().as_uri()
+            url=origin or (folder/'CSU.html').resolve().as_uri()
             page.goto(url,timeout=180000,wait_until='domcontentloaded')
             page.wait_for_function("()=>document.body.dataset.ready||!document.querySelector('#retry').hidden",
                                    timeout=180000)
@@ -56,7 +88,8 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                 page.wait_for_function('key=>document.body.dataset.view===key',arg=key)
             shot('atlas')
             for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间',
-                         '校史馆','校友之家','素教B栋','学生素质教育中心B座']:
+                         '校史馆','校友之家','素教B栋','学生素质教育中心B座',
+                         '地科楼338','地信楼216','地科楼422','地球科学楼127','地质博物馆']:
                 page.fill('#search',name)
                 if not page.locator('#hits button').count():raise AssertionError('Search '+name)
             page.fill('#search','408')
@@ -142,14 +175,24 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     assert page.locator('#floors button.active').inner_text()==level
                     assert hint in page.locator('#note').inner_text()
                     shot(tag)
+                for tag,key,owner,level,hint in [
+                        ('geobend','s/EarthBend',660915680,'B1','地下室'),
+                        ('earth','s/Earth338',660915680,'3F','南楼'),
+                        ('lecture127','s/EarthStage',1029393709,'1F','180'),
+                        ('earthmuseum','a/Geo2',1029393708,'2F','矿物岩石厅')]:
+                    view(key)
+                    assert page.locator('#host').input_value()=='way/'+str(owner)
+                    assert page.locator('#floors button.active').inner_text()==level
+                    assert hint in page.locator('#note').inner_text()
+                    shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
             page.locator('#modes [data-mode=route]').click()
             if not quick:
-                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket']:
+                for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket','EarthSlope','EarthCourt']:
                     page.select_option('#line',key)
                     stops=page.locator('#stops button')
-                    assert stops.count()==5
+                    assert stops.count()==(3 if key.startswith('Earth') else 5)
                     source={'Pocket':'gonghui.csu.edu.cn','WestRoad':'jjc.csu.edu.cn',
                             'WestReturn':'jjc.csu.edu.cn'}.get(key,'changsha.hnsggzy.com')
                     assert page.locator(f'#sources a[href*="{source}"]').count()
@@ -157,7 +200,7 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     start=page.locator('#grade').inner_text()
                     stops.last.click()
                     assert page.locator('#grade').inner_text()!=start
-                    stops.nth(2).click()
+                    stops.nth(stops.count()//2).click()
                     shot(key)
             page.select_option('#line','Qiuzhi')
             assert page.locator('#line option').count()>=12

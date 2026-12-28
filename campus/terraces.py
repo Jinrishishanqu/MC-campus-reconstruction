@@ -13,6 +13,7 @@ from geometry import Mesh,lines,rot
 from buildings import Local
 import siteplan
 import northwest
+import earth_site
 from trees import plant
 
 
@@ -43,14 +44,14 @@ def site(ground,reserve):
             super().block(x,y,l,w,z0+h,z1+h,key,a)
 
     from bridgework import build
-    data=siteplan.details(skip={382796826},surface_mesh=Paving,
+    data=siteplan.details(skip={382796826},surface_mesh=Paving,road_lines=earth_site.align(GEOM),
                           bridge_builder=lambda ways:build(ways,BRIDGES,ground))
     links=[LineString(pts).buffer(1.72) for pts in [
         [(-644,325),(-650,337),(-644,351),(-627,371),(-626,389)],
         [(-622,330),(-632,365),(-627,371)],[(-622,330),(-615,326),(-605,320)],
         [(-584,311),(-581,325),(-579,334)],
         [(-916,600),(-916,578),(-919,556)],
-        [(-851,786),(-861,786)],[(316,-539),(342,-539)],
+        [(316,-539),(342,-539)],
         [(-671,323),(-681,334),(-683,360)],
         [(-205,-471),(-205,-512)], [(-446,-23),(-446,-38),(-449,-40)],
         [(640,-336),(628,-334),(619,-334)],[(358,-367),(358,-387)],
@@ -86,10 +87,13 @@ def site(ground,reserve):
     layers['road']=[g.difference(lowerwalk) for g in layers['road']]
     layers['paver'].extend([lowerwalk,LineString([(165,-675),(173,-661),(169,-651)]).buffer(1.84)])
     lake=data[0]
+    earth=earth_site.g
+    block=earth.world(sh.box(-4.,-6.,94.5,94.))
+    garage=earth.world(earth.RAMP)
     siteplan.plants(data,reserve=[*reserve,landing.buffer(1.8),plaza.buffer(-1.6),apron,square.buffer(2.),halls.plan(sh.box(-48,-77,53,-54)),*links,*court_aprons,lawncut.buffer(8.2),sh.box(38,-381,83,-340),
                     sh.box(-10,-484,157,-461),HILLSIDE.buffer(3),BELT.buffer(2),
                     PASSAGES.buffer(6),Point(-805,-82).buffer(9),
-                    sh.box(-654,312,-578,340),sh.box(-867,774,-841,805),
+                    sh.box(-654,312,-578,340),block,
                     sh.box(145,-890,211,-866)],ground=ground,tree_sink=plant)
     for i,(x,y,w) in enumerate(halls.BEDS):
         for j,u in enumerate(np.linspace(x-w/2+1.32,x+w/2-1.32,3)):
@@ -101,15 +105,16 @@ def site(ground,reserve):
            notes='全区参考总图室外标高。西南宿舍用地参照施工前的高程分布，玉带河东岸另据测图校正。')
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
-    left=campus.difference(OPEN).difference(halls.excavation()).difference(landing)
+    left=campus.difference(OPEN).difference(halls.excavation()).difference(landing).difference(garage)
     road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
-              refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='北环线沿地图，楼间小路和入口铺地按图示意。')
+              refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='地信楼三段环路及楼间路接总图轴线，转弯和场地高差拟合。')
     from courts import XXCOURTS
     bed=sh.union_all([*XXCOURTS,GEOM[1184141286].convex_hull])
     joints=sh.union_all([Point(p).buffer(span.width/2+1.7)
                          for span in BRIDGES for p,_ in span.lands])
-    edge=landing.boundary.buffer(1.3)
-    cells=Cells(campus.bounds,joints.buffer(10).union(BELT.buffer(4)).union(plaza.buffer(4)),joints.union(edge))
+    edge=landing.boundary.buffer(1.3).union(garage.boundary.buffer(.74))
+    fine=sh.union_all([joints.buffer(10),BELT.buffer(4),plaza.buffer(4),block.buffer(21.)])
+    cells=Cells(campus.bounds,fine,edge.union(joints))
     surface(m,bed.intersection(left),ground,0,'base',cells)
     left=left.difference(bed)
     for key in ['water','road','paver','path','gravel','plaza','edge','field','lime']:

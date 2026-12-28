@@ -253,16 +253,17 @@ def verify(folder,g):
         probes3d=list(building.probes(origin,base))
         step_error=max(step_error,Faces(g,structural).inspect(probes3d,clearance=1.95))
         step_total+=len(probes3d)
-    from . import library_audit,arena_audit,taohua_audit,alumni_audit
+    from . import library_audit,arena_audit,taohua_audit,alumni_audit,earth_audit
+    geology=earth_audit.inspect(g,props)
     alumni=alumni_audit.inspect(g,props)
     peach=taohua_audit.inspect(g,props)
     halls=arena_audit.inspect(g,props)
     library=library_audit.inspect(g,props)
     dorms=residences(g,props)
-    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,alumni=alumni,taohua=peach,library=library,arenas=halls,
+    report=dict(source_sha256=g.digest,units=items,furniture_checks=measured,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls,
         caution='房间边界、数量和布局含推测。座位数为模型摆放数量。踏步中心检查不等同于整条路径的碰撞或安全检查。')
     (folder/'interiors.json').write_text(json.dumps(report,ensure_ascii=False,separators=(',',':'))+'\n','utf8')
     return dict(storeys=len(floors),owners=len({k for k,j in floors}),support_checks=probes,
                 max_support_delta_m=round(worst,6),tread_checks=step_total,
                 max_tread_delta_m=round(step_error,6),furniture_checks=sum(measured.values()),
-                corridor_spans=checked_spans,residences=dorms,alumni=alumni,taohua=peach,library=library,arenas=halls)
+                corridor_spans=checked_spans,residences=dorms,geology=geology,alumni=alumni,taohua=peach,library=library,arenas=halls)

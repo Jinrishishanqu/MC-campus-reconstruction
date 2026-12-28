@@ -159,5 +159,32 @@ function checkEarth(entities) {
         assert.equal(label(mark.name),'室外标高');
         assert.equal(Number(mark.attribs[0].text.text),z);
     }
-    console.info('Geoscience: blocks, setbacks, east returns and ten outdoor marks verified');
+    const line=id=>[ids.get(id).startPoint,ids.get(id).endPoint].map(xy);
+    const next=(key,n=1)=>(parseInt(key,16)+n).toString(16).toUpperCase();
+    for (const {tag,leader,point,zero} of spec.floors) {
+        assert.equal(ids.get(leader).layer,'DIM_ELEV');
+        match(line(leader)[0],point);
+        match(line(next(leader))[0],point);
+        const h=[0,1,2,3].map(n=>label(ids.get(next(tag,n)).text)).join('');
+        assert.equal(h,zero+'(±0.000)');
+    }
+    const garage=ids.get('14EF');
+    assert.equal(label(garage.layer),'易建通地下室轮廓线');
+    assert(garage.flag & 512);
+    assert.equal(label(ids.get('121B').layer),'地下车库出入口');
+    assert.equal(label(ids.get('12A8').text),'车库出入口');
+    match(shape('14EF').flat(),spec.basement.flatMap(v=>v.slice(0,2)));
+    for(const [i,v] of garage.vertices.entries())
+        assert(Math.abs(v.bulge-(spec.basement[i][2]||0))<1e-6);
+    match(['1492','1491','1490'].map(id=>line(id)[0][0]),spec.west_steps);
+    match(shape('BEC8').flat(),spec.upper_terrace.flat());
+    match(shape('BEC9').flat(),spec.lower_terrace.flat());
+    for(const [key,ends] of Object.entries(spec.road))match(line(key).flat(),ends.flat());
+    const turn=ids.get('1296');
+    match([...xy(turn.center),turn.radius],spec.turn);
+    for(const [key,[grade,length]] of Object.entries(spec.gradients)) {
+        assert.equal(ids.get(key).text,'i='+grade+'%%%');
+        assert.equal(ids.get(next(key)).text,'L='+length+'m');
+    }
+    console.info('Geoscience: ten nearby marks plus SW junction, zeroes, basement arcs and road slopes verified');
 }

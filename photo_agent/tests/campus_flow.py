@@ -5,6 +5,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+import numpy as np
+
 from photo_agent.agent import run
 from photo_agent.api import Client
 from photo_agent.building import build
@@ -19,6 +21,11 @@ from photo_agent.versions import (adjust_routes, export, folder, history, manife
                                   promote, restore, switch)
 
 FACADE = "way/382877674"
+WINDOW = "relation/6036156"
+# An imaginary path in a spare grass strip. The fifth point is never used to build it.
+WALK = [[-847.0784, 1146.0405, 6.8801], [-840.2213, 1151.7832, 6.7775],
+        [-841.8366, 1158.5740, 6.6567], [-850.5452, 1160.6141, 6.6822],
+        [-841.0290, 1155.1786, 6.7176]]
 ROAD = "route/Qiuzhi"
 HILL = "terrain/XX/1/-7"
 CONTROLS = {
@@ -35,6 +42,18 @@ def survey_for(key):
 def part(**kwargs):
     return dict(dict(kind="awning", face=0, along=24.1, width=2., height=.25, depth=.8,
                      up=2.6, inset=0., copies=1, pitch=0., material="metal", measurements=[]), **kwargs)
+
+
+def resize():
+    return part(kind="resize", face=1671, height=1.08, width=1.11, up=5.133, along=0., depth=0.)
+
+
+def path_survey():
+    return [dict(id="S"+str(i), xyz=xyz.copy(), check=i == 4) for i, xyz in enumerate(WALK)]
+
+
+def walkway():
+    return dict(kind="walkway", radius=0., width=1.4, points=["S0", "S1", "S2", "S3"])
 
 
 def grade():
@@ -61,7 +80,7 @@ class Campus(unittest.TestCase):
         f.mkdir()
         defaults = dict(target=target, area=area, section=section)
         if target in CONTROLS:
-            defaults["survey"] = survey_for(target)
+            defaults["survey"] = path_survey() if section == "草地步道" else survey_for(target)
         json_file(f/"manifest.json", dict(defaults=defaults))
         for i in range(4):
             picture(f/f"{i}.jpg", seed+i)
@@ -98,11 +117,36 @@ class Campus(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_land(Scene(self.model), self.store, self.store.target(ROAD), dict(grade(), kind="align"), pts)
 
+    def test_02_opening_and_path_limits(self):
+        before = Scene(self.model)
+        trial = before.fork()
+        target = self.store.target(WINDOW)
+        with self.assertRaisesRegex(ValueError, "窗台"):
+            build(before.fork(), target, "exterior", "", dict(resize(), up=2.4))
+        with self.assertRaisesRegex(ValueError, "标准矩形"):
+            build(before.fork(), target, "exterior", "", dict(resize(), face=1673))
+        build(trial, target, "exterior", "", resize())
+        with self.assertRaises(ValueError):
+            build(trial, target, "exterior", "", dict(resize(), width=.94))
+        for (i, j), v in trial.fixed.items():
+            self.assertEqual(i, 1671)
+            p = self.model.parts(i)[j]
+            outside = (p.positions[:, 1] < 3.259) | (p.positions[:, 1] > 6.521)
+            np.testing.assert_array_equal(v[outside], before.vertices(i, j)[outside])
+        with self.assertRaisesRegex(ValueError, "检查点"):
+            apply_land(before.fork(), self.store, self.store.target(ROAD), walkway(), path_survey()[:4])
+        checks = path_survey()
+        checks[-1]["xyz"][0] += .5
+        with self.assertRaisesRegex(ValueError, "独立检查点"):
+            apply_land(before.fork(), self.store, self.store.target(ROAD), walkway(), checks)
+
     def test_03_full_loop(self):
         self.group("a", FACADE, "exterior", 7)
         self.group("b", HILL, "terrain", 23)
         self.group("c", ROAD, "road", 42)
         self.group("d", "way/218454589", "interior", 58, "1")
+        self.group("e", WINDOW, "exterior", 70, "南立面")
+        self.group("f", ROAD, "road", 83, "草地步道")
         requests = []
         def mock(url, payload):
             inputs = payload["input"][0]["content"]
@@ -112,12 +156,13 @@ class Campus(unittest.TestCase):
             if "needed" in rule:
                 return response(dict(action="model", reason="synthetic test", needed=""))
             if "operations" in rule:
-                op = (grade() if "controls" in prompt else part(kind="desk", along=29.8, width=1.2,
+                op = (walkway() if "草地步道" in prompt else grade() if "controls" in prompt else
+                      resize() if "南立面" in prompt else part(kind="desk", along=29.8, width=1.2,
                       height=.76, up=0., inset=3.) if "floor_z" in prompt else part())
                 op.pop("measurements", None)
                 return response(dict(action="propose", reason="synthetic test", confidence=.96,
                                      operations=[op], evidence=[0, 1]))
-            reject = '"area":"road"' in prompt
+            reject = '"area":"road"' in prompt and "草地步道" not in prompt
             return response(dict(verdict="reject" if reject else "accept",
                                  reason="synthetic test", confidence=.98, evidence=[0, 1, 3],
                                  issues=["unverified"] if reject else []))
@@ -125,14 +170,14 @@ class Campus(unittest.TestCase):
             client = Client(self.store, "responses", share=True, calls=20, model="test", url=base+"responses")
             report = run(self.store, client=client, advance=True)
             self.assertIsNotNone(report["candidate"], report)
-            self.assertEqual(report["counts"], {"qualified": 3, "reject": 1})
+            self.assertEqual(report["counts"], {"qualified": 5, "reject": 1}, report)
             self.assertIn(7, requests)
             self.assertFalse(report["advanced"])
             rev = report["candidate"]
             s = self.store
             self.assertEqual(s.get("head"), "base")
             again = run(s, client=client)
-            self.assertEqual(again["cached"], 4)
+            self.assertEqual(again["cached"], 6)
             with self.assertRaises(ValueError):
                 promote(s, rev, automatic=True)
             # A second branch out of the same base must not silently replace a newer HEAD.
@@ -144,14 +189,27 @@ class Campus(unittest.TestCase):
                 promote(s, other)
             info = manifest(s, rev)
             self.assertIn("Hillside", info["affected_routes"])
-            self.assertEqual(len(info["changes"]), 3)
+            self.assertEqual(len(info["changes"]), 5)
+            routes = parent_routes(s, rev)
+            self.assertEqual(len(routes), 45)
+            self.assertTrue(routes[-1]["key"].startswith("Photo"))
             check_blend = os.environ.get("CAMPUS_TEST_BLEND") == "1"
             result = export(s, rev, blend=check_blend)
             if check_blend:
                 report = json.loads((Path(result["folder"])/"blend-check.json").read_bytes())
-                self.assertGreaterEqual(report["changed_objects"], 3)
+                self.assertGreaterEqual(report["changed_objects"], 5)
                 self.assertEqual(len(report["cameras"]), 3)
             self.assertEqual(result["sha256"], info["stats"]["sha256"])
+            from photo_agent.catalog import Model
+            exported = Model(Path(result["folder"])/"CSU.glb")
+            original = self.model.nodes[1671]["mesh"]
+            self.assertNotEqual(exported.nodes[1671]["mesh"], original)
+            peers = [i for i, n in enumerate(self.model.nodes) if n.get("mesh") == original and i != 1671]
+            self.assertTrue(peers)
+            self.assertTrue(all(exported.nodes[i] == self.model.nodes[i] for i in peers))
+            for p, q in zip(self.model.parts(peers[0]), exported.parts(peers[0])):
+                np.testing.assert_array_equal(p.positions, q.positions)
+            del exported
             self.assertEqual(switch(s)["head"], "base")
             self.assertEqual(history(s)["head"], "base")
             self.assertEqual(switch(s, rev)["head"], rev)

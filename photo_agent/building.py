@@ -50,11 +50,17 @@ def summary(target, scene, section, area):
     if area == "interior":
         data["floor_z"] = floor_level(scene, target, section)
     else:
+        from .openings import available
         nodes = []
         for i in scene.main:
             e = scene.model.nodes[i]["extras"]
             if e["role"] == "fenestration" and e.get("parent_osm") == target["id"] and e.get("family") == "window":
-                nodes.append(dict(node=int(i), center=scene.bounds[i].mean(0).round(2).tolist()))
+                item = available(scene, i, data["base"])
+                if item:
+                    nodes.append(item)
+        direction = np.array([int("东" in section)-int("西" in section), int("北" in section)-int("南" in section)])
+        if direction.any():
+            nodes = [n for n in nodes if np.dot(n["outward"], direction) > .5]
         data["windows"] = nodes[:18]
     return data
 
@@ -120,13 +126,16 @@ def _clear(scene, key, floor, center, x, y, w, d, h):
             raise ValueError("室内构件与原墙体或家具相交")
 
 
-def _contact(scene, key, origin, x, y, width, h):
+def _contact(scene, key, origin, x, y, width, h, opening=False):
     pieces = []
     rect = np.stack([origin[:2]-max(2, width*.6), origin[:2]+max(2, width*.6)])
-    for e, _, t in scene.crop(rect, {"building", "fitting", "inside", "fenestration"}):
+    for e, mat, t in scene.crop(rect, {"building", "fitting", "inside", "fenestration"}):
         if e.get("parent_osm", e.get("osm")) != key:
             continue
         q = (t-origin) @ np.stack((x, UP, -y)).T
+        if opening and ("glass" in mat or mat == "tinted") and intersects_box(
+                q-[0, h*.5, 0], np.array([width*.5, h*.5, .95])):
+            raise ValueError("该区域已有玻璃，不能叠加第二扇窗，请核对原窗洞")
         near = (q[:, :, 2].min(1) < 1.5) & (q[:, :, 2].max(1) > -1.5)
         if near.any():
             pieces.append(q[near])
@@ -175,27 +184,11 @@ def _unit(new, k, origin, x, y, size, m):
         box(0, 0, h/2, w, d, h)
 
 
-def _resize(scene, target, op, stamp):
-    i = op["face"]
-    if i not in scene.main or i in scene.moved:
-        raise ValueError("窗构件编号不合法或已被调整")
-    node = scene.model.nodes[i]
-    e = node["extras"]
-    if (e.get("parent_osm") != target["id"] or e["role"] != "fenestration" or e.get("family") != "window"
-            or op["copies"] != 1 or op["measurements"]):
-        raise ValueError("只能调整本楼独立窗构件")
-    factor = np.array([op["width"], op["height"], 1.])
-    if min(factor) < .82 or max(factor) > 1.18 or max(abs(factor-1)) < .01:
-        raise ValueError("窗宽高倍率应在 0.82 到 1.18，且有实际改动")
-    scale = np.array(node.get("scale", [1]*3))*factor
-    p = np.concatenate([part.positions for part in scene.model.parts(i)])
-    mid = (p.min(0) + p.max(0))*.5
-    move = scene.model.offset[i] + scene.model.linear[i] @ (mid*(1-factor))
-    scene.moved[i] = dict(node, scale=scale.tolist(), translation=move.tolist(),
-                          extras=dict(e, photo_revision=stamp))
-    b = scene.bounds[i]
-    return dict(kind="resize", bounds=np.stack([b[0]-.4, b[1]+.4]).tolist(), calibrated=False,
-                node=i, center=b.mean(0).tolist(), changed=1)
+def _measure(frames, op):
+    if isinstance(frames, dict):
+        from .control3d import metric_box
+        return metric_box(frames, op["measurements"])
+    return consensus(frames, op["measurements"])
 
 
 def build(scene, target, area, section, op, frames=()):
@@ -206,7 +199,8 @@ def build(scene, target, area, section, op, frames=()):
     if stamp in scene.ids or kind not in (INSIDE if inside else OUTSIDE):
         raise ValueError("构件类型不符或重复变更")
     if kind == "resize":
-        return _resize(scene, target, op, stamp)
+        from .openings import resize
+        return resize(scene, target, op, stamp, _measure(frames, op) if op["measurements"] else None)
     info = json.loads(target["details"])
     fs = faces(target)
     count, pitch = op["copies"], op["pitch"]
@@ -221,11 +215,7 @@ def build(scene, target, area, section, op, frames=()):
     if calibrated:
         if kind not in ("window", "panel") or count != 1:
             raise ValueError("立面量测只用于单个窗格或面板")
-        if isinstance(frames, dict):
-            from .control3d import metric_box
-            east, north, z, w, h = metric_box(frames, op["measurements"])
-        else:
-            east, north, z, w, h = consensus(frames, op["measurements"])
+        east, north, z, w, h = _measure(frames, op)
         offset = np.array([east, north])-start
         along, up = offset @ tangent, z-h*.5-level
         if abs(offset @ inward) > .8:
@@ -264,7 +254,7 @@ def build(scene, target, area, section, op, frames=()):
                 raise ValueError("构件支脚下方没有本层楼板")
             _clear(scene, key, section, center, x, y, w, d, h)
         else:
-            contact = _contact(scene, key, center, x, y, w, h)
+            contact = _contact(scene, key, center, x, y, w, h, opening=kind == "window")
             hit = contact[np.isfinite(contact)]
             if len(hit) < 2 or max(abs(hit)) > 1.5 or np.ptp(hit) > .7:
                 raise ValueError("没有可稳定挂接的实际墙面")

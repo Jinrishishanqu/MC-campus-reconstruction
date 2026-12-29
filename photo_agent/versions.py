@@ -137,6 +137,12 @@ def adjust_routes(scene, routes, changes):
     """Update affected sections, including neighbours. Preserve station labels and distinct decks."""
     results = []
     for change in changes:
+        if "profile" in change:
+            new = change["profile"]
+            if any(r["key"] == new["key"] for r in routes):
+                raise ValueError("新增步道编号冲突")
+            routes.append(new)
+            results.append(new["key"])
         if "field" not in change:
             continue
         fit = change["field"]

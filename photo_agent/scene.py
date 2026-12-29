@@ -179,10 +179,21 @@ class Scene:
             if "min" in acc:
                 acc.update(min=a.min(0).tolist(), max=a.max(0).tolist())
 
-        rebuilt = []
+        rebuilt, detached = [], {}
         for (i, j), vertices in sorted(self.fixed.items()):
             k = model.nodes[i]["mesh"]
-            if usage[k] != 1:
+            if model.nodes[i]["extras"].get("family") == "window":
+                if i not in detached:
+                    # A single opening must never modify other users of the source mesh.
+                    if i in self.moved:
+                        raise ValueError("不能同时移动并拆分窗墙")
+                    clone = copy.deepcopy(doc["meshes"][k])
+                    clone["name"] = f"Photo window {i}"
+                    detached[i] = len(doc["meshes"])
+                    doc["nodes"][i]["mesh"] = detached[i]
+                    doc["meshes"].append(clone)
+                k = detached[i]
+            elif usage[k] != 1:
                 raise ValueError("禁止修改共享地形网格")
             prim = doc["meshes"][k]["primitives"][j]
             attrs = prim["attributes"]
@@ -201,7 +212,7 @@ class Scene:
                 np.add.at(sums, cols, flat)
             ring = ring[np.linalg.norm(sums[ring], axis=1) > 1.e-7]
             normals[ring] = normalized(sums[ring])
-            if (i, j) in self.topology:
+            if (i, j) in self.topology or i in detached:
                 rebuilt.append((prim, loc, normals, uv, ids))
             else:
                 replace(attrs["POSITION"], loc)
@@ -226,7 +237,7 @@ class Scene:
         for prim, loc, normals, uv, ids in rebuilt:
             attrs = prim["attributes"]
             if set(attrs) - {"POSITION", "NORMAL", "TEXCOORD_0"}:
-                raise ValueError("地形含不支持的顶点属性")
+                raise ValueError("网格含不支持的顶点属性")
             attrs["POSITION"] = add_array(loc, "VEC3", True)
             attrs["NORMAL"] = add_array(normals, "VEC3")
             if uv is not None:
@@ -272,7 +283,7 @@ class Scene:
                 raise ValueError("场景或节点重读不一致")
             for (i, j), expected in self.fixed.items():
                 if np.max(abs(enu(reread.world(i, reread.parts(i)[j]))-expected)) > .0005:
-                    raise ValueError("地形回读坐标偏差")
+                    raise ValueError("网格回读坐标偏差")
             for i in self.moved:
                 for j, part in enumerate(reread.parts(i)):
                     if np.max(abs(enu(reread.world(i, part))-self.vertices(i, j))) > .0005:

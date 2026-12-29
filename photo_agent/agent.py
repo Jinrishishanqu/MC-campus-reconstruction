@@ -19,7 +19,7 @@ from .review import compare, project
 from .store import digest, dump, now, json_file
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 3
+VERSION = 4
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -182,11 +182,11 @@ BUILD = """立面按 faces 的 face 编号选定，start 到 end 为沿墙正向
 along 为首个构件中心离 start 的米数，inset 外墙为 0，室内为向楼内的距离。up 是下沿相对楼层地面或 base 的高度，室内只放落地构件，up 为 0。
 width 沿墙，depth 垂直墙。height 仅填构件自身的竖直尺寸，up 单独填下沿距地高度。对于雨棚，height 专指含支撑的总厚度，范围 0.05 至 1.2 米。copies 为重复数，pitch 为中心距，单个填 0。材料只能用给定名称。
 window 是有窗框与横档的窗格，awning 为带支撑的雨棚，rail 栏杆，column 柱，panel 面板。desk 桌，bench 长凳，shelf 架子，partition 隔墙。
-resize 仅调整 windows 列表中已有窗实例，face 改填节点号，width 和 height 分别为宽高倍率 0.82 至 1.18。"""
+resize 仅调整 windows 列表中的单个既有窗洞，face 改填 node，up 必须从该节点列出的窗台高度中选一个，width 和 height 分别为宽高倍率 0.82 至 1.18，其余尺寸与 pitch 为 0，copies 为 1。已存在窗洞禁止用 window 叠加。"""
 MEASURE = """
-位置量测 measurements 仅允许用于单个 window 或 panel。其他情况必须填空数组。按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两张已标定的不同实拍，且四角清晰可见。可用图号 """
+位置量测 measurements 仅允许用于单个 window、resize 原窗洞或 panel。其他情况必须填空数组。按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两张已标定的不同实拍，且四角清晰可见。可用图号 """
 LAND = """grade 用全部实测点校正高程，align 同步校正道路平面位置，radius 是 6 到 24 米影响半径，width 为 0，points 为空。
-walkway 仅用于已有路径附近确有新连接的步道，points 是按行走顺序排列的所有实测点 ID，width 为有证据的路宽，radius 为 0。
+walkway 仅用于已有路径附近确有新连接的步道，points 是按行走顺序排列的所有非检查点 ID，不得填写 check=true 的点。width 为有证据的路宽，radius 为 0。
 不得从照片或相机高度编造控制点。缺独立检查点的坡路不做变形。"""
 
 
@@ -225,7 +225,7 @@ def propose(api, group, context, view, data, tools, images, frames, feedback="")
 
 
 def review(api, context, images, change, folder, holdout, op):
-    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis")}
+    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis", "profile")}
     prompt = ("你负责独立复核局部改动。先从实拍判断实际位置、可见几何、数量、比例，再比较同机位改前和改后。"
               "核查照片是否支持新增构件和朝向，室内穿墙、悬空、遮挡、道路错层、坡度和水岸有无问题。"
               "比较图是简化材质正交投影，不能作颜色验收。橙色是变化像素，地形俯视图橙蓝分别表示抬升和降低，黄线为平移。"
@@ -294,6 +294,8 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
             if is_land:
                 change = land.apply_land(prospective, store, target, op, points)
             else:
+                if op["kind"] == "resize" and op["face"] not in [v["node"] for v in data["windows"]]:
+                    raise ValueError("只能调整已列明的标准窗洞")
                 if any(m["index"] not in indices for m in op["measurements"]):
                     raise ValueError("量测必须引用本组实拍")
                 change = building.build(prospective, target, group["area"], group["section"], op, frames)

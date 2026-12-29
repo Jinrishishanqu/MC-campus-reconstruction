@@ -162,10 +162,13 @@ def _walkway(scene, store, target, op, controls, stamp):
     way = op["points"]
     if not 3 <= len(way) <= 24 or len(set(way)) != len(way) or not .8 <= op["width"] <= 4:
         raise ValueError("步道需 3 至 24 个有序实测点和合理宽度")
-    by_id = {p["id"]: p["xyz"] for p in controls}
-    if set(way) != by_id.keys():
-        raise ValueError("路线必须依次引用本组所有实测点")
+    by_id = {p["id"]: p["xyz"] for p in controls if not p["check"]}
+    checks = np.array([p["xyz"] for p in controls if p["check"]])
+    if set(way) != by_id.keys() or not len(checks):
+        raise ValueError("步道需依次引用所有非检查点，并另有独立检查点")
     xyz = np.array([by_id[k] for k in way])
+    if pdist(np.vstack((xyz, checks))[:, :2]).min() < .5:
+        raise ValueError("步道实测点或检查点过近")
     graph = sh.from_wkb(target["shape"])
     line = sh.LineString(xyz[:, :2])
     if (not line.is_simple or not 2 <= line.length <= 85 or
@@ -175,8 +178,13 @@ def _walkway(scene, store, target, op, controls, stamp):
     if any(sh.from_wkb(r[0]).intersects(buffered) for r in store.db.execute(
             "SELECT shape FROM targets WHERE kind='building'")):
         raise ValueError("步道与建筑足迹相交")
+    for e, mat, tri in scene.crop(np.asarray(buffered.bounds).reshape(2, 2),
+                                  {"land", "ground", "underpass", "pitch", "detail"}):
+        if mat == "water" or e["role"] in ("underpass", "pitch") or e.get("skybridge"):
+            if any(sh.Polygon(t[:, :2]).intersects(buffered) for t in tri):
+                raise ValueError("步道涉及水面、球场、桥梁或下穿通道")
     z = scene.surface(xyz[:, :2])
-    if np.max(abs(z-xyz[:, 2])) > .15:
+    if not np.isfinite(z).all() or np.max(abs(z-xyz[:, 2])) > .15:
         raise ValueError("步道点位与地面高度不一致，请先处理坡地")
     distances = np.linspace(0, line.length, int(np.ceil(line.length/.5))+1)
     xy = sh.get_coordinates(sh.line_interpolate_point(line, distances))
@@ -193,6 +201,14 @@ def _walkway(scene, store, target, op, controls, stamp):
     if (not np.isfinite(elevations).all() or np.max(abs(np.diff(elevations, axis=0))) > .12 or
             np.max(abs(elevations[:, 0]-elevations[:, 1])) > .1*op["width"]):
         raise ValueError("步道纵坡、横坡或接地不合格")
+    midpoint = elevations.mean(1)+.018
+    if np.max(abs(midpoint[[0, -1]]-roads[[0, -1]])) > .07:
+        raise ValueError("步道与现有铺装高度断开")
+    test = sh.points(checks[:, :2])
+    distance = sh.line_locate_point(line, test)
+    errors = np.hypot(sh.distance(line, test), np.interp(distance, distances, midpoint)-checks[:, 2])
+    if np.max(errors) > .15:
+        raise ValueError("独立检查点与新步道中心线或高程不符")
     extras = dict(role="ground", campus=target["campus"], layer="实拍增量", photo_revision=stamp,
                   parent_route=target["id"], basis="实测中心点与现状地面贴合", refs="本机实拍档案")
     new = Addition("Photo "+stamp, extras)
@@ -202,9 +218,22 @@ def _walkway(scene, store, target, op, controls, stamp):
         if not sh.Polygon(polygon[:, :2]).is_valid:
             raise ValueError("步道转角翻折")
         new.quad("paver", polygon)
+    # Check the triangulated strip, including the two joints, not just the analytic centerline.
+    surface = np.concatenate([t for _, t in new.triangles()])
+    from .scene import samples
+    z = samples(surface, xy)
+    if not np.isfinite(z).all() or np.max(abs(z-midpoint)) > .025:
+        raise ValueError("步道接缝回测失败")
     scene.additions.append(new)
+    profile = dict(key="Photo"+stamp, title=target["name"]+" · 新增步道", campus=target["campus"],
+                   note="按实测控制点和现状网格拟合，宽度需结合实景核查。", length_m=round(line.length, 3),
+                   low_m=round(float(z.min()), 3), high_m=round(float(z.max()), 3),
+                   change_m=round(float(z[-1]-z[0]), 3), max_jump_m=round(float(abs(np.diff(z)).max()), 3),
+                   labels=[dict(label="接入处", sample=0), dict(label="接出处", sample=len(z)-1)],
+                   points=np.column_stack((distances, xy, z)).round(3).tolist())
     return dict(kind="walkway", changed=len(strip)-1, bounds=new.bounds().tolist(),
-                center=new.bounds().mean(0).tolist(), path=xyz.tolist(), calibrated=True, width=op["width"])
+                center=new.bounds().mean(0).tolist(), path=xyz.tolist(), calibrated=True, width=op["width"],
+                profile=profile, check_max_m=round(float(errors.max()), 4))
 
 
 def apply_land(scene, store, target, op, points):

@@ -90,9 +90,10 @@ def main(folder, source, version):
     for i in changed:
         name = model.nodes[i]["name"]
         ob = scene.objects[name]
-        if ob.data.users > 1 or ob.modifiers or ob.parent:
+        window = model.nodes[i]["extras"].get("family") == "window"
+        if (ob.data.users > 1 and not window) or ob.modifiers or ob.parent:
             raise ValueError("unsafe source object " + name)
-        ob.data = geometry(model, i, name + " · 实拍高程")
+        ob.data = geometry(model, i, name + (" · 实拍窗洞" if window else " · 实拍高程"))
         ob["photo_version"] = version.name
     for key in meta["moved"]:
         i = int(key)

@@ -81,6 +81,9 @@ class Campus(unittest.TestCase):
         defaults = dict(target=target, area=area, section=section)
         if target in CONTROLS:
             defaults["survey"] = path_survey() if section == "草地步道" else survey_for(target)
+        if target == FACADE:
+            from photo_agent.tests.test_tools import grid
+            defaults["anchors"] = grid()
         json_file(f/"manifest.json", dict(defaults=defaults))
         for i in range(4):
             picture(f/f"{i}.jpg", seed+i)
@@ -154,12 +157,15 @@ class Campus(unittest.TestCase):
             rule = payload["text"]["format"]["schema"]["properties"]
             requests.append(len([p for p in inputs if p["type"] == "input_image"]))
             if "needed" in rule:
+                if "plane" in rule["action"]["enum"]:
+                    return response(dict(action="plane", reason="synthetic test", needed=""))
                 return response(dict(action="model", reason="synthetic test", needed=""))
             if "operations" in rule:
                 op = (walkway() if "草地步道" in prompt else grade() if "controls" in prompt else
                       resize() if "南立面" in prompt else part(kind="desk", along=29.8, width=1.2,
                       height=.76, up=0., inset=3.) if "floor_z" in prompt else part())
-                op.pop("measurements", None)
+                if "measurements" not in rule["operations"]["items"]["properties"]:
+                    op.pop("measurements", None)
                 return response(dict(action="propose", reason="synthetic test", confidence=.96,
                                      operations=[op], evidence=[0, 1]))
             reject = '"area":"road"' in prompt and "草地步道" not in prompt
@@ -190,6 +196,12 @@ class Campus(unittest.TestCase):
             info = manifest(s, rev)
             self.assertIn("Hillside", info["affected_routes"])
             self.assertEqual(len(info["changes"]), 5)
+            k = next(i for i, entry in enumerate(info["changes"], 1) if entry["group"]["target"] == FACADE)
+            archive = json.loads((folder(s, rev)/f"review-{k}"/"evidence.json").read_bytes())
+            self.assertEqual(len(archive["tools"]), 1)
+            self.assertEqual(archive["tools"][0]["tool"], "plane")
+            self.assertEqual(len(archive["tools"][0]["photos"]), 3)
+            self.assertEqual(len(archive["photos"]), 4)
             routes = parent_routes(s, rev)
             self.assertEqual(len(routes), 45)
             self.assertTrue(routes[-1]["key"].startswith("Photo"))

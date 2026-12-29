@@ -74,8 +74,10 @@ CREATE INDEX IF NOT EXISTS grouping ON photos(target,area,section,series,state);
 CREATE TABLE IF NOT EXISTS sightings(
     batch TEXT REFERENCES batches(id), file TEXT, hash TEXT NOT NULL, info TEXT NOT NULL,
     PRIMARY KEY(batch,file));
+CREATE INDEX IF NOT EXISTS prior_sightings ON sightings(hash,file);
 CREATE TABLE IF NOT EXISTS events(
     n INTEGER PRIMARY KEY, time TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT, info TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS event_subject ON events(kind,subject);
 """
 
 
@@ -132,7 +134,10 @@ class Store:
     def photo(self, prefix):
         if len(prefix) < 8 or any(c not in "0123456789abcdef" for c in prefix):
             raise ValueError("需至少 8 个小写十六进制字符定位照片")
-        rows = self.db.execute("SELECT * FROM photos WHERE hash LIKE ?", (prefix + "%",)).fetchall()
+        if len(prefix) == 64:
+            rows = self.db.execute("SELECT * FROM photos WHERE hash=?", (prefix,)).fetchall()
+        else:
+            rows = self.db.execute("SELECT * FROM photos WHERE hash GLOB ? LIMIT 2", (prefix + "*",)).fetchall()
         if len(rows) != 1:
             raise ValueError("照片不存在或编号不唯一")
         return rows[0]

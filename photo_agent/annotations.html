@@ -1,0 +1,99 @@
+<style>
+#annotator{width:min(1380px,96vw);max-width:none;max-height:94dvh;overflow:auto;border:0;border-radius:14px;padding:0;background:#fbfcfa;color:var(--ink);box-shadow:0 20px 74px #0a222744}
+#annotator::backdrop{background:#081f24a8}
+.sheetTop{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;gap:8px;border-bottom:1px solid var(--line)}
+.sheetTop h2,.sheetTop .row{margin:0}
+#annotator .sheet{display:grid;grid-template-columns:minmax(0,1fr) 390px}
+#annotator .left{display:flex;flex-direction:column;background:#183137;min-width:0;color:#e7f0ee}
+#annotator .tools{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;padding:8px 14px;gap:8px}
+#annotator .tools button{border:1px solid #49686c;min-width:38px;margin:0 2px}
+#annotator .tools button:hover{background:#2e5157}
+#viewbox{height:calc(91dvh - 205px);overflow:auto;flex:1;min-height:390px;position:relative;background:#0f2226;display:grid;align-items:safe center}
+#photoSurface{position:relative;width:100%;line-height:0;cursor:crosshair;align-self:safe center;user-select:none;touch-action:pan-x pan-y}
+#sourceView{width:100%;height:auto;max-width:none;display:block}
+.pin{position:absolute;transform:translate(-50%,-50%);width:15px;height:15px;padding:0;background:#f8a23d;box-shadow:0 0 0 2px #0f282d;border:2px solid white;border-radius:100%}
+.pin em{position:absolute;left:14px;top:-8px;border-radius:4px;background:#143238;color:white;font:12px/1.4 Consolas,monospace;padding:3px 5px;white-space:nowrap}
+.pin.check{background:#7cddbf}
+.pin.active{outline:2px solid #ffbd5e;outline-offset:3px}
+#annotator .form{padding:17px 18px;max-height:calc(91dvh - 77px);overflow:auto;font-size:13px}
+#annotator .form label{display:block;color:var(--sub)}
+#annotator input:not([type=checkbox]),#annotator textarea,#annotator select{display:block;width:100%;border:1px solid #ccd8d7;border-radius:6px;background:white;font:inherit;color:var(--ink);margin:3px 0 8px;padding:7px 8px;resize:vertical}
+#annotator .grid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#annotator .xyz{grid-template-columns:repeat(3,minmax(0,1fr))}
+#annotator .block{padding-top:11px;margin-top:6px}
+#annotator .field-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#annotator button{font-size:13px}
+#annotator .form h3{margin:0 0 8px}
+#annotator small{color:#aec9c6}
+#annotator #pointList{margin:0 0 7px}
+#annotator #pointList button{margin:0 4px 4px 0;max-width:100%;overflow-wrap:anywhere}
+#annotator #editError{color:#933d10}
+#annotator .bottom{border-top:1px solid var(--line);padding:10px 0 0;margin-top:10px;position:sticky;bottom:-17px;background:#fbfcfa;}
+.solid{background:#126752;color:white}
+.solid:hover{background:#135344}
+button:disabled{opacity:.48;cursor:default}
+#allNotes{overflow-wrap:anywhere}
+#photos .flagged{box-shadow:inset 0 3px 0 #11805f}
+.pageOffsets{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0}
+#historyPage .proof{display:grid;grid-template-columns:repeat(auto-fill,minmax(115px,1fr));gap:10px;padding:12px 0}
+.proof img{display:block;object-fit:cover;height:94px;width:100%;border-radius:6px}
+@media(min-width:831px){
+ #annotator[open]{display:grid;grid-template-rows:auto minmax(0,1fr);height:min(94dvh,1060px);overflow:hidden}
+ #annotator .sheet,#annotator .left,#viewbox,#annotator .form{min-height:0;max-height:none}
+ #annotator .form{padding-bottom:0}
+ #annotator .bottom{bottom:0;padding-bottom:6px}
+}
+@media(max-width:830px){
+ #annotator .sheet{grid-template-columns:1fr}
+ #annotator .form{max-height:none}
+ #viewbox{min-height:220px;max-height:52dvh;flex:auto}
+ #annotator .sheetTop{position:sticky;top:0;z-index:2;padding:11px 13px;background:#fbfcfa}
+ #annotator .sheetTop h2{font-size:16px}
+ #annotator .bottom{bottom:-1px}
+}
+</style>
+<dialog id="annotator" aria-labelledby="editorHeading">
+ <div class="sheetTop">
+  <div><h2 id="editorHeading">照片标注</h2><span class="mono" id="whichPhoto"></span></div>
+  <div class="row"><button id="copyLast" class="action">沿用上张分组</button><button id="closeNotes" aria-label="关闭标注">关闭</button></div>
+ </div>
+ <div class="sheet">
+  <div class="left">
+   <div class="tools"><span>点击图像定位　·　放大后滚动查看</span><div><button id="zoomOut" aria-label="缩小照片">−</button><button id="zoomFit">适宽</button><button id="zoomIn" aria-label="放大照片">＋</button></div></div>
+   <div id="viewbox"><div id="photoSurface"><img id="sourceView" draggable="false" alt="待标注的实拍照片"><div id="markers"></div></div></div>
+   <div class="tools"><span id="picked">尚未点选</span><small>橙色为控制点　绿色为独立检查点</small></div>
+  </div>
+  <div class="form">
+   <h3>对象与拍摄时间</h3>
+   <label>筛选对象<input type="search" id="targetQuery" placeholder="楼名、路名或地图上的对象编号" maxlength="120" autocomplete="off"></label>
+   <label>归属<select id="targetPick"></select></label>
+   <div class="grid">
+    <label>类别<select id="areaPick"></select></label>
+    <label id="sectionLabel"><span>部位或楼层</span><input id="sectionText" maxlength="120"></label>
+   </div>
+   <label>同一批次或修缮状态<input id="seriesText" maxlength="120" placeholder="留空时按已知年份分组"></label>
+   <label>观察记录<textarea id="observation" maxlength="2000" rows="2" placeholder="可见构件、实测尺寸和遮挡"></textarea></label>
+   <div class="block">
+    <div class="field-row"><h3>量测点　<small style="color:#5c7476">可选</small></h3><button id="clearPoint">新建点</button></div>
+    <p class="muted">只填有可靠来源的局部米制坐标。相对高等于海拔减 <span id="datum"></span> 米。不同视角的同一位置使用相同编号。</p>
+    <div id="pointList"></div>
+    <label id="reuseBox" hidden>从上张照片取同名实测点<select id="reusePoint"></select></label>
+    <div class="grid">
+     <label>用途<select id="pointType"><option value="anchors">图上控制点</option><option value="survey">坡路实测点</option></select></label>
+     <label>编号<input id="pointName" maxlength="48" placeholder="P1" autocomplete="off"></label>
+    </div>
+    <div class="grid xyz">
+     <label>东 E<input type="number" step="any" id="eastM"></label>
+     <label>北 N<input type="number" step="any" id="northM"></label>
+     <label>相对高<input type="number" step="any" id="heightM"></label>
+    </div>
+    <div class="row"><label><input type="checkbox" id="testPoint"> 独立检查点</label><button id="dropPoint" hidden>移除</button><button class="action" id="putPoint">记下这个点</button></div>
+   </div>
+   <div class="bottom">
+    <p id="editError" role="alert"></p>
+    <div class="row end"><button id="cancelDraft">撤掉本张草稿</button><button class="solid" id="saveDraft">保存到本批</button></div>
+    <p class="muted">草稿只在本页。完成后导出标注文件，再从本机导入。修改过的照片恢复为仅本机使用。</p>
+   </div>
+  </div>
+ </div>
+</dialog>

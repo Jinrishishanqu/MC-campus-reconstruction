@@ -39,6 +39,11 @@ def parser():
     a.add_argument("--section", default="")
     a.add_argument("--series")
     a.add_argument("--cleared", action=argparse.BooleanOptionalAction, default=None)
+    a = commands.add_parser("annotate", help="应用本地工作台导出的照片标注，清除这些照片的外发许可")
+    a.add_argument("file", type=Path)
+    a.add_argument("--dry-run", action="store_true", help="只检查，不写入")
+    a = commands.add_parser("undo-notes", help="撤销一批未被后续改写的照片标注")
+    a.add_argument("batch")
     a = commands.add_parser("queue", help="查看跨批次累积和待补证据")
     a.add_argument("--target")
     a.add_argument("--share", action="store_true", help="仅统计经确认可发给模型的照片")
@@ -105,6 +110,12 @@ def execute(s, a):
         return ingest(s, a.folder, cleared=a.cleared, target=a.target, area=a.area, section=a.section, series=a.series)
     if a.cmd == "assign":
         return assign(s, a.photo, a.target, a.area, a.section, a.series, consent=a.cleared)
+    if a.cmd == "annotate":
+        from .annotations import apply
+        return apply(s, a.file, dry_run=a.dry_run)
+    if a.cmd == "undo-notes":
+        from .annotations import undo
+        return undo(s, a.batch)
     if a.cmd == "queue":
         return [g for g, _ in groups(s, a.target, a.share)]
     if a.cmd == "doctor":
@@ -116,10 +127,10 @@ def execute(s, a):
     from . import versions
     if a.cmd == "run":
         from .agent import run
-        if a.folder:
-            ingest(s, a.folder)
+        intake = ingest(s, a.folder) if a.folder else None
         return run(s, provider=a.provider, share=a.share, calls=a.calls, limit=a.limit, target=a.target,
-                   identify_limit=a.identify_limit, refresh=a.refresh, allow_gpu=not a.no_depth, advance=a.advance)
+                   identify_limit=a.identify_limit, refresh=a.refresh, allow_gpu=not a.no_depth, advance=a.advance,
+                   intake=intake)
     if a.cmd == "references":
         from .retrieval import build
         return build(s)
@@ -145,7 +156,8 @@ def main():
     try:
         with Store(args.home, args.cmd == "init") as s:
             result = execute(s, args)
-            if args.cmd in ("init", "report", "references", "ingest", "assign", "run", "promote", "decline", "switch"):
+            if (args.cmd in ("init", "report", "references", "ingest", "assign", "run", "promote", "decline",
+                             "switch", "annotate", "undo-notes") and not getattr(args, "dry_run", False)):
                 from .report import generate
                 result["dashboard"] = str(generate(s))
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))

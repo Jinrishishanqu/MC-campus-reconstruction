@@ -133,6 +133,21 @@ def _proof(store, item):
         raise ValueError("量测、来源或照片元数据变动，需重新复核")
 
 
+def _archive(store, item, out):
+    """Freeze what was measured at review time, separately from mutable photo notes."""
+    from .tools import checked_result
+    evidence = []
+    for key in item["photos"]:
+        row = store.photo(key)
+        meta = json.loads(row["meta"])
+        evidence.append(dict(id=key, source=row["source"], batch=row["batch"],
+                             quality=json.loads(row["quality"]),
+                             annotations={k: meta[k] for k in ("date", "note", "survey", "anchors") if k in meta}))
+    train = item["photos"][:-1] if item.get("holdout") else item["photos"]
+    tools = [checked_result(store, job, train) for job in item.get("jobs", [])]
+    json_file(out/"evidence.json", dict(photos=evidence, holdout=item.get("holdout", False), tools=tools))
+
+
 def adjust_routes(scene, routes, changes):
     """Update affected sections, including neighbours. Preserve station labels and distinct decks."""
     results = []
@@ -219,6 +234,7 @@ def stage(store, parent, scene, items, *, provider, model, reviewer):
             out.mkdir()
             for name in ("before.png", "after.png", "delta.png"):
                 shutil.copyfile(preview / name, out / name)
+            _archive(store, item, out)
             changes.append(item)
         routes = parent_routes(store, parent)
         affected = adjust_routes(scene, routes, [x["change"] for x in changes])

@@ -1,10 +1,12 @@
-"""Generate an offline, read-only catalogue. Never embeds original camera bytes or EXIF."""
+"""Offline catalogue and draft editor. No raw camera bytes, EXIF or direct database writes."""
 from collections import defaultdict
 import json
+import re
 from pathlib import Path
 
 import shapely as sh
 
+from .annotations import fingerprint, fields
 from .intake import groups
 from .store import CAMPUS, dump, now, write
 from .versions import history, manifest, lineage, network_shapes
@@ -28,7 +30,9 @@ def records(store):
             touched[group["target"]].append(rev)
             details.append(dict(target=group["target"], section=group["section"], area=group["area"],
                                 operation=entry["change"]["kind"], calibrated=entry["change"]["calibrated"],
-                                review=entry["review"].get("reason", "模拟接口测试"), evidence=len(entry["photos"]),
+                                review=entry["review"].get("reason", "未记录说明"), evidence=len(entry["photos"]),
+                                ids=entry["photos"], holdout=entry.get("holdout", False),
+                                cited=entry["review"].get("evidence", []),
                                 preview=f"versions/{rev}/review-{i+1}/"))
         revisions.append(dict(**row, active=rev in active, verified=verified, changes=details,
                               routes=document.get("affected_routes", []), model=document.get("model"),
@@ -42,12 +46,14 @@ def records(store):
                            series=r["series"], source=r["source"], state=r["state"],
                            consent=bool(r["consent"]), warnings=warnings,
                            candidates=[h["name"] for h in json.loads(r["hints"])[:3]]))
+        if r["state"] != "withheld":
+            photos[-1].update(expected=fingerprint(r), **fields(r))
         photo_ids[r["target"]].append(len(photos)-1)
     levels = defaultdict(list)
     for row in store.db.execute("SELECT * FROM levels ORDER BY CAST(floor AS INTEGER)"):
         e = json.loads(row["info"])
         levels[row["owner"]].append([row["floor"], e["parts"]])
-    jobs = []
+    jobs, reviews = [], []
     photo_by_id = {p["id"]: p for p in photos}
     recent = defaultdict(list)
     for path in sorted((store.home/"runs").glob("*/report.json"), key=lambda f: f.stat().st_mtime, reverse=True):
@@ -57,11 +63,23 @@ def records(store):
             if photo is not None and "advice" not in photo:
                 photo["advice"] = match.get("suggestion", {}).get("reason", match.get("error", ""))
                 photo["matched"] = list(dict.fromkeys(m["name"] for m in match.get("matches", [])))
+        sample = 0
         for d in doc.get("decisions", []):
             g = d["group"]
+            if "key" in d:
+                sample += 1
             notes = [d.get(n, {}) for n in ("plan", "proposal", "review")]
             reasons = [n.get("reason") for n in notes if n.get("reason")]
             comment = d.get("reason") or (reasons[-1] if reasons else g.get("hold"))
+            sub = d.get("preview", f"group-{sample}" if len(doc.get("decisions", [])) == 1 else "")
+            if (d.get("status") in ("hold", "reject") and len(reviews) < 24 and
+                    re.fullmatch(r"group-\d+", sub) and re.fullmatch(r"[a-f0-9]{18}", path.parent.name)
+                    and all((path.parent/sub/f"{n}.png").is_file() for n in ("before", "after", "delta"))
+                    and all(photo_by_id.get(k, {}).get("state", "withheld") != "withheld" for k in d.get("photos", []))):
+                reviews.append(dict(target=g["target"], section=g["section"], status=d["status"],
+                                    date=doc["created"][:10], reason=comment, ids=d.get("photos", []),
+                                    preview=path.parent.name+"/"+sub+"/", holdout=d.get("holdout", False),
+                                    cited=d.get("review", {}).get("evidence", []) if "preview" in d else []))
             if len(recent[g["target"]]) < 4:
                 recent[g["target"]].append(len(jobs))
                 jobs.append(dict(id=doc["id"], target=g["target"], date=doc["created"][:10],
@@ -87,8 +105,10 @@ def records(store):
                             tags=info.get("tags", {}), paths=paths.get(key, [])))
     batches = [dict(id=b["id"], created=b["created"], **json.loads(b["report"]))
                for b in store.db.execute("SELECT * FROM batches ORDER BY rowid DESC LIMIT 15")]
+    notes = [dict(id=r["subject"], created=r["time"]) for r in store.db.execute(
+        "SELECT time,subject FROM events WHERE kind='annotate' ORDER BY n DESC LIMIT 5")]
     return dict(base=store.get("base"), generated=now(), head=head, objects=objects, photos=photos, queue=queue,
-                jobs=jobs, versions=revisions, campuses=CAMPUS, batches=batches,
+                jobs=jobs, versions=revisions, reviews=reviews, notes=notes, campuses=CAMPUS, batches=batches,
                 references=store.get("references"))
 
 
@@ -96,6 +116,9 @@ def generate(store):
     data = records(store)
     text = dump(data).replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     html = Path(__file__).with_name("dashboard.html").read_text("utf-8")
+    for name in ("annotations.html", "workbench.js"):
+        content = Path(__file__).with_name(name).read_text("utf-8")
+        html = html.replace("<!--"+name+"-->", content, 1)
     path = store.home / "index.html"
     write(path, html.replace("<!--CATALOG-->", text, 1).encode())
     return path

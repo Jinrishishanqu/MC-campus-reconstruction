@@ -19,7 +19,7 @@ from .review import compare, project
 from .store import digest, dump, now, json_file
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 4
+VERSION = 5
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -101,13 +101,23 @@ def identify(store, api, row, index, matches=()):
     return decision
 
 
+# Limit the model-facing portion of third-party field sheets to spatial observations.
+# Free text still requires review before a user enables any remote model.
+FIELD_KEYS = set("""表 建筑类型 分翼号 地上层数 地下层数 正面朝向 屋顶形式 地坪相对高差 标准层范围 立面方向
+适用楼层 从外面看起端 窗洞组数 可重复节奏 出入口在第几跨 柱廊雨棚 主墙材料与颜色 窗框或玻璃 特征与例外 参照长度及单位
+楼层 房间用途 从楼梯出来的左右与门序 相邻空间 门的朝向 窗的方向 代表性陈设与行列数 与标准层或模板的差异
+连接方式 方向及转折 路宽或台阶数 相对高差 是否上下分层 覆盖楼层 沿途地标""".split())
+
+
 def evidence_context(rows):
     out = []
     for i, r in enumerate(rows):
         m = json.loads(r["meta"])
         # Do not transmit file names, GPS, authors or raw EXIF.
+        observations = [{k: v for k, v in row.items() if k in FIELD_KEYS} for row in m.get("observations", [])
+                        if isinstance(row, dict)]
         out.append(dict(index=i, source=r["source"], note=m.get("note", "")[:350],
-                        observations=dump(m.get("observations", []))[:450],
+                        observations=dump(observations)[:450],
                         anchors=len(m.get("anchors", [])), survey=len(m.get("survey", []))))
     return out
 
@@ -142,7 +152,8 @@ def plan(store, api, group, rows, images, context, allow_gpu):
         rule = obj(action=enum("hold", "unchanged", "model", *available), reason=STR, needed=STR)
         prompt = ("你负责实拍批次的工具调度。选择一个 action，理由简洁。"
                   "hold 表示定位不明、遮挡、重复、年代冲突或资料不足，needed 写补拍建议。"
-                  "unchanged 表示没有新增建模价值。model 表示已足够提出一个可核对的局部几何候选。"
+                  "unchanged 仅用于同一信息的重复记录。此阶段未展示模型，禁止断言模型已经准确。"
+                  "model 表示下一步对照当前模型，核实能否提出局部几何候选，不代表允许修改。"
                   "若有明确立面控制点优先 plane。能多视配准时选合适的工具，不能用相对深度做绝对尺寸。"
                   "未开放的工具不得请求。工具可重建失败，禁止用失败结果推断纵深。"
                   "\n可用工具 " + dump({a: ACTIONS[a] for a in available}) +
@@ -151,7 +162,7 @@ def plan(store, api, group, rows, images, context, allow_gpu):
         if action["action"] in ("hold", "unchanged", "model"):
             return action, tools
         name = action["action"]
-        tools[name] = run_tool(store, name, rows)
+        tools[name] = run_tool(store, name, rows, refresh=api.refresh)
     raise ValueError("工具次数超限")
 
 
@@ -243,6 +254,27 @@ def review(api, context, images, change, folder, holdout, op):
     return answer
 
 
+def reserve(rows):
+    """Hold out a view, favouring training sets with independent, consistent controls."""
+    if len(rows) < 4:
+        return rows, False
+    metas = [json.loads(r["meta"]) for r in rows]
+
+    def loss(k):
+        kept = [m for j, m in enumerate(metas) if j != k]
+        control = Counter(p["id"] for m in kept for p in m.get("anchors", []))
+        survey = {(p["id"], bool(p.get("check"))) for m in kept for p in m.get("survey", [])}
+        ground_ok = sum(1 for _, check in survey if not check) >= 3 and any(check for _, check in survey)
+        planes = sum(sum(not p.get("check") for p in m.get("anchors", [])) >= 4 and
+                     any(p.get("check") for p in m.get("anchors", [])) for m in kept)
+        paired = sum(count >= 2 for count in control.values())
+        # Preserve the first and newest views when a batch grows.
+        return (not ground_ok, -min(2, planes), -paired, -len(survey),
+                len(metas[k].get("anchors", [])), abs(k-(len(rows)-1)/2))
+    pos = min(range(len(rows)), key=loss)
+    return [*rows[:pos], *rows[pos+1:], rows[pos]], True
+
+
 def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     target = store.target(group["target"])
     if target["kind"] in ("road", "route") and store.get("head") != "base":
@@ -250,16 +282,12 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
         if target["id"] in updated:
             target = dict(target)
             target["shape"] = updated[target["id"]].wkb
-    holdout = len(rows) >= 4
-    if holdout:
-        # Reserve a view for independent visual review without discarding the
-        # only image that recorded an independent check or a measurement.
-        def control_count(r):
-            meta = json.loads(r["meta"])
-            return len(meta.get("anchors", [])) + len(meta.get("survey", []))
-        pos = min(range(len(rows)-1, -1, -1), key=lambda k: control_count(rows[k]))
-        rows = [*rows[:pos], *rows[pos+1:], rows[pos]]
+    rows, holdout = reserve(rows)
     train = rows[:-1] if holdout else rows
+    is_land = group["area"] in ("terrain", "road")
+    points = land.survey(train) if is_land else []
+    if is_land and (sum(not p["check"] for p in points) < 3 or not any(p["check"] for p in points)):
+        return dict(status="accumulate", reason="保留复核图后缺独立测点，请补拍或补标"), None
     imgs = pictures(store, train, api)
     ctx = dict(name=target["name"], campus=target["campus"], area=group["area"],
                section=group["section"], photos=evidence_context(train))
@@ -267,8 +295,6 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     summary = dict(plan=action, jobs=[r["id"] for r in tools.values()])
     if action["action"] != "model":
         return dict(summary, status=action["action"]), None
-    is_land = group["area"] in ("terrain", "road")
-    points = land.survey(train) if is_land else []
     scene = get_scene()
     data, view = model_context(scene, target, group, points)
     frames = tools.get("plane", {}).get("data", {}).get("frames", [])
@@ -331,7 +357,7 @@ def _remember(store, key, result, rev=None):
 
 
 def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
-        refresh=False, advance=False, allow_gpu=True, identify_limit=4, client=None):
+        refresh=False, advance=False, allow_gpu=True, identify_limit=4, client=None, intake=None):
     if not 1 <= limit <= 300 or not 0 <= identify_limit <= 200:
         raise ValueError("批次或识别预算无效")
     if target:
@@ -346,6 +372,9 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
     path.mkdir(parents=True)
     report = dict(id=run_id, parent=head, provider=api.provider, model=api.model, reviewer=api.reviewer,
                   created=now(), identified=[], decisions=[], candidate=None, advanced=False, cached=0)
+    if intake is not None:
+        report["intake"] = intake
+
     def record():
         report.update(calls=api.used, remaining=api.remaining)
         json_file(path / "report.json", report)
@@ -378,7 +407,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
         for row in unknown:
             if len(todo) >= min(identify_limit, api.remaining):
                 break
-            key = digest(["identify", VERSION, row["hash"], api.provider, api.model, library, known])
+            key = digest(["identify", VERSION, row["hash"], row["hints"], api.provider, api.url, api.model,
+                          library, known])
             if not refresh and store.db.execute("SELECT id FROM decisions WHERE id=?", (key,)).fetchone():
                 continue
             todo.append((key, row))
@@ -407,7 +437,10 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
                 report["cached"] += 1
                 continue
             keys = [p["hash"] for p in batch]
-            key = digest([VERSION, head, api.provider, api.url, api.model, api.reviewer, group,
+            # Only changes to this chunk can invalidate its decision. Adding one file
+            # to a 1,000-image group must not requeue all 166 upstream chunks.
+            scope = [group[k] for k in ("target", "area", "section", "series", "year")]
+            key = digest([VERSION, head, api.provider, api.url, api.model, api.reviewer, scope,
                           keys, [(r["source"], r["meta"]) for r in batch], allow_gpu])
             previous = store.db.execute("SELECT * FROM decisions WHERE id=?", (key,)).fetchone()
             if not refresh and previous:
@@ -427,7 +460,11 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
             result = dict(status="error", reason=str(exc))
         except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
             result = dict(status="hold", reason=str(exc))
-        result.update(group=group, key=key, photos=[r["hash"] for r in batch])
+        # Keep displayed evidence numbers in the same order as proposal and review.
+        ordered, held = reserve(batch)
+        result.update(group=group, key=key, photos=[r["hash"] for r in ordered], holdout=held)
+        if all((folder / f"{name}.png").is_file() for name in ("before", "after", "delta")):
+            result["preview"] = folder.name
         report["decisions"].append(result)
         if item is not None:
             entry, scene = item
@@ -445,7 +482,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
             report["candidate"] = rev
             for _, _, key, result in pending:
                 _remember(store, key, result, rev)
-            if advance and all(entry["auto"] for entry, *_ in pending):
+            if (advance and not report["queued"] and all(entry["auto"] for entry, *_ in pending)
+                    and not any(r["status"] in ("budget", "error", "reject", "hold") for r in report["decisions"])):
                 versions.promote(store, rev, automatic=True)
                 report["advanced"] = True
         except (ValueError, OSError, RuntimeError, AssertionError) as exc:

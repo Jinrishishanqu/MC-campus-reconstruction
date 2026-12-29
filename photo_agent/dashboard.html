@@ -111,6 +111,7 @@ figcaption{text-align:center;font-size:13px;color:var(--sub)}
 <section id="photosPage" class="work" hidden></section>
 <section id="historyPage" class="work" hidden></section>
 </main>
+<!--annotations.html-->
 <script id="catalog" type="application/json"><!--CATALOG--></script>
 <script>
 "use strict"
@@ -238,20 +239,51 @@ function filter(){
 }
 $("search").oninput=filter;$("kind").onchange=filter;$("campus").onchange=filter
 $("list").onclick=e=>{const b=e.target.closest("[data-key]");if(b)select(b.dataset.key)}
+<!--workbench.js-->
 function photosPage(){
- $("photosPage").innerHTML='<div class="row end"><h2>照片与待补</h2><select id="state" aria-label="照片状态"><option value="">所有状态</option>'+["unassigned","conflict","poor","ready","withheld"].map(k=>'<option value="'+k+'">'+label(k)+'</option>').join("")+'</select></div><p class="muted">本页仅供本机核对。照片副本没有自动遮挡人脸、车牌或敏感内容。</p><div class="cards" id="groups"></div><div id="photos" class="cards"></div><h3>最近收图</h3><div id="batches" class="cards"></div>'
- $("groups").innerHTML=data.queue.map(q=>'<div class="frame card">'+navigate(q.target)+'<p>'+label(q.area)+'　'+esc(q.section)+'　'+esc(q.series)+'</p><p>'+q.files+' 张 · '+q.unique+' 个可区分视角</p>'+tag(q.hold||"可分析",q.ready?"":"warn")+'</div>').join("")
+ $("photosPage").innerHTML='<div class="row end"><h2>照片与待补</h2><div class="row"><select id="state" aria-label="照片状态"><option value="">所有状态</option>'+["unassigned","conflict","poor","ready","withheld"].map(k=>'<option value="'+k+'">'+label(k)+'</option>').join("")+'</select><button class="solid" id="exportNotes">导出本批标注</button></div></div>'+
+ '<p class="muted">本机核对用。图像副本未自动遮挡个人信息。点击“标注与归属”整理散图，导出的文件需在本机导入后才会生效。</p>'+
+ '<div class="frame card" id="importGuide" hidden><h3>导入刚才的标注</h3><p>在仓库根目录运行以下命令，把文件名换成浏览器中下载的标注路径。成功后请刷新本页。</p><code>.venv/Scripts/python.exe -B -X utf8 -m photo_agent annotate "标注文件路径"</code></div>'+
+ '<div id="allNotes"></div><div class="cards" id="groups"></div><div class="row" id="activeOwner"></div><div id="photos" class="cards"></div>'+
+ '<div id="photoPages" class="pageOffsets"></div><h3>最近收图</h3><div id="batches" class="cards"></div>'
+ $("state").value=stateFilter
+ if(data.notes.length)$("allNotes").innerHTML='<details><summary>已导入的标注批次</summary>'+data.notes.map(n=>'<p>'+esc(n.created.slice(0,10))+'　<code>'+esc(n.id)+'</code></p>').join("")+'</details>'
+ $("groups").innerHTML=data.queue.map(q=>'<div class="frame card">'+navigate(q.target)+'<p>'+label(q.area)+'　'+esc(q.section)+'　'+esc(q.series||q.year)+'</p><p>'+q.files+' 张 · '+q.unique+' 个可区分视角</p>'+tag(q.hold||"可分析",q.ready?"":"warn")+' <button data-owner="'+esc(q.target)+'">按对象查看</button></div>').join("")
  $("batches").innerHTML=data.batches.map(b=>'<div class="frame card"><h4>'+esc(b.created.slice(0,10))+' · '+b.files+' 项</h4><p>新增 '+b.added+' · 重复 '+b.same+' · 待授权 '+b.withheld+' · 冲突 '+b.conflicts+'</p>'+b.errors.map(([name,e])=>'<p class="muted">'+esc(name)+"　"+esc(e)+'</p>').join("")+'</div>').join("")||'<p class="muted">尚未收到照片</p>'
  function show(){
- $("photos").innerHTML=data.photos.filter(p=>!$("state").value||p.state===$("state").value).map(p=>'<div class="frame card">'+photoLink(p)+'<div class="row">'+pill(p.state)+tag(p.consent?"允许模型 API":"仅本机","dim")+'</div><p class="mono">'+esc(p.id.slice(0,16))+'</p>'+(p.target?navigate(p.target):'<p>'+esc([...(p.matched||[]),...p.candidates].join(" / ")||"待定位")+'</p>')+'<p>'+label(p.area)+'　'+esc(p.section)+'　'+esc(p.series)+'</p><p class="muted">'+esc(p.advice||p.warnings.join(" · "))+'</p></div>').join("")||'<p class="muted">此状态下暂无照片</p>'
+  const filteredPhotos=data.photos.filter(p=>(!stateFilter||p.state===stateFilter)&&(!ownerFilter||p.target===ownerFilter))
+  const total=filteredPhotos.length
+  if(photoOffset>=total)photoOffset=0
+  $("activeOwner").innerHTML=ownerFilter?tag(byId.get(ownerFilter)?.name||"")+'<button id="clearOwner">清除对象筛选</button>':""
+  if($("clearOwner"))$("clearOwner").onclick=()=>{ownerFilter="";photoOffset=0;show()}
+  $("photos").innerHTML=filteredPhotos.slice(photoOffset,photoOffset+perPage).map(p=>
+   '<div class="frame card">'+photoLink(p)+'<div class="row">'+pill(p.state)+tag(p.consent?"已核准外发":"仅本机","dim")+'</div><p class="mono">'+esc(p.id.slice(0,16))+'</p>'+
+   (p.target?navigate(p.target):'<p>'+esc([...(p.matched||[]),...p.candidates].join(" / ")||"待定位")+'</p>')+
+   '<p>'+label(p.area)+'　'+esc(p.section)+'　'+esc(p.series)+'</p><p class="muted">'+esc(p.advice||p.warnings.join(" · "))+'</p>'+
+   (p.expected?'<button class="action" data-edit="'+p.id+'">标注与归属</button>':"")+'</div>').join("")||'<p class="muted">此状态下暂无照片</p>'
+  $("photoPages").innerHTML=total>perPage?'<button class="action" id="older">上一页</button><span>'+(photoOffset+1)+'–'+Math.min(photoOffset+perPage,total)+' / '+total+'</span><button class="action" id="newer">下一页</button>':""
+  if(total>perPage){
+   $("older").disabled=!photoOffset
+   $("newer").disabled=photoOffset+perPage>=total
+   $("older").onclick=()=>{photoOffset-=perPage;show();$("photos").scrollIntoView()}
+   $("newer").onclick=()=>{photoOffset+=perPage;show();$("photos").scrollIntoView()}
+  }
+  updateQueue()
  }
- $("state").onchange=show;show()
+ $("state").onchange=()=>{photoOffset=0;stateFilter=$("state").value;show()}
+ $("groups").onclick=e=>{
+  const b=e.target.closest("[data-owner]")
+  if(b){ownerFilter=b.dataset.owner;photoOffset=0;stateFilter="";$("state").value="";show();$("activeOwner").scrollIntoView()}
+ }
+ $("photos").onclick=e=>{const b=e.target.closest("[data-edit]");if(b)editPhoto(b.dataset.edit)}
+ $("exportNotes").onclick=downloadNotes
+ show()
 }
 function historyPage(){
  $("historyPage").innerHTML='<h2>版本对照</h2><p class="muted">查看候选前后图和独立复核意见。只有已验收版本才能成为当前工作版本。</p>'+data.versions.map(v=>
  '<article class="frame rev" id="v'+v.id+'"><div class="row">'+pill(v.state)+(v.id===data.head?tag("当前工作版本"):v.active?tag("当前祖先","dim"):"")+(v.verified?"":tag("校验失败","warn"))+'<b class="mono">'+v.id+'</b><small>父版本　'+esc(v.parent)+'</small></div><p>'+esc(v.time)+' · '+esc(v.model)+'　复核 '+esc(v.reviewer)+'</p>'+
- v.changes.map(c=>'<div class="block"><div class="row">'+navigate(c.target)+tag(names[c.operation]||c.operation,"dim")+tag(c.calibrated?"有尺度依据":"照片推定",c.calibrated?"":"warn")+'</div><p>'+c.evidence+' 张证据　'+esc(c.review)+'</p><div class="visuals">'+[["before","改动前"],["after","候选"],["delta","变化区域"]].map(([k,label])=>'<figure><img loading="lazy" alt="'+label+'" src="'+c.preview+k+'.png"><figcaption>'+label+'</figcaption></figure>').join("")+'</div></div>').join("")+(v.routes.length?'<p>联查剖面　'+esc(v.routes.join(" / "))+'</p>':"")+'</article>').join("")+
- '<article class="frame rev"><h3>基线 '+esc(data.base.version)+'</h3><code>'+esc(data.base.sha256)+'</code></article>'
+ v.changes.map(c=>'<div class="block"><div class="row">'+navigate(c.target)+tag(names[c.operation]||c.operation,"dim")+tag(c.calibrated?"有尺度依据":"照片推定",c.calibrated?"":"warn")+'</div><p>'+c.evidence+' 张证据　'+esc(c.review)+'</p>'+previews(c.preview)+evidenceGrid(c)+'</div>').join("")+(v.routes.length?'<p>联查剖面　'+esc(v.routes.join(" / "))+'</p>':"")+'</article>').join("")+
+ '<article class="frame rev"><h3>基线 '+esc(data.base.version)+'</h3><code>'+esc(data.base.sha256)+'</code></article>'+heldReviews()
 }
 function page(id){
  for(const k of ["map","photos","history"])$(k+"Page").hidden=k!==id

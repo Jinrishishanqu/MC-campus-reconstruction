@@ -69,6 +69,23 @@ def clean_env():
                 TOKENIZERS_PARALLELISM="false", OMP_NUM_THREADS="4", OPENBLAS_NUM_THREADS="2")
 
 
+def checked_result(store, identifier, photos, tool=None):
+    """Validate tool evidence before use, including cached calibration matrices."""
+    import re
+    if not re.fullmatch(r"[0-9a-f]{64}(?:-job-[a-zA-Z0-9_-]{1,48})?", identifier):
+        raise ValueError("无效工具任务号")
+    path = store.home / "tools" / identifier / "tool.json"
+    row = store.db.execute("SELECT info FROM events WHERE kind='tool' AND subject=? ORDER BY n DESC LIMIT 1",
+                           (identifier,)).fetchone()
+    if not row or not path.is_file() or sha(path) != json.loads(row["info"]).get("sha256"):
+        raise ValueError("工具记录缺失或有变动，请重新运行该工具")
+    data = json.loads(path.read_bytes())
+    if (data["id"] != identifier or data["photos"] != photos or
+            (tool is not None and data["tool"] != tool)):
+        raise ValueError("工具任务与照片或方法不一致")
+    return data
+
+
 def run_tool(store, tool, rows, *, refresh=False):
     if tool not in LIMITS:
         raise ValueError("未知工具")
@@ -90,9 +107,7 @@ def run_tool(store, tool, rows, *, refresh=False):
     root.mkdir(parents=True, exist_ok=True)
     out = root / sig
     if not refresh and (out / "tool.json").exists():
-        result = json.loads((out / "tool.json").read_bytes())
-        if result["id"] == sig and result["photos"] == keys and result["tool"] == tool:
-            return result
+        return checked_result(store, sig, keys, tool)
     if tool != "plane" and not VISION.is_file():
         raise RuntimeError("缺本机视觉环境，参见 campus/research/README.md")
     tmp = Path(tempfile.mkdtemp(prefix="job-", dir=root))
@@ -146,10 +161,10 @@ def run_tool(store, tool, rows, *, refresh=False):
                 result["id"] = out.name
                 json_file(tmp / "tool.json", result)
             else:
-                return json.loads((out / "tool.json").read_bytes())
+                return checked_result(store, sig, keys, tool)
         tmp.rename(out)
         with store.transaction():
-            store.log("tool", out.name, dict(tool=tool, photos=keys, qc=result["qc"]))
+            store.log("tool", out.name, dict(tool=tool, photos=keys, qc=result["qc"], sha256=sha(out/"tool.json")))
         return result
     finally:
         if tmp.exists():

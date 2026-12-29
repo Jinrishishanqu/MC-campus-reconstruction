@@ -1,8 +1,52 @@
 """Optional Edge test on a local HTML report. No server and no network."""
 import argparse
+import json
 from pathlib import Path
+import tempfile
 
 from playwright.sync_api import sync_playwright
+
+
+def mark(page, shots, width):
+    """Interact with a draft only. The downloaded file never changes the photo store."""
+    button = page.locator("#photos button[data-edit]").first
+    if not button.count():
+        return
+    button.click()
+    page.locator("#sourceView").evaluate("img=>img.decode()")
+    page.locator("#targetQuery").fill("采矿楼")
+    # The mining building and its two access routes must remain distinct.
+    assert page.locator("#targetPick").input_value() == ""
+    page.locator("#targetPick").select_option("way/218454589")
+    page.locator("#sectionText").fill("北立面")
+    page.locator("#pointName").fill("check01")
+    for field, val in zip(("eastM", "northM", "heightM"), ("-200", "360", "3.5")):
+        page.locator("#"+field).fill(val)
+    page.locator("#testPoint").check()
+    page.locator("#zoomIn").click()
+    page.locator("#sourceView").click(position={"x": 130, "y": 82})
+    page.locator("#putPoint").click()
+    assert "check01" in page.locator("#pointList").inner_text()
+    assert page.locator('.pin.check[data-pin="check01"]').count() == 1
+    if shots:
+        page.screenshot(path=shots / f"annotate{width}.png")
+    assert page.locator("#annotator").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+    page.locator("#saveDraft").click()
+    assert page.locator("#annotator").is_hidden()
+    with page.expect_download() as ev:
+        page.locator("#exportNotes").click()
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp) / "draft.json"
+        ev.value.save_as(dest)
+        export = json.loads(dest.read_bytes())
+    item, = export["photos"]
+    assert item["target"] == "way/218454589" and item["section"] == "北立面"
+    assert not {"consent", "allow_api", "path", "lat"}.intersection(item)
+    p = item["anchors"][-1]
+    assert p["id"] == "check01" and p["check"] and p["xyz"] == [-200, 360, 3.5]
+    assert all(0 < a < 1 for a in p["uv"])
+    if shots:
+        (shots / f"draft{width}.json").write_text(json.dumps(export), encoding="utf-8")
 
 
 def check(path, shots):
@@ -38,11 +82,15 @@ def check(path, shots):
                 page.locator("#state").select_option("")
                 if page.locator("#photos img").count():
                     page.locator("#photos img").first.evaluate("img=>img.decode()")
-                    page.locator("#photos button[data-object]").first.click()
-                    assert page.locator("#mapPage").is_visible()
+                    mark(page, shots, width)
+                    if page.locator("#photos button[data-object]").count():
+                        page.locator("#photos button[data-object]").first.click()
+                        assert page.locator("#mapPage").is_visible()
                 page.locator("button[data-page=history]").click()
                 if page.locator("#historyPage img").count():
                     page.locator("#historyPage img").first.evaluate("img=>img.decode()")
+                    if shots:
+                        page.screenshot(path=shots / f"review{width}.png")
                 assert "基线" in page.locator("#historyPage").inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth") <= width+1
                 page.close()

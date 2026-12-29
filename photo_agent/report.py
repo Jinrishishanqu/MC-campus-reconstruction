@@ -33,7 +33,8 @@ def records(store):
                                 review=entry["review"].get("reason", "未记录说明"), evidence=len(entry["photos"]),
                                 ids=entry["photos"], holdout=entry.get("holdout", False),
                                 cited=entry["review"].get("evidence", []),
-                                projection=entry["change"].get("reprojection"),
+                                projection=entry["change"].get("reprojection"), samples=entry["change"].get("samples"),
+                                survey_view=entry["change"].get("survey_view", False),
                                 openings=entry.get("window_candidates", []),
                                 basis=entry["change"].get("basis", ""),
                                 preview=f"versions/{rev}/review-{i+1}/"))
@@ -84,8 +85,9 @@ def records(store):
                     and all(photo_by_id.get(k, {}).get("state", "withheld") != "withheld" for k in d.get("photos", []))):
                 reviews.append(dict(target=g["target"], section=g["section"], status=d["status"],
                                     rendered=rendered, openings=openings,
+                                    survey_view=bool(d.get("survey_view") and (path.parent/sub/"survey.png").is_file()),
                                     date=doc["created"][:10], reason=comment, ids=d.get("photos", []),
-                                    projection=d.get("reprojection"),
+                                    projection=d.get("reprojection"), samples=d.get("samples"),
                                     preview=path.parent.name+"/"+sub+"/", holdout=d.get("holdout", False),
                                     cited=d.get("review", {}).get("evidence", []) if "preview" in d else []))
             if len(recent[g["target"]]) < 4:

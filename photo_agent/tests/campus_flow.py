@@ -173,6 +173,10 @@ class Campus(unittest.TestCase):
             p["xyz"] = [x+.21, y, z-.073]
         c = apply_land(scene, self.store, self.store.target(ROAD), dict(grade(), kind="align"), pts)
         self.assertLess(max(c["after_m"]), .025)
+        self.assertEqual(c["samples"][-1]["id"], "P3")
+        self.assertTrue(c["samples"][-1]["check"])
+        self.assertGreater(c["samples"][0]["old_error_m"], .2)
+        self.assertAlmostEqual(c["samples"][-1]["error_m"], c["check_max_m"])
         affected = adjust_routes(scene, parent_routes(self.store, "base"), [c])
         self.assertIn("Avenue", affected)
         self.assertIn("Qiuzhi", affected)
@@ -277,13 +281,18 @@ class Campus(unittest.TestCase):
         self.group("d", "way/218454589", "interior", 58, "1")
         self.group("e", WINDOW, "exterior", 70, "南立面")
         self.group("f", ROAD, "road", 83, "草地步道")
-        requests = []
+        requests, prompts = [], []
         def mock(url, payload):
             inputs = payload["input"][0]["content"]
             prompt = inputs[0]["text"]
             rule = payload["text"]["format"]["schema"]["properties"]
             requests.append(len([p for p in inputs if p["type"] == "input_image"]))
+            if '"area":"road"' in prompt or '"area":"terrain"' in prompt:
+                prompts.append((rule, prompt))
             if "needed" in rule:
+                if "grade" in rule["action"]["enum"]:
+                    return response(dict(action="grade", reason="synthetic matching surface", needed="",
+                                         evidence=[0, 1], confidence=.96))
                 if "plane" in rule["action"]["enum"]:
                     return response(dict(action="plane", reason="synthetic test", needed=""))
                 return response(dict(action="model", reason="synthetic test", needed=""))
@@ -310,6 +319,29 @@ class Campus(unittest.TestCase):
             self.assertIsNotNone(report["candidate"], report)
             self.assertEqual(report["counts"], {"qualified": 5, "reject": 1}, report)
             self.assertIn(7, requests)
+            self.assertEqual(requests.count(8), 3)  # four sources, render triplet, check map
+            self.assertEqual(len(prompts), 7)
+            for rule, prompt in prompts:
+                if "verdict" in rule:
+                    self.assertIn('"check":true', prompt)
+                    self.assertIn('"new_z_m"', prompt)
+                else:
+                    self.assertNotIn('"P3"', prompt)
+                    self.assertNotIn('"S4"', prompt)
+                    self.assertNotIn('7.7369', prompt)
+                    self.assertIn('"delta_z_m"', prompt)
+                    if "operations" in rule:
+                        self.assertIn('"model_z_m"', prompt)
+            slope = next(d for d in report["decisions"] if d["group"]["target"] == HILL)
+            self.assertEqual([r["id"] for r in slope["samples"] if r["check"]], ["P3"])
+            self.assertLess(slope["samples"][-1]["error_m"], .02)
+            self.assertTrue(slope["survey_view"])
+            self.assertEqual(slope["grade_check"]["radius_m"], 20)
+            self.assertEqual(slope["proposal"]["operations"][0]["radius"], 20)
+            path = next(d for d in report["decisions"] if d["group"]["section"] == "草地步道")
+            self.assertEqual(len(path["samples"]), 5)
+            self.assertIsNone(path["samples"][0]["old_error_m"])
+            self.assertAlmostEqual(path["samples"][-1]["error_m"], .018, delta=.01)
             self.assertFalse(report["advanced"])
             rev = report["candidate"]
             s = self.store
@@ -328,6 +360,7 @@ class Campus(unittest.TestCase):
             info = manifest(s, rev)
             self.assertIn("Hillside", info["affected_routes"])
             self.assertEqual(len(info["changes"]), 5)
+            self.assertEqual(sum(f.endswith("/survey.png") for f in info["files"]), 2)
             k = next(i for i, entry in enumerate(info["changes"], 1) if entry["group"]["target"] == FACADE)
             archive = json.loads((folder(s, rev)/f"review-{k}"/"evidence.json").read_bytes())
             self.assertEqual(len(archive["tools"]), 1)
@@ -367,7 +400,8 @@ class Campus(unittest.TestCase):
                                        [2.5, 2.622], atol=.001)
             del exported
             if os.environ.get("CAMPUS_TEST_REPORT"):
-                self.publish_demo(s, os.environ["CAMPUS_TEST_REPORT"])
+                publish_demo(s, os.environ["CAMPUS_TEST_REPORT"],
+                             "隔离演示　·　使用模拟测点、测试图案和模拟接口回答。几何经实际整模读写，所有试验均未进入校园正式版本。")
             self.assertEqual(switch(s)["head"], "base")
             self.assertEqual(history(s)["head"], "base")
             self.assertEqual(switch(s, rev)["head"], rev)
@@ -396,21 +430,22 @@ class Campus(unittest.TestCase):
             self.assertEqual(sha(s.home/"base/CSU.glb"), self.info["base"]["sha256"])
 
 
-    def publish_demo(self, store, name):
-        """Keep only the offline report and its synthetic image assets on explicit request."""
-        from photo_agent.report import generate
-        import re
-        import shutil
-        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,48}", name):
-            raise ValueError("请给示例一个新的目录名")
-        dest = ROOT/"build"/name
-        dest.mkdir()
-        with store.transaction():
-            store.set("notice", "隔离演示　·　使用模拟测点、测试图案和模拟接口回答。几何经实际整模读写，所有试验均未进入校园正式版本。")
-        page = generate(store)
-        shutil.copyfile(page, dest/page.name)
-        for directory, pattern in [("objects", "*.jpg"), ("versions", "*.png"), ("runs", "*.png")]:
-            for p in (store.home/directory).rglob(pattern):
-                other = dest/p.relative_to(store.home)
-                other.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(p, other)
+def publish_demo(store, name, notice):
+    """Keep only the offline report and its synthetic image assets on explicit request."""
+    from photo_agent.report import generate
+    import re
+    import shutil
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,48}", name):
+        raise ValueError("请给示例一个新的目录名")
+    dest = ROOT/"build"/name
+    dest.mkdir()
+    with store.transaction():
+        store.set("notice", notice)
+    page = generate(store)
+    shutil.copyfile(page, dest/page.name)
+    for directory, pattern in [("objects", "*.jpg"), ("versions", "*.png"), ("runs", "*.png")]:
+        for p in (store.home/directory).rglob(pattern):
+            other = dest/p.relative_to(store.home)
+            other.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, other)
+    return dest

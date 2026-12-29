@@ -35,6 +35,75 @@ def survey(rows):
     return anchors
 
 
+def training(scene, points, road):
+    """Only fit points can affect the proposal or its view extent."""
+    usable = [p for p in points if not p["check"]]
+    xy = np.array([p["xyz"][:2] for p in usable])
+    z = scene.surface(xy, road)
+    return [dict(p, model_z_m=round(float(old), 4) if np.isfinite(old) else None,
+                 delta_z_m=round(float(p["xyz"][2]-old), 4) if np.isfinite(old) else None)
+            for p, old in zip(usable, z)]
+
+
+def suggest_grade(controls):
+    """A small coherent height bias. Pick a support radius using fit points alone."""
+    if (len(controls) < 3 or any(p["check"] or p["delta_z_m"] is None for p in controls)):
+        return None
+    xy = np.asarray([p["xyz"][:2] for p in controls])
+    delta = np.asarray([p["delta_z_m"] for p in controls])
+    if (pdist(xy).min() < .5 or not np.isfinite(delta).all() or min(abs(delta)) < .02 or
+            max(abs(delta)) > .2 or np.ptp(delta) > .04 or min(delta)*max(delta) < 0):
+        return None
+    dist = cdist(xy, xy)
+    threshold = min(.05, .5*np.median(abs(delta)))
+    for radius in (6, 8, 10, 12, 14, 16, 20, 24):
+        k = kernel(dist, radius)
+        if np.linalg.cond(k) > 2.e4:
+            continue
+        # Rippa's leave-one-out identity for an invertible interpolation matrix.
+        inv = np.linalg.solve(k, np.eye(len(k)))
+        errors = np.abs((inv @ delta)/np.diag(inv))
+        if np.max(errors) <= threshold:
+            return dict(radius_m=radius, median_delta_m=round(float(np.median(delta)), 4),
+                        leave_one_out_max_m=round(float(max(errors)), 4))
+    return None
+
+
+def _height_rows(points, old, new, residual, initial=None):
+    """Link errors to stable point IDs, even when the check point was submitted first."""
+    rows = []
+    for i, p in enumerate(points):
+        rows.append(dict(id=p["id"], check=p["check"], measured_z_m=p["xyz"][2],
+                         old_z_m=round(float(old[i]), 4), new_z_m=round(float(new[i]), 4),
+                         old_error_m=round(float(initial[i]), 4) if initial is not None else None,
+                         error_m=round(float(residual[i]), 4)))
+    return rows
+
+
+def verify_batch(scene, entries):
+    """Later edits in a round must not invalidate measurements the reviewer saw."""
+    for index, item in enumerate(entries):
+        change = item["change"]
+        if "samples" not in change:
+            continue
+        survey = {p["id"]: p for p in item["survey"]}
+        rows = change["samples"]
+        if len(rows) != len(survey) or {r["id"] for r in rows} != set(survey):
+            raise ValueError("候选与测点清单不一致")
+        xy = np.array([survey[r["id"]]["xyz"][:2] for r in rows])
+        if change["kind"] == "walkway":
+            line = sh.LineString(np.asarray(change["path"])[:, :2])
+            xy = sh.get_coordinates(sh.line_interpolate_point(line, sh.line_locate_point(line, sh.points(xy))))
+        for other in entries[index+1:]:
+            later = other["change"]
+            if "field" in later and np.max(np.linalg.norm(field(xy, later["field"]), axis=1)) > .005:
+                raise ValueError("后续坡路变形影响本批已验收的测点，请合并同处测量后重试")
+        actual = scene.surface(xy, item["group"]["area"] == "road")
+        expected = np.array([r["new_z_m"] for r in rows])
+        if not np.isfinite(actual).all() or np.max(abs(actual-expected)) > .005:
+            raise ValueError("批次合并后的表面与复核时不符，需重新检查相邻改动")
+
+
 def kernel(d, radius):
     q = np.clip(d / radius, 0, 1)
     return (1-q)**4*(1+4*q)
@@ -224,6 +293,19 @@ def _walkway(scene, store, target, op, controls, stamp):
     z = samples(surface, xy)
     if not np.isfinite(z).all() or np.max(abs(z-midpoint)) > .025:
         raise ValueError("步道接缝回测失败")
+    # The analytic center line can differ from the actual triangulated strip.
+    # Validate all stations on that surface, including the independent checks.
+    ordered = sorted(controls, key=lambda p: p["check"])
+    observed = np.array([p["xyz"] for p in ordered])
+    all_pts = sh.points(observed[:, :2])
+    stations = sh.line_locate_point(line, all_pts)
+    nearest = sh.get_coordinates(sh.line_interpolate_point(line, stations))
+    actual = samples(surface, nearest)
+    old = scene.surface(nearest)
+    residual = np.hypot(sh.distance(line, all_pts), actual-observed[:, 2])
+    if not np.isfinite([old, actual]).all() or residual.max() > .15:
+        raise ValueError("独立检查点或实测点与实际步道网格不符")
+    rows = _height_rows(ordered, old, actual, residual)
     scene.additions.append(new)
     profile = dict(key="Photo"+stamp, title=target["name"]+" · 新增步道", campus=target["campus"],
                    note="按实测控制点和现状网格拟合，宽度需结合实景核查。", length_m=round(line.length, 3),
@@ -233,7 +315,7 @@ def _walkway(scene, store, target, op, controls, stamp):
                    points=np.column_stack((distances, xy, z)).round(3).tolist())
     return dict(kind="walkway", changed=len(strip)-1, bounds=new.bounds().tolist(),
                 center=new.bounds().mean(0).tolist(), path=xyz.tolist(), calibrated=True, width=op["width"],
-                profile=profile, check_max_m=round(float(errors.max()), 4))
+                profile=profile, samples=rows, check_max_m=round(float(max(errors.max(), residual[len(xyz):].max())), 4))
 
 
 def apply_land(scene, store, target, op, points):
@@ -244,9 +326,14 @@ def apply_land(scene, store, target, op, points):
         raise ValueError("地形或道路操作冲突")
     scene.ids.add(stamp)
     if op["kind"] == "walkway":
+        if op["radius"] != 0:
+            raise ValueError("增补步道无需变形半径")
         return _walkway(scene, store, target, op, points, stamp)
+    if op["kind"] not in ("align", "grade") or op["width"] != 0 or op["points"]:
+        raise ValueError("高程或中心线校正使用已登记的测点，路径和宽度需留空")
     fit, xyz, n, src, delta = solve(scene, shape, op, points, road)
-    rect = np.stack([src.min(0)-op["radius"], src.max(0)+op["radius"]])
+    # An independent check must not enlarge the mesh refinement region.
+    rect = np.stack([src[:n].min(0)-op["radius"], src[:n].max(0)+op["radius"]])
     _protect(store, scene, rect, fit)
     for item in scene.additions:
         if item.extras["role"] == "ground" and sh.box(*item.bounds()[:, :2].ravel()).intersects(sh.box(*rect.ravel())):
@@ -262,6 +349,8 @@ def apply_land(scene, store, target, op, points):
             residual.mean() >= .85*before.mean() or residual[n:].max() > before[n:].max()+.02):
         raise ValueError("网格重采样后实测点或检查点误差未有效改善")
     bounds = np.column_stack([rect, [xyz[:, 2].min()-.5, xyz[:, 2].max()+.5]])
-    return dict(kind=op["kind"], changed=count, bounds=bounds.tolist(), center=xyz.mean(0).tolist(),
+    rows = _height_rows(sorted(points, key=lambda p: p["check"]),
+                        xyz[:, 2]-delta[:, 2], actual, residual, before)
+    return dict(kind=op["kind"], changed=count, bounds=bounds.tolist(), center=xyz.mean(0).tolist(), samples=rows,
                 materials=mats, field=fit, calibrated=True, before_m=before.round(4).tolist(),
                 after_m=residual.round(4).tolist(), check_max_m=round(float(residual[n:].max()), 4))

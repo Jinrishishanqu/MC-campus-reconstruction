@@ -15,7 +15,7 @@ import shapely as sh
 
 from .catalog import baseline, base_path
 from .intake import checked_jpeg
-from .land import field
+from .land import field, verify_batch
 from .scene import Addition, Scene
 from .store import digest, now, json_file, sha
 
@@ -224,6 +224,7 @@ def stage(store, parent, scene, items, *, provider, model, reviewer):
         raise ValueError("没有可验收变更或任务基线已过期")
     for item, _ in items:
         _proof(store, item)
+    verify_batch(scene, [item for item, _ in items])
     root = store.home / "versions"
     root.mkdir(exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="pending-", dir=root))
@@ -234,6 +235,8 @@ def stage(store, parent, scene, items, *, provider, model, reviewer):
             out.mkdir()
             for name in ("before.png", "after.png", "delta.png"):
                 shutil.copyfile(preview / name, out / name)
+            if item["change"].get("survey_view"):
+                shutil.copyfile(preview/"survey.png", out/"survey.png")
             for k in range(len(item.get("window_candidates", []))):
                 name = f"opening-{k}.png"
                 shutil.copyfile(preview / name, out / name)

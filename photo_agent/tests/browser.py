@@ -124,6 +124,14 @@ def check(path, shots):
                     assert "原玻璃净开口" in sheets.first.inner_text()
                     if shots:
                         sheets.first.screenshot(path=shots/f"opening{width}.png")
+                surveys = page.locator("#historyPage .survey")
+                if surveys.count():
+                    surveys.first.locator("summary").click()
+                    assert surveys.first.locator("tbody tr").count() >= 4
+                    assert surveys.first.locator(".survey-scroll").evaluate("d=>d.scrollWidth<=d.clientWidth+1")
+                    assert "独立检查" in surveys.first.locator("tbody tr.reserved").first.inner_text()
+                    if shots:
+                        surveys.first.screenshot(path=shots/f"survey{width}.png")
                 assert "基线" in page.locator("#historyPage").inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth") <= width+1
                 page.close()

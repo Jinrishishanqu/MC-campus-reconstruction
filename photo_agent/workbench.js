@@ -214,6 +214,24 @@ function previews(prefix){
   return '<figure><a href="'+esc(path)+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+l+'" src="'+esc(path)+'"></a><figcaption>'+l+'</figcaption></figure>'
  }).join("")+'</div>'
 }
+function surveyTable(entry){
+ if(!entry.samples?.length)return ""
+ const cm=x=>x==null?"—":(100*Number(x)).toFixed(2)
+ const m=x=>Number(x).toFixed(4)
+ const rows=entry.samples, checks=rows.filter(x=>x.check)
+ const after=Math.max(...checks.map(x=>x.error_m))
+ const before=checks.every(x=>x.old_error_m!=null)?Math.max(...checks.map(x=>x.old_error_m)):null
+ const summary=(before===null?"":cm(before)+" → ")+cm(after)+" 厘米"
+ const url=esc((entry.status?"runs/":"")+entry.preview+"survey.png")
+ const chart=entry.survey_view?'<a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" alt="拟合点与独立检查点的网格高程偏差，单位厘米" src="'+url+'"></a>':""
+ const names=["测点高程","原高程","试建高程","原偏差","试建偏差"]
+ const labels=names.map(n=>'<th scope="col">'+n+'</th>').join("")
+ const cells=rows.map(x=>'<tr'+(x.check?' class="reserved"':'')+'><th scope="row">'+esc(x.id)+'<br><small>'+(x.check?'独立检查':'拟合')+'</small></th>'+
+  [m(x.measured_z_m),m(x.old_z_m),m(x.new_z_m),cm(x.old_error_m),cm(x.error_m)].map((v,k)=>'<td data-label="'+names[k]+(k<3?' (m)':' (cm)')+'">'+v+'</td>').join("")+'</tr>').join("")
+ return '<details class="survey"><summary>测点复核 · 独立点最大偏差 '+summary+'</summary>'+chart+
+ '<div class="survey-scroll" role="region" aria-label="逐点高程和偏差" tabindex="0"><table><thead><tr><th>点号</th>'+labels+'</tr></thead><tbody>'+cells+'</tbody></table></div>'+
+ '<p class="muted">高程为项目相对高度，单位米。偏差合计平面和高程误差，单位厘米。独立检查点没有参与拟合。新步道原高程取自地表，原偏差留空。</p></details>'
+}
 function openingSheets(prefix,entry){
  if(!entry.openings?.length)return ""
  const measurements=entry.openings.filter(o=>Number.isInteger(o.index)&&o.index>=0&&o.index<4)
@@ -226,5 +244,5 @@ function openingSheets(prefix,entry){
 }
 function heldReviews(){
  if(!data.reviews.length)return ""
- return '<h3>未入版的试建</h3><p class="muted">以下项目仍需补拍或复核。图片展示隔离试建，没有改变当前版本。</p>'+data.reviews.map(r=>'<article class="frame rev"><div class="row">'+pill(r.status)+navigate(r.target)+esc(r.section)+'<small>'+esc(r.date)+'</small></div><p>'+esc(r.reason)+'</p>'+(r.rendered===false?"":previews("runs/"+r.preview))+openingSheets("runs/"+r.preview,r)+evidenceGrid(r)+'</article>').join("")
+ return '<h3>未入版的试建</h3><p class="muted">以下项目仍需补拍或复核。图片展示隔离试建，没有改变当前版本。</p>'+data.reviews.map(r=>'<article class="frame rev"><div class="row">'+pill(r.status)+navigate(r.target)+esc(r.section)+'<small>'+esc(r.date)+'</small></div><p>'+esc(r.reason)+'</p>'+(r.rendered===false?"":previews("runs/"+r.preview))+openingSheets("runs/"+r.preview,r)+surveyTable(r)+evidenceGrid(r)+'</article>').join("")
 }

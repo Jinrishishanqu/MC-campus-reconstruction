@@ -141,7 +141,7 @@ def backup(store, dest=None):
                 copy(path.relative_to(store.home))
                 for image in path.parent.glob("group-*/*.png"):
                     if (re.fullmatch(r"group-\d+", image.parent.name) and
-                            re.fullmatch(r"(before|after|delta|opening-[0-3])\.png", image.name)):
+                            re.fullmatch(r"(before|after|delta|survey|opening-[0-3])\.png", image.name)):
                         copy(image.relative_to(store.home))
             (out/"inbox").mkdir()
             result = audit(saved)

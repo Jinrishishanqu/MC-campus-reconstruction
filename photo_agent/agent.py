@@ -8,18 +8,18 @@ from pathlib import Path
 import uuid
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 import shapely as sh
 
 from . import building, land, versions
 from .api import Client, Budget, APIError, obj, enum, array, INT, STR, NUM, BOOL, validate
 from .catalog import Index
 from .intake import groups, assign, checked_jpeg
-from .review import compare, project
+from .review import compare, project, screen
 from .store import digest, dump, now, json_file, write
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 8
+VERSION = 11
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -139,6 +139,9 @@ def plan(store, api, group, rows, images, context, allow_gpu, initial=None):
     tools = dict(initial or {})
     terminal = ["hold", "unchanged", "model"]
     guide = ""
+    if context.get("survey_summary"):
+        guide = ("地形或道路已提供局部米制测点，并有单独保留的检查点。照片用于识别地表和连接关系。"
+                 "若测点与目标明确对应且有差异，选择 model 核实当前网格和改动范围，不要从像素推测高差。")
     if context.get("openings"):
         terminal.append("inspect_opening")
         guide = ("openings 是标定图中疑似变化的既有窗洞，可能误测窗框或阴影。"
@@ -182,7 +185,7 @@ def model_context(scene, target, group, controls):
         xyz = np.asarray([a["xyz"] for a in controls])
         center = xyz.mean(0)
         span = max(28., float(np.ptp(xyz, axis=0).max())*2)
-        view = [.01, -.01, 1.]
+        view = [0., 0., 1.]
         data = dict(controls=controls, footprint=list(geom.bounds), datum=35)
     else:
         data = building.summary(target, scene, section, area)
@@ -191,8 +194,19 @@ def model_context(scene, target, group, controls):
         span = max(12, 1.45*np.hypot(xy[2]-xy[0], xy[3]-xy[1]))
         view = [.001, -.001, 1.] if area == "interior" else [*data["faces"][0]["outward"], .44]
     a = project(scene, group, center, span, view, span, 800, 550)
+    img = Image.fromarray(a)
+    if area in ("road", "terrain"):
+        # Use the identical orthographic transform as review.project. Only the
+        # fit marks are shown, even if check points were provided on every view.
+        uv = screen(xyz, center, view, span, 800, 550)
+        pen = ImageDraw.Draw(img)
+        for i, (p, (u, v)) in enumerate(zip(controls, uv)):
+            pen.ellipse((u-6, v-6, u+6, v+6), fill="#ffb131", outline="white", width=2)
+            label = p["id"] if p["id"].isascii() and len(p["id"]) <= 8 else str(i+1)
+            pen.text((u+9, v-11), label, font=ImageFont.load_default(size=19), fill="white",
+                     stroke_width=2, stroke_fill="#1b2b3a")
     buf = io.BytesIO()
-    Image.fromarray(a).save(buf, "PNG")
+    img.save(buf, "PNG")
     return data, ("当前模型正交示意图，非实拍", buf.getvalue())
 
 
@@ -203,9 +217,11 @@ window 是有窗框与横档的窗格，awning 为带支撑的雨棚，rail 栏�
 resize 仅调整 windows 列表中的单个既有窗洞，face 改填 node，up 必须从该节点列出的窗台高度中选一个，width 和 height 分别为宽高倍率 0.82 至 1.18，其余尺寸与 pitch 为 0，copies 为 1。已存在窗洞禁止用 window 叠加。"""
 MEASURE = """
 位置量测 measurements 仅允许用于单个 window、resize 原窗洞或 panel。其他情况必须填空数组。按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两张已标定的不同实拍，且四角清晰可见。可用图号 """
-LAND = """grade 用全部实测点校正高程，align 同步校正道路平面位置，radius 是 6 到 24 米影响半径，width 为 0，points 为空。
+LAND = """controls 是拟合点。xyz 为实测东、北、高，model_z_m 是当前网格高程，delta_z_m 为实测高程减模型高程，单位米。
+独立检查点只在生成几何后验收。高差以水准点为依据，照片核实同一地表与路口连接。null 表示该位置没有对应地表。
+grade 只校正高程，align 仅在另有明确的实测中心线平移依据时使用。二者 radius 是 6 到 24 米影响半径，width 为 0，points 为空数组。
 walkway 仅用于已有路径附近确有新连接的步道，points 是按行走顺序排列的所有非检查点 ID，不得填写 check=true 的点。width 为有证据的路宽，radius 为 0。
-不得从照片或相机高度编造控制点。缺独立检查点的坡路不做变形。"""
+不得从照片或相机高度编造控制点，不能把路面采样点偏离中心线解释为道路位移。"""
 
 
 def proposal_spec(group, frames):
@@ -240,6 +256,21 @@ def propose(api, group, context, view, data, tools, images, frames, feedback="")
               "\n工具结果 " + dump({k: tool_summary(v) for k, v in tools.items()}) +
               ("\n上次候选未通过，仅在照片能明确修正时重试。反馈 " + feedback if feedback else ""))
     return api.ask("propose", rule, prompt, [*images, view], tokens=1750)
+
+
+def assess_grade(api, context, hint, view, data, images):
+    """Verify semantic correspondence before applying a purely vertical candidate."""
+    rule = obj(action=enum("grade", "model", "hold", "reject"), reason=STR, needed=STR,
+               evidence=array(INT), confidence=NUM)
+    prompt = ("核查照片与最后一张原模型俯视图中橙色测点所在的路面或地表是否一致。"
+              "程序已从测点算出非零高程差，先逐个留出拟合点交叉验证，另保留独立检查点用于试建复核。"
+              "高程依据水准点，不能通过肉眼比较照片判断厘米级高差。"
+              "\n若至少两张图可确认同一地表、方向与邻接关系，且无需水平移位，选 grade 进入仅调高程的试建。"
+              "如发现明确的新路径或道路中心线平移选 model 另行对照。疑似不同标高层、立交、水岸、遮挡选 hold。"
+              "照片与目标冲突选 reject。evidence 至少两个照片编号，从 0 开始。confidence 为 0 到 1。"
+              "\n照片 " + dump(context) + "\n现有模型和拟合点 " + dump(data) +
+              "\n拟合点交叉验证，米 " + dump(hint))
+    return api.ask("plan", rule, prompt, [*images, view], tokens=680)
 
 
 def inspect_opening(api, context, options, frames, images, sheets):
@@ -283,10 +314,16 @@ def review(api, context, images, change, folder, holdout, op):
     if "reprojection" in change:
         prompt += ("\nreprojection 是构件实际投回画面的检查。uv 为投影的四角，observed 来自提案，"
                    "sides 是上右下左四边的边缘支持比例。重复线条可能误导，须另核照片。")
+    if "samples" in change:
+        prompt += ("\n坡路的 samples 为局部米制测点，check=true 未参与拟合。比较实测 measured_z_m 与"
+                   "网格前后 old_z_m、new_z_m，error_m 包括平面与高程误差。照片用于检查目标地表、平面"
+                   "走向与连接是否吻合，厘米级高度变化看测点，不能从俯视图量得。")
     if holdout:
         prompt += f"\n最后一张实拍 {len(images)-1} 为未供建模者使用的留出图，必须引用并核查。"
     extra = [(label, (folder/(name+".png")).read_bytes())
              for label, name in (("改前", "before"), ("改后", "after"), ("变化区域", "delta"))]
+    if change.get("survey_view"):
+        extra.append(("测点复核，蓝色拟合点与橙色独立检查点，纵向高差单位厘米", (folder/"survey.png").read_bytes()))
     answer = api.ask("review", REVIEW, prompt, [*images, *extra], tokens=1150)
     ids = _evidence(answer, len(images))
     if holdout and len(images)-1 not in ids:
@@ -335,6 +372,11 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     imgs = pictures(store, train, api)
     ctx = dict(name=target["name"], campus=target["campus"], area=group["area"],
                section=group["section"], photos=evidence_context(train))
+    controls = []
+    if is_land:
+        controls = land.training(get_scene(), points, group["area"] == "road")
+        ctx["survey_summary"] = dict(fit=len(controls), checks=len(points)-len(controls),
+                                     delta_z_m=[c["delta_z_m"] for c in controls])
     initial, options, sheets = {}, [], []
     if group["area"] == "exterior" and sum(p["anchors"] >= 5 for p in ctx["photos"]) >= 2:
         from . import window_match
@@ -353,12 +395,20 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                     sheet = window_match.contact(get_scene(), group, target, planes, imgs, option)
                     write(folder/f"opening-{i}.png", sheet)
                     sheets.append((f"窗洞候选 {i}，左上为模型", sheet))
-    action, tools = plan(store, api, group, train, imgs, ctx, allow_gpu, initial)
+    hint = land.suggest_grade(controls) if is_land else None
+    if hint:
+        data, view = model_context(get_scene(), target, group, controls)
+        action, tools = assess_grade(api, ctx, hint, view, data, imgs), {}
+    else:
+        action, tools = plan(store, api, group, train, imgs, ctx, allow_gpu, initial)
     summary = dict(plan=action, jobs=[r["id"] for r in tools.values()])
+    if hint:
+        summary["grade_check"] = hint
     if options:
         summary["window_candidates"] = ctx["openings"]
     inspect = action["action"] == "inspect_opening"
-    if not inspect and action["action"] != "model":
+    vertical = action["action"] == "grade"
+    if not inspect and not vertical and action["action"] != "model":
         if options and action["action"] == "unchanged":
             return dict(summary, status="hold", reason="工具发现尺寸差异，视觉判断无变化，需核对窗框和基准"), None
         return dict(summary, status=action["action"]), None
@@ -366,8 +416,8 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     frames = tools.get("plane", {}).get("data", {}).get("frames", [])
     if inspect:
         data = dict(windows=ctx["openings"])
-    else:
-        data, view = model_context(scene, target, group, points)
+    elif not hint:
+        data, view = model_context(scene, target, group, controls)
         for job in tools.values():
             if "registration" in job["data"]:
                 frames = job["data"]["registration"]
@@ -375,11 +425,18 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     feedback = ""
     measuring = False
     for attempt in range(2):
-        choice = (inspect_opening(api, ctx, options, frames, imgs, sheets) if inspect else
-                  propose(api, group, ctx, view, data, tools, imgs, frames, feedback))
+        if vertical:
+            op = dict(kind="grade", radius=hint["radius_m"], points=[], width=0.)
+            choice = dict(action, action="propose", operations=[op])
+        elif inspect:
+            choice = inspect_opening(api, ctx, options, frames, imgs, sheets)
+        else:
+            choice = propose(api, group, ctx, view, data, tools, imgs, frames, feedback)
         summary["proposal"] = choice
         if choice.get("conflict"):
             return dict(summary, status="hold", reason=choice["conflict"]), None
+        if hint and choice["action"] == "unchanged":
+            return dict(summary, status="hold", reason="测点与视觉判断有分歧，需核实高程基准。" + choice["reason"]), None
         if options and choice["action"] == "unchanged":
             return dict(summary, status="hold", reason="量测与模型判断不一致，需核实边界。" + choice["reason"]), None
         if choice["action"] != "propose":
@@ -395,6 +452,7 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
         try:
             if is_land:
                 change = land.apply_land(prospective, store, target, op, points)
+                summary["samples"] = change["samples"]
             else:
                 if op["kind"] == "resize" and op["face"] not in [v["node"] for v in data["windows"]]:
                     raise ValueError("只能调整已列明的标准窗洞")
@@ -406,6 +464,10 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                 if options and not inspect and op["kind"] == "resize":
                     window_match.check_alternate(options, op, change)
             comparison = compare(scene, prospective, group, change, folder)
+            if is_land:
+                from .survey_view import diagnostic
+                diagnostic(prospective, group, change, points, folder)
+                summary["survey_view"] = change["survey_view"] = True
             if measuring:
                 from .reprojection import verify
                 held = (rows[-1], checked_jpeg(store, rows[-1])) if holdout else None
@@ -415,8 +477,8 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
         except ValueError as exc:
             feedback = dump(dict(error=str(exc), operation=op))
             summary.setdefault("rejected_geometry", []).append(str(exc))
-            # Never feed holdout observations back to the model for a second try.
-            if attempt == 0 and not measuring:
+            # Don't optimize another radius against a failed independent check.
+            if attempt == 0 and not measuring and not is_land:
                 continue
             return dict(summary, status="reject", reason=str(exc)), None
         # The reviewer sees the evidence and the two actual renders, never the planner's justification.
@@ -424,7 +486,14 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                          pictures(store, rows, api), change, folder, holdout, op)
         summary["review"] = checked
         if checked["verdict"] != "accept" or checked["issues"] or checked["confidence"] < .8:
-            return dict(summary, status="reject" if checked["verdict"] == "reject" else "hold"), None
+            status = "reject" if checked["verdict"] == "reject" else "hold"
+            flags = []
+            if checked["confidence"] < .8:
+                flags.append(f"复核置信度 {checked['confidence']:.2f} 低于 0.80")
+            if checked["issues"]:
+                flags.extend(checked["issues"][:3])
+            reason = "。".join([*flags, checked["reason"]])
+            return dict(summary, status=status, reason=reason), None
         auto = (change["calibrated"] and holdout and choice["confidence"] >= .94 and
                 checked["confidence"] >= .94 and all(r["source"] in ("manifest", "manual") for r in rows)
                 and change["kind"] in ("window", "panel", "grade") and

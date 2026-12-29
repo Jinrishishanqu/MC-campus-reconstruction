@@ -76,6 +76,17 @@ a{color:var(--green);text-decoration:none}
 figure{margin:0}
 figcaption{text-align:center;font-size:13px;color:var(--sub)}
 .opening{margin:14px 0}.opening figure{margin:12px auto;max-width:565px}.opening img{width:100%;height:auto;display:block;border-radius:6px}.opening figcaption{padding-top:8px;line-height:1.65}
+.survey{margin:14px 0;min-width:0}.survey-scroll{overflow:auto;max-width:100%;margin-top:12px}.survey table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.survey img{display:block;width:100%;max-width:1024px;height:auto;margin:14px 0;border-radius:8px}
+.survey th,.survey td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line)}.survey th:first-child{text-align:left}.survey .reserved{background:var(--wash);color:var(--green)}.survey small{font-size:11px}
+@media (max-width:650px){
+ .survey table,.survey tbody{display:block;white-space:normal}.survey thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .survey tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;margin:0 0 7px;border:1px solid var(--line);border-radius:9px;padding:6px 4px}
+ .survey tbody th,.survey tbody td{border:none;padding:5px;font-size:14px;overflow-wrap:anywhere}
+ .survey tbody td:first-of-type{grid-column:1;grid-row:2;text-align:left}
+ .survey tbody td:before{content:attr(data-label);display:block;color:var(--sub);font-size:11px}
+ .survey tbody td:last-child{font-weight:700}
+}
 .visuals img{width:100%;border-radius:6px}
 .action{background:#e7f2ed;color:#145f51}
 [hidden]{display:none!important}
@@ -285,7 +296,7 @@ function photosPage(){
 function historyPage(){
  $("historyPage").innerHTML='<h2>版本对照</h2><p class="muted">查看候选前后图和独立复核意见。只有已验收版本才能成为当前工作版本。</p>'+data.versions.map(v=>
  '<article class="frame rev" id="v'+v.id+'"><div class="row">'+pill(v.state)+(v.id===data.head?tag("当前工作版本"):v.active?tag("当前祖先","dim"):"")+(v.verified?"":tag("校验失败","warn"))+'<b class="mono">'+v.id+'</b><small>父版本　'+esc(v.parent)+'</small></div><p>'+esc(v.time)+' · '+esc(v.model)+'　复核 '+esc(v.reviewer)+'</p>'+
- v.changes.map(c=>'<div class="block"><div class="row">'+navigate(c.target)+tag(names[c.operation]||c.operation,"dim")+tag(c.calibrated?"有尺度依据":"照片推定",c.calibrated?"":"warn")+'</div><p>'+c.evidence+' 张证据　'+esc(c.review)+'</p>'+previews(c.preview)+openingSheets(c.preview,c)+evidenceGrid(c)+'</div>').join("")+(v.routes.length?'<p>联查剖面　'+esc(v.routes.join(" / "))+'</p>':"")+'</article>').join("")+
+ v.changes.map(c=>'<div class="block"><div class="row">'+navigate(c.target)+tag(names[c.operation]||c.operation,"dim")+tag(c.calibrated?"有尺度依据":"照片推定",c.calibrated?"":"warn")+'</div><p>'+c.evidence+' 张证据　'+esc(c.review)+'</p>'+previews(c.preview)+openingSheets(c.preview,c)+surveyTable(c)+evidenceGrid(c)+'</div>').join("")+(v.routes.length?'<p>联查剖面　'+esc(v.routes.join(" / "))+'</p>':"")+'</article>').join("")+
  '<article class="frame rev"><h3>基线 '+esc(data.base.version)+'</h3><code>'+esc(data.base.sha256)+'</code></article>'+heldReviews()
 }
 function page(id){

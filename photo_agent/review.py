@@ -42,11 +42,24 @@ def raster(points, colors, image):
 fast_raster = njit(cache=True)(raster) if njit else None
 
 
-def project(scene, group, center, radius, direction, span, width=640, height=440):
+def camera_axes(direction):
     forward = normalized(np.asarray(direction))
-    right = normalized(np.cross(UP, forward))
-    up = np.cross(forward, right)
-    axes = np.stack([right, -up, forward]).T
+    horizontal = np.cross(UP, forward)
+    right = normalized(horizontal) if np.linalg.norm(horizontal) > 1.e-9 else np.array([1., 0., 0.])
+    return np.stack([right, -np.cross(forward, right), forward]).T
+
+
+def screen(xyz, center, direction, span, width, height):
+    return (xyz-center) @ camera_axes(direction)[:, :2]*(width/span)+[width/2, height/2]
+
+
+def horizontal_plane(uv, center, direction, span, width, height):
+    # Invert exactly the same view at the plane passing through center.
+    return center[:2]+((uv-[width/2, height/2])*(span/width)) @ np.linalg.inv(camera_axes(direction)[:2, :2])
+
+
+def project(scene, group, center, radius, direction, span, width=640, height=440):
+    axes = camera_axes(direction)
     rect = np.stack((center[:2]-radius, center[:2]+radius))
     triangles, colors = [], []
     ground = group["area"] in ("terrain", "road")
@@ -105,7 +118,7 @@ def compare(before, after, group, change, folder):
     indoor = group["area"] == "interior"
     axis = np.array(change.get("axis", [1., 0., 0.]))
     front = np.cross(axis, UP)
-    views = ([np.array([.001, -.001, 1.]), np.array([.65, -1., .65])] if ground else
+    views = ([UP, np.array([.65, -1., .65])] if ground else
              [front+.45*axis+UP*.58, front*.08+UP] if indoor else
              [front+UP*.08, front+axis*.9+UP*.5])
     span = max(4., extent*1.65)
@@ -129,7 +142,7 @@ def compare(before, after, group, change, folder):
         # Color and arrows show sub-pixel changes invisible in unlit material colors.
         from .land import field
         yy, xx = np.mgrid[0:440:4, 0:640:4]
-        xy = center[:2] + np.stack((xx-320, 220-yy), axis=-1)*span/640
+        xy = horizontal_plane(np.stack((xx+1.5, yy+1.5), axis=-1), center, views[0], span, 640, 440)
         displacement = field(xy.reshape(-1, 2), change["field"]).reshape(*xx.shape, 3)
         dz = displacement[:, :, 2]
         strength = np.clip(abs(dz)/.20, 0, .9)
@@ -139,8 +152,9 @@ def compare(before, after, group, change, folder):
         img = Image.fromarray(delta.astype("u1"))
         draw = ImageDraw.Draw(img)
         for y, x in zip(*np.nonzero(np.linalg.norm(displacement[::5, ::5, :2], axis=2) > .02)):
-            dx, dy = displacement[y*5, x*5, :2]
-            draw.line((x*20, y*20, x*20+dx*30, y*20-dy*30), fill=(255, 218, 83), width=2)
+            dx, dy = displacement[y*5, x*5, :2] @ camera_axes(views[0])[:2, :2]
+            u, v = x*20+1.5, y*20+1.5
+            draw.line((u, v, u+dx*30, v+dy*30), fill=(255, 218, 83), width=2)
         delta = np.asarray(img)
     buf = io.BytesIO()
     Image.fromarray(delta.astype("u1")).save(buf, "PNG")

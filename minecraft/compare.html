@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中南大学 · 三校区方块模型对比</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f4ef;color:#192d29;font:16px/1.5 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{width:min(1320px,94%);margin:2.4vh auto}header,nav,footer,.strip{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+small{font-size:13px;letter-spacing:1px;color:#566762} h1{font-size:clamp(20px,2.3vw,30px);margin:3px 0 0;line-height:1.4}
+button,select{font:inherit;background:white;color:inherit;border:1px solid #cdd5d0;border-radius:8px;cursor:pointer;padding:7px 12px}
+button:hover,button:focus{background:#17483f;color:white}
+figure{aspect-ratio:16/9;position:relative;overflow:hidden;background:#dce4df;margin:16px 0;border-radius:10px;--pos:50%}
+img,.control{position:absolute;inset:0;width:100%;height:100%;margin:0;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.control{opacity:0;cursor:ew-resize;touch-action:none}
+figure:focus-within{outline:3px solid #77968b;outline-offset:3px}
+#divider{position:absolute;height:100%;width:2px;left:var(--pos);background:white;box-shadow:0 0 6px #0005}
+#divider:after{position:absolute;content:"↔";font:bold 21px/38px system-ui;text-align:center;width:38px;top:50%;left:1px;transform:translate(-50%,-50%);color:#193b35;background:#fff;border-radius:50%;box-shadow:0 2px 12px #0003}
+.tag{position:absolute;top:3%;padding:4px 12px;color:white;border-radius:6px;font-weight:500;font-size:14px}
+#left{left:2%;background:#283639dd}#right{right:2%;background:#17483fec}
+footer{font-size:14px;color:#556460;margin-top:12px;border-top:1px solid #cdd5d0;padding:12px 0}
+output{font-variant-numeric:tabular-nums}nav{gap:6px}.strip{gap:8px}p{margin:0}#index{font-size:13px;font-weight:600}
+@media(max-width:660px){nav{width:100%}select{flex:1;min-width:0}main{width:95%}button,select{font-size:14px;padding:7px 9px}.tag{font-size:11px;padding:3px 7px}footer,output{font-size:13px}}
+</style>
+<main>
+<header>
+<div><small>中南大学　/　Minecraft Java 26.3</small><h1>三校区方块模型对比</h1></div>
+<nav><button id="prev" aria-label="上一处">←</button><select id="views" aria-label="选择地点"></select><button id="next" aria-label="下一处">→</button></nav>
+</header>
+<figure><img id="fresh" alt="自然色版"><img id="old" alt="上一版">
+<div id="divider"></div><span class="tag" id="left">上一版</span><span class="tag" id="right">自然色版</span>
+<input class="control" id="slider" type="range" min="0" max="100" value="50" aria-label="拖动分界线，向左显示自然色版"></figure>
+<div class="strip">
+<nav><button data-value="100">上一版</button><button data-value="50">左右对比</button><button data-value="0">自然色版</button></nav>
+<output id="metric"></output><span id="index"></span>
+</div>
+<footer><p>拖动分界线查看变化。两版使用相同机位和光照近似，预览来自方块网格，游戏内观感会受光照和资源包影响。</p>
+<p>平均色度取自 Oklab 色彩空间，跳过纯天空背景，每隔 4 像素取样。数值越低，颜色越接近灰色。</p></footer>
+</main>
+<script>
+const data=/*VIEWS*/, pictures=/*IMAGES*/;
+const $=id=>document.getElementById(id), sel=$('views'), line=$('slider');
+data.forEach((row,j)=>sel.add(new Option(row.name,j)));
+function slide(){
+ const v=Number(line.value);
+ document.querySelector('figure').style.setProperty('--pos',v+'%');
+ $('left').hidden=v<20;$('right').hidden=v>80;$('divider').hidden=v===0||v===100;
+}
+function show(j){
+ j=(j+data.length)%data.length;sel.value=j;
+ const row=data[j];
+ $('old').src=pictures[j][0];$('fresh').src=pictures[j][1];
+ $('metric').textContent='平均色度　'+row.before.chroma.toFixed(3)+' → '+row.after.chroma.toFixed(3)+'　'+(row.change>0?'+':'')+row.change.toFixed(1)+'%';
+ $('index').textContent=(j+1)+' / '+data.length;
+ slide();
+}
+line.oninput=slide;sel.onchange=()=>show(+sel.value);
+$('prev').onclick=()=>show(+sel.value-1);$('next').onclick=()=>show(+sel.value+1);
+document.querySelectorAll('[data-value]').forEach(b=>b.onclick=()=>{line.value=b.dataset.value;slide()});
+show(0);
+</script></html>

@@ -11,7 +11,7 @@ from scene import ROOT, write_scene
 from world import VERSION, create
 
 HERE = Path(__file__).resolve().parent
-FOLDER = 'CSU-26.3-Void'
+FOLDER = 'CSU-26.3-Natural'
 
 
 def classpath(instance):
@@ -46,7 +46,8 @@ def archive(result, output):
     shutil.copyfile(world/'校园导览.md',output/'校园导览.md')
     for k in ['blocks.tsv','routes.tsv','walks.tsv','miss.tsv']:
         shutil.copyfile(result/k,output/k)
-    shutil.copyfile(result.parent/'manifest.json',output/'manifest.json')
+    for k in ['manifest.json','materials.json']:
+        shutil.copyfile(result.parent/k,output/k)
 
 
 def build(args):
@@ -61,7 +62,7 @@ def build(args):
     work.mkdir(parents=True)
     result=work/'result'
     views=ROOT/'docs/assets/views.json'
-    write_scene(args.glb, work, views)
+    write_scene(args.glb, work, views, args.instance.resolve())
     subprocess.run([javac,'-encoding','UTF-8','-cp',cp,'-d','.',
                     *map(str,sorted(HERE.glob('*.java')))],cwd=work,check=True)
     subprocess.run([java,'-Xmx7G','-cp','.', 'Campus','.',result.name],cwd=work,check=True)

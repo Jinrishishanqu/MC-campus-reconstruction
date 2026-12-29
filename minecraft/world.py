@@ -10,9 +10,10 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'demo'))
 from anvil import nbt, long, num
+from palette import TINT, SKY
 
 VERSION = 5023
-NAME = '中南大学 · 三校区｜虚空 26.3'
+NAME = '中南大学 · 三校区｜自然色 26.3'
 SPAWN = 'PortalD'
 POINTS = {
     'xiaoxiang': 'PortalD', 'lunan': 'Third', 'yuelushan': 'Gate', 'caikuang': 'MineFront',
@@ -83,9 +84,18 @@ def create(base,views):
     pack=world/'datapacks/csu'
     fn=pack/'data/csu/function'
     fn.mkdir(parents=True)
-    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 校园传送点',
+    # Only override the void biome in this save.
+    biome=pack/'data/minecraft/worldgen/biome/the_void.json'
+    biome.parent.mkdir(parents=True)
+    biome.write_text(json.dumps({
+        'attributes':{'minecraft:visual/sky_color':SKY},
+        'effects':TINT, 'temperature':.5, 'downfall':.5,
+        'has_precipitation':False, 'carvers':[], 'features':[]
+    },indent=2),encoding='ascii')
+    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 校园传送点与自然色',
         'min_format':121,'max_format':121}},ensure_ascii=False),encoding='utf8')
     guide=['# '+NAME,'','创造模式，双击空格飞行。按 T 输入下列命令可前往各处。传送点均在主世界。',
+           '','存档自带 csu 数据包，提供传送命令和虚空生物群系的草色、树叶色、水色与天空色。保留数据包可维持配色。',
            '','默认角色在这张图里约相当于 0.9 米高。在教室和活动室里，飞高一至两格就可以从桌面上方观察。',
            '','| 位置 | 游戏内命令 | 坐标及朝向 |','|---|---|---|']
     for alias,key in POINTS.items():

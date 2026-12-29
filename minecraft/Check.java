@@ -63,8 +63,16 @@ public class Check {
     static void initialise(Path world) throws Exception {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        var level=new Dynamic<>(NbtOps.INSTANCE,data(world.resolve("level.dat"),"Data"));
+        var cfg=LevelStorageSource.readDataConfig(level);
+        var packs=ServerPacksSource.createPackRepository(world.resolve("datapacks"),
+                new net.minecraft.world.level.validation.DirectoryValidator(path->false));
+        packs.reload();
+        packs.setSelected(cfg.dataPacks().getEnabled());
+        require(packs.getSelectedIds().contains("file/csu") &&
+                packs.getPack("file/csu").getCompatibility().isCompatible(),packs.getSelectedIds());
         var layers=RegistryLayer.createRegistryAccess();
-        try(var rm=new MultiPackResourceManager(PackType.SERVER_DATA,List.of(ServerPacksSource.createVanillaPackSource().fullResources()))) {
+        try(var rm=new MultiPackResourceManager(PackType.SERVER_DATA,packs.openAllSelected())) {
             var base=layers.getAccessForLoading(RegistryLayer.WORLD);
             for (var pending:net.minecraft.tags.TagLoader.loadTagsForExistingRegistries(rm,base)) pending.apply();
             var w=RegistryDataLoader.load(rm,base.listRegistries().toList(),
@@ -74,14 +82,6 @@ public class Check {
         var access=layers.compositeAccess();
         factory=PalettedContainerFactory.create(access);
         var ops=access.createSerializationContext(NbtOps.INSTANCE);
-        var level=new Dynamic<>(NbtOps.INSTANCE,data(world.resolve("level.dat"),"Data"));
-        var cfg=LevelStorageSource.readDataConfig(level);
-        var packs=ServerPacksSource.createPackRepository(world.resolve("datapacks"),
-                new net.minecraft.world.level.validation.DirectoryValidator(path->false));
-        packs.reload();
-        packs.setSelected(cfg.dataPacks().getEnabled());
-        require(packs.getSelectedIds().contains("file/csu") &&
-                packs.getPack("file/csu").getCompatibility().isCompatible(),packs.getSelectedIds());
         var settings=LevelSettings.parse(level,cfg);
         var meta=PrimaryLevelData.parse(level,settings,PrimaryLevelData.SpecialWorldProperty.FLAT,Lifecycle.stable());
         var pos=meta.getRespawnData().pos();
@@ -93,6 +93,14 @@ public class Check {
         var flat=(FlatLevelSource)gen.dimensions().overworld();
         require(!gen.options().generateStructures() && flat.settings().getLayers().stream()
                 .allMatch(b->b==null || b.isAir()),gen);
+        var biome=flat.settings().getBiome().value();
+        var expected=com.google.gson.JsonParser.parseString(Files.readString(
+            world.resolve("datapacks/csu/data/minecraft/worldgen/biome/the_void.json")))
+            .getAsJsonObject().getAsJsonObject("effects");
+        Map<String,Integer> actual=Map.of("grass_color",biome.getGrassColor(0,0),
+            "foliage_color",biome.getFoliageColor(),"water_color",biome.getWaterColor());
+        actual.forEach((key,value)->require((value&0xffffff)==Integer.decode(expected.get(key).getAsString()),key));
+        System.out.println("Checked void biome tints "+actual);
         var rules=GameRules.codec(cfg.enabledFeatures()).parse(ops,data(saved.resolve("game_rules.dat"),"data")).getOrThrow();
         require(rules.get(GameRules.RESPAWN_RADIUS)==0 && !rules.get(GameRules.ADVANCE_TIME)
                     && !rules.get(GameRules.SPAWN_MOBS),rules);
@@ -156,6 +164,9 @@ public class Check {
                     if(id==null) {
                         id=BuiltInRegistries.BLOCK.getId(state.getBlock());
                         stateIds.put(state,id);
+                        if(state.getBlock() instanceof net.minecraft.world.level.block.SlabBlock)
+                            require(state.getValue(net.minecraft.world.level.block.SlabBlock.TYPE)==
+                                net.minecraft.world.level.block.state.properties.SlabType.BOTTOM,state);
                         if(state.getBlock() instanceof LeavesBlock) require(state.getValue(LeavesBlock.PERSISTENT),state);
                     }
                     histogram[id]++;

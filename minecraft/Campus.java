@@ -63,7 +63,8 @@ public class Campus {
         return c==null ? 0 : c.get(column(x,z),y)&255;
     }
 
-    static final int NORMAL=0, GROUND=1, TUNNEL=2, INTERIOR=3;
+    static final int NORMAL=0, GROUND=1, TUNNEL=2, INTERIOR=3, WINDOW=4;
+    static final Details details=new Details();
     record Paint(int code, int mode, boolean narrow) {}
     static Paint material(String role,String family,String name,String block) {
         boolean line=name.equals("lane") || name.equals("cycleedge") || name.equals("markwhite")
@@ -139,6 +140,10 @@ public class Campus {
         double dx=bx-ax,dy=by-ay,ex=cx-ax,ey=cy-ay;
         double det=dx*ey-dy*ex;
         if (abs(det)<1.e-9) return;
+        if (mat.mode==WINDOW) {
+            details.raster(v,a,b,c,k,i,j,1./det);
+            return;
+        }
         double iz=v[b+k]-az,jz=v[c+k]-az;
         int left=(int)ceil(min(ax,min(bx,cx))-.500001);
         int right=(int)floor(max(ax,max(bx,cx))-.499999);
@@ -220,8 +225,22 @@ public class Campus {
                     for (Part part:mesh) faces+=part.index.length/3;
                     continue;
                 }
+                double base=height(m[7]);
+                if(family.equals("clubtable")) {
+                    // These two meshes use building-local coordinates, with feet
+                    // on the room floor, unlike normal floor-local instances.
+                    double lowest=Double.POSITIVE_INFINITY;
+                    for(Part part:mesh)
+                        for(int j=1;j<part.pos.length;j+=3)lowest=min(lowest,part.pos[j]);
+                    base=height(m[7]+m[5]*lowest);
+                }
+                boolean window=Details.window(family);
+                if(window)details.windows++;
                 for (Part part:mesh) {
                     Paint mat=material(role,family,part.key,part.block);
+                    if(window)mat=new Paint(mat.code,WINDOW,false);
+                    String top=Details.tabletop(family,part.key);
+                    Paint slab=top==null?null:new Paint((132<<8)|id(top),NORMAL,false);
                     float[] a=part.pos;
                     if(world.length<a.length) world=new double[a.length];
                     for (int j=0;j<a.length;j+=3) {
@@ -231,11 +250,18 @@ public class Campus {
                         world[j+2]=SCALE*(m[8]*x+m[9]*y+m[10]*z+m[11]);
                     }
                     int[] idx=part.index;
-                    for (int j=0;j<idx.length;j+=3) face(world,idx[j],idx[j+1],idx[j+2],mat);
+                    for (int j=0;j<idx.length;j+=3) {
+                        int a0=idx[j],b0=idx[j+1],c0=idx[j+2];
+                        if(slab==null || !details.top(world,a0,b0,c0,base,slab))
+                            face(world,a0,b0,c0,mat);
+                    }
+                    if(window)details.flush(mat);
                     faces+=idx.length/3;
                 }
             }
             if (in.read()!=-1) throw new IOException("Trailing instance data");
+            System.out.printf("%d window modules, %d off-centre face hits, %d desk triangles%n",
+                    details.windows,details.edges,details.tops);
             System.out.printf("%d nodes / %d triangles / %d chunks%n",count,faces,chunks.size());
         }
     }
@@ -298,7 +324,7 @@ public class Campus {
         for(int v=(int)floor(z)-radius;v<=(int)floor(z)+radius;v++)
         for(int h=(int)round(y)-3;h<=(int)round(y)+3;h++) {
             int b=get(u,h-1,v);
-            if (b==0 || b==WATER || blocks.get(b).endsWith("_leaves")) continue;
+            if (b==0 || b==WATER || blocks.get(b).endsWith("_leaves") || blocks.get(b).endsWith("_slab")) continue;
             if (get(u,h,v)!=0 || get(u,h+1,v)!=0) continue;
             double dist=pow(u+.5-x,2)+pow(v+.5-z,2)+3*pow(h-y,2);
             if (get(u,h+2,v)!=0) dist+=3;
@@ -308,7 +334,9 @@ public class Campus {
                 for(int j=1;j<=min(6,2*len);j++) {
                     double f=.5*j/len;
                     int k=get((int)floor(u+.5+f*dx),(int)floor(h+1.62+(target[2]-h-1.62)*f),(int)floor(v+.5+f*dz));
-                    if(k!=0 && !blocks.get(k).endsWith("glass")) { dist+=5*(7-j); break; }
+                    if(k!=0 && !blocks.get(k).endsWith("glass") && !blocks.get(k).endsWith("_slab")) {
+                        dist+=5*(7-j); break;
+                    }
                 }
             }
             if (dist<best) {

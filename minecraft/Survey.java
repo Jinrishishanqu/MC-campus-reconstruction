@@ -6,7 +6,8 @@ import java.util.*;
 final class Survey extends Campus {
     static boolean walk(int x,int y,int z) {
         int floor=get(x,y-1,z);
-        return floor!=0 && floor!=WATER && get(x,y,z)==0 && get(x,y+1,z)==0;
+        return floor!=0 && floor!=WATER && !blocks.get(floor).endsWith("_slab")
+                && get(x,y,z)==0 && get(x,y+1,z)==0;
     }
     record Point(int x,int y,int z) {}
     static int reach(Point from,Point to) {

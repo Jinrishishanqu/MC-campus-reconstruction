@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>采矿楼窗样 · Java 26.3 建筑转换试验</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ee;color:#262c31;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1090px;margin:auto;padding:36px 22px 64px}
+header,section,footer{padding:20px 0;border-bottom:1px solid #c8cac6}
+h1{font-size:clamp(25px,4.5vw,42px);line-height:1.3;margin:10px 0 12px;letter-spacing:-.02em}
+h2{font-size:21px;margin:0 0 10px}
+p,figure{margin:0}
+small,p{color:#4e5d67}
+small{font-size:13px}
+em{font-weight:680;font-size:12px;font-style:normal;color:#923f28;letter-spacing:.14em}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,a,select{font:inherit;border-radius:6px;padding:7px 14px;border:1px solid #bbc1c3;background:white;color:#26343c;cursor:pointer}
+button[aria-pressed=true],a{background:#193d48;color:white;border-color:#193d48}
+a{display:inline-block;text-decoration:none}
+.panels{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 10px}
+figure{background:#fff;border:1px solid #e0dfda;padding:13px;border-radius:9px}
+svg{width:100%;display:block;max-height:225px;margin:0 auto 12px;border-radius:4px;background:#f4f4f0}
+figcaption{font-size:16px;font-weight:640}
+.test{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+label{font-size:14px;font-weight:600}
+#pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+#pairs div{background:white;text-align:center;font-size:13px;padding:8px;border-radius:8px}
+#pairs i{display:block;height:54px}
+#pairs b{display:block;font-variant-numeric:tabular-nums}
+#rank{margin:9px 0}
+#rank button{display:grid;grid-template-columns:5em 1fr 4em;align-items:center;text-align:left;border:1px solid transparent;background:none;width:100%;padding:5px 7px;font-size:14px;font-variant-numeric:tabular-nums}
+#rank button[aria-pressed=true]{border-color:#256c77;background:#fff;color:#193d48}
+#rank i{background:#53939c;height:9px}
+#rank b{text-align:right;font-weight:570}
+footer{border:0}
+code{display:inline-block;font-size:14px;padding:3px;background:#e8e6e2;border-radius:4px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){main{padding:12px}.panels{grid-template-columns:1fr 1fr;gap:7px}figure{padding:9px}figcaption{font-size:14px}.test{grid-template-columns:1fr;gap:18px}button,select,a{font-size:14px;padding:7px 10px}}
+</style>
+<main>
+<header><em>岳麓山校区　/　采矿楼　/　JAVA 26.3</em>
+<h1>同一扇钢窗，四种做法</h1>
+<p>三、四层共 80 处采用这组构件。钢窗模型宽 2.40 米，高 2.41 米。每米 2 格时，给窗洞留出 5 × 5 格。</p></header>
+<section><h2>从整块玻璃到细窗框</h2>
+<div class="controls" id="scene" aria-label="窗后背景">窗后背景
+<button data-i="0" aria-pressed="true">暗室</button><button data-i="1" aria-pressed="false">浅墙</button><button data-i="2" aria-pressed="false">室外</button></div>
+<div class="panels" id="panels"></div>
+<small>按数据包回读的方块画正立面，细框用 GLB 构件投影。颜色为纹理均值合成，细线标示方格。此图省略贴图花纹、透视、阴影和游戏渲染，不能用于判断实机光照。</small>
+</section>
+<section class="test">
+<div><h2>试选玻璃板</h2><label for="choice">候选材质　</label><select id="choice"></select>
+<div id="pairs"></div><p id="note" aria-live="polite"></p>
+<p style="margin-top:12px">每列上半为原模型玻璃，下半为候选玻璃板。颜色先在线性光下与背景合成，再计算 Oklab 色差。原玻璃的透明度设置和游戏贴图的覆盖率不能直接等同于实际透光率。</p></div>
+<div><h2>哪一种更接近模型？</h2>
+<div class="controls" id="mode"><button data-mode="all" aria-pressed="true">三种背景等权</button><button data-mode="one" aria-pressed="false">只看所选背景</button></div>
+<small>色差越小越接近，点选条目比较。这里试选不会改动上方四组样窗或数据包。</small><div id="rank"></div></div>
+</section>
+<footer><h2>在游戏里并排看</h2>
+<a href="datapacks/CSU-window-study-26.3.zip" download>获取 26.3 原版试验数据包</a>
+<p style="margin-top:12px">将 ZIP 放入一个独立测试世界的 datapacks 文件夹，启用数据包后在有权限的创造模式中执行 <code>/reload</code>。选一块空地，面朝北，执行 <code>/place template csu_lab:windows ~-17 ~ ~-12</code>。从南向北看，由左至右为 A 至 D。</p>
+<p>模板会写入 34 × 8 × 1 格范围内的方块。D 含 8 个展示实体，请勿在原地重复放置。安装数据包本身不会自动建造。</p></footer>
+</main>
+<script id="data" type="application/json">__STUDY__</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent)
+const panes=Object.entries(data.pane_scores)
+const colors={black:'黑色',blue:'蓝色',brown:'棕色',cyan:'青色',gray:'灰色',green:'绿色',light_blue:'淡蓝',light_gray:'淡灰',lime:'黄绿',magenta:'品红',orange:'橙色',pink:'粉色',purple:'紫色',red:'红色',white:'白色',yellow:'黄色'}
+function name(k){return colors[k.replace('_stained_glass_pane','')]||'透明'}
+const bg=data.backgrounds.map(h=>h.match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4))
+function coat(rgb,a,index){
+ return 'rgb('+bg[index].map((v,j)=>v*(1-a)+rgb[j]*a).map(x=>Math.round(255*(x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055))).join(',')+')'
+}
+const names=['暗室','浅墙','室外']
+const panesLabel=['A　现有采样','B　透明玻璃板','C　灰色玻璃板','D　灰玻璃加细框']
+const notes=['窗中心厚 500 毫米','倒置磨制闪长岩楼梯做窗台','与 B 只差玻璃材质','6 根钢框和 2 根护条']
+let scene=0,mode='all'
+function draw(){
+ $('panels').replaceChildren()
+ for(let i=0;i<4;i++){
+  let shapes=''
+  for(const [x,y,k] of data.blocks){
+   const col=x-9*i
+   if(col<0||col>=7)continue
+   const g=data.pane_scores[k==='glass'?'glass_pane':k]
+   const fill=g?coat(g.rgb,g.alpha,scene):'#'+data.colors[k.replace('_stairs','')]
+   shapes+='<rect x="'+col+'" y="'+(7-y)+'" width="1" height="1" fill="'+fill+'" stroke="#1c242b" stroke-opacity=".18" stroke-width=".018"/>'
+   if(k.endsWith('stairs'))shapes+='<rect x="'+col+'" y="'+(7.5-y)+'" width="1" height=".5" fill="#132330" opacity=".23"/>'
+  }
+  if(i===3)for(const [id,x,y,z,w,h] of data.trim)
+   shapes+='<rect x="'+x+'" y="'+(8-y-h)+'" width="'+w+'" height="'+h+'" fill="#'+data.colors[id]+'"/>'
+  const f=document.createElement('figure')
+  f.innerHTML='<svg role="img" aria-label="'+panesLabel[i]+'" viewBox="0 0 7 8">'+shapes+'</svg><figcaption>'+panesLabel[i]+'</figcaption><small>'+notes[i]+'</small>'
+  $('panels').append(f)
+ }
+}
+for(const [k] of panes)$('choice').add(new Option(name(k)+'玻璃板',k))
+function update(){
+ const key=$('choice').value, item=data.pane_scores[key], ref=data.source_rgba_linear
+ $('pairs').innerHTML=names.map((n,i)=>'<div>'+n+'<i style="background:'+coat(ref,ref[3],i)+'"></i><i style="background:'+coat(item.rgb,item.alpha,i)+'"></i><b>'+item.errors[i].toFixed(4)+'</b></div>').join('')
+ $('rank').replaceChildren()
+ const scores=panes.map(([k,v])=>[k,mode==='all'?v.mean:v.errors[scene]]).sort((a,b)=>a[1]-b[1])
+ for(const [k,v] of scores.slice(0,5)){
+  const row=document.createElement('button')
+  row.setAttribute('aria-pressed',String(k===key))
+  row.innerHTML='<span>'+name(k)+'</span><i style="width:'+v*400+'%"></i><b>'+v.toFixed(4)+'</b>'
+  row.onclick=()=>{$('choice').value=k;update()}
+  $('rank').append(row)
+ }
+ $('note').textContent='当前按'+(mode==='all'?'三种背景等权':names[scene]+'背景')+'比较。'+name(key)+'玻璃板在 17 种候选中排第 '+(scores.findIndex(x=>x[0]===key)+1)+'。右侧或下方列出前五名。'
+}
+for(const id of ['scene','mode'])for(const button of $(id).children)button.onclick=()=>{
+ for(const b of $(id).children)b.setAttribute('aria-pressed',String(b===button))
+ if(id==='scene'){scene=+button.dataset.i;draw()}else mode=button.dataset.mode
+ update()
+}
+$('choice').onchange=update
+draw();update()
+</script>
+</html>

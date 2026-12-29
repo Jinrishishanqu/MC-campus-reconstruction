@@ -239,6 +239,23 @@ def status(target, source, quality):
     return "ready" if target else "unassigned"
 
 
+def annotated_name(name):
+    """The volunteer convention XX-TA_F02_COR_01 is unambiguous about storey and subject."""
+    hints = {}
+    text = Path(name).with_suffix("").as_posix()
+    floor = re.search(r"(?:^|[/_ -])(F|B)0*([1-9]\d?)(?:[/_ -]|$)", text.upper())
+    digits = re.search(r"(?:^|[/_ -])([一二三四五六七八九十]|[1-9]\d?)[楼层](?:[/_ -]|$)", text)
+    if re.search(r"室内|走廊|教室|楼梯间|门厅|报告厅|(?:^|[/_ -])(COR|ROOM|INDOOR|HALL)(?:[/_ -]|$)", text.upper()):
+        hints["area"] = "interior"
+        if floor:
+            hints["section"] = ("-" if floor[1] == "B" else "") + floor[2]
+        elif digits:
+            hints["section"] = digits[1] if digits[1].isdigit() else str("一二三四五六七八九十".index(digits[1])+1)
+    elif face := re.search(r"(东北|西北|东南|西南|东|西|南|北)立面", text):
+        hints.update(area="exterior", section=face[0])
+    return hints
+
+
 def ingest(store, source, *, cleared=False, target=None, area=None, section=None, series=None):
     folder = Path(source).resolve(strict=True)
     singles = folder.is_file()
@@ -248,7 +265,10 @@ def ingest(store, source, *, cleared=False, target=None, area=None, section=None
     overrides = {k: v for k, v in dict(target=target, area=area, section=section, series=series).items() if v is not None}
     if target and not index.match(target):
         raise ValueError("指定对象不存在")
-    files = [folder] if singles else sorted(p for p in root.rglob("*") if p.suffix.lower() in SUFFIXES)
+    files = [folder] if singles else sorted(
+        (p for p in root.rglob("*") if p.suffix.lower() in SUFFIXES),
+        key=lambda p: [int(i) if i.isdigit() else i.casefold() for i in re.split(r"(\d+)", p.as_posix())])
+    nested = {root: (defaults, headers)}
     rows, errors, found = [], [], set()
     for path in files:
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root):
@@ -263,15 +283,27 @@ def ingest(store, source, *, cleared=False, target=None, area=None, section=None
             if path.stat().st_size > LIMIT:
                 raise ValueError("文件大于 80 MiB")
             sidecar = path.with_name(path.name + ".json")
+            if sidecar.is_symlink():
+                raise ValueError("不接受符号链接形式的单图信息")
             per_file = json.loads(sidecar.read_text("utf-8-sig")) if sidecar.is_file() else {}
-            m = {**defaults, **headers.get(name, {}), **per_file, **overrides}
+            combined = annotated_name(name)
+            explicit_rights = []
+            for parent in reversed([p for p in path.parents if p.is_relative_to(root)]):
+                if parent not in nested:
+                    nested[parent] = read_manifest(parent)
+                common, mapping = nested[parent]
+                for attrs in (common, mapping.get(path.relative_to(parent).as_posix(), {})):
+                    if "rights" in attrs:
+                        explicit_rights.append(attrs["rights"])
+                    combined.update(attrs)
+            m = {**combined, **per_file, **overrides}
             validate(m)
-            rights = headers.get(name, {}).get("rights", m.get("rights", "限内部参考"))
-            if "待确认" in (rights, m.get("rights")):
+            explicit_rights.append(m.get("rights", "限内部参考"))
+            if "待确认" in explicit_rights:
                 # No derived pixels, EXIF or content analysis for unconfirmed use.
                 rows.append((name, sha(path), {"rights": "待确认", "ref": m.get("ref", "")}))
                 continue
-            if "限内部参考" in (rights, m.get("rights")):
+            if "限内部参考" in explicit_rights:
                 m["rights"] = "限内部参考"
             # A manifest supplied by a third party cannot grant its own transfer permissions.
             if cleared:
@@ -281,7 +313,9 @@ def ingest(store, source, *, cleared=False, target=None, area=None, section=None
         except (OSError, TypeError, ValueError, AttributeError, KeyError, OverflowError) as exc:
             errors.append([name, str(exc)[:200]])
     if not singles:
-        errors.extend([key, "索引没有对应文件"] for key in sorted(set(headers) - found))
+        for parent, (_, mapping) in nested.items():
+            expected = {(parent.relative_to(root) / key).as_posix() for key in mapping}
+            errors.extend([key, "索引没有对应文件"] for key in sorted(expected - found))
     report = dict(files=len(found), added=0, same=0, withheld=0, conflicts=0, errors=errors)
     bid = digest([rows, errors, root.name, cleared])[:20]
     with store.transaction():
@@ -406,8 +440,10 @@ def groups(store, target=None, share=False):
             continue
         if share and not row["consent"]:
             continue
-        bins[tuple(row[k] for k in ("target", "area", "section", "series"))].append(row)
-    for (key, area, section, series), rows in bins.items():
+        date = json.loads(row["meta"]).get("date", "")
+        year = date[:4] if not row["series"] and re.match(r"^(19|20)\d\d", date) else ""
+        bins[(*[row[k] for k in ("target", "area", "section", "series")], year)].append(row)
+    for (key, area, section, series, year), rows in bins.items():
         primary = list(distinct(rows))
         reason = ""
         if area == "interior" and not section:
@@ -416,5 +452,5 @@ def groups(store, target=None, share=False):
             reason = "需要另一独立视角"
         elif area in ("terrain", "road") and not any(json.loads(r["meta"]).get("survey") for r in primary):
             reason = "缺有尺度的地形控制点或道路采样"
-        yield dict(target=key, area=area, section=section, series=series,
+        yield dict(target=key, area=area, section=section, series=series, year=year,
                    files=len(rows), unique=len(primary), ready=not reason, hold=reason), primary

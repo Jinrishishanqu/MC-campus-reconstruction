@@ -60,6 +60,11 @@ def parser():
     a.add_argument("--advance", action="store_true", help="仅在严格门槛下自动前移本机工作版本")
     a.add_argument("--refresh", action="store_true")
     a.add_argument("--no-depth", action="store_true", help="禁用本机深度工具")
+    commands.add_parser("references", help="为本地已核对照片与明确人工标注建立检索索引")
+    commands.add_parser("report", help="生成离线本机工作台")
+    a = commands.add_parser("decline", help="退回待采纳的候选")
+    a.add_argument("revision")
+    a.add_argument("reason")
     commands.add_parser("history", help="列出版本与父版本")
     for name, label in (("promote", "明确采纳已通过审查的本机候选"), ("inspect", "核验并查看版本清单")):
         a = commands.add_parser(name, help=label)
@@ -113,6 +118,13 @@ def execute(s, a):
             ingest(s, a.folder)
         return run(s, provider=a.provider, share=a.share, calls=a.calls, limit=a.limit, target=a.target,
                    identify_limit=a.identify_limit, refresh=a.refresh, allow_gpu=not a.no_depth, advance=a.advance)
+    if a.cmd == "references":
+        from .retrieval import build
+        return build(s)
+    if a.cmd == "report":
+        return {}
+    if a.cmd == "decline":
+        return versions.decline(s, a.revision, a.reason)
     if a.cmd == "history":
         return versions.history(s)
     if a.cmd == "inspect":
@@ -131,6 +143,9 @@ def main():
     try:
         with Store(args.home, args.cmd == "init") as s:
             result = execute(s, args)
+            if args.cmd in ("init", "report", "references", "ingest", "assign", "run", "promote", "decline", "switch"):
+                from .report import generate
+                result["dashboard"] = str(generate(s))
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     except (ValueError, OSError, sqlite3.Error, RuntimeError) as exc:
         print(f"处理未完成  {exc}", file=sys.stderr)

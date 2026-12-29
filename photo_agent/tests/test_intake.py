@@ -115,6 +115,20 @@ class Intake(PrivateCase):
         json_file(self.folder / "a.jpg.json", dict(target="way/1", section="2"))
         self.assertEqual(ingest(self.s, self.folder)["conflicts"], 1)
 
+    def test_nested_manifests_natural_names_and_years(self):
+        f = self.folder / "XX-TA"
+        f.mkdir()
+        for i in (2, 10, 12):
+            picture(f/f"XX-TA_F02_COR_{i}.jpg", i)
+        json_file(f/"manifest.json", dict(defaults=dict(date="2025-01-01"), photos=[
+            dict(file="XX-TA_F02_COR_12.jpg", date="2026")]))
+        self.assertEqual(ingest(self.s, self.folder)["added"], 3)
+        groups_ = list(groups(self.s))
+        self.assertEqual([g["year"] for g, _ in groups_], ["2025", "2026"])
+        self.assertEqual([g["section"] for g, _ in groups_], ["2", "2"])
+        self.assertEqual([g["ready"] for g, _ in groups_], [True, False])
+        self.assertEqual([g["area"] for g, _ in groups_], ["interior", "interior"])
+
     def test_gps_is_not_an_assignment(self):
         i = Index(self.s)
         m = dict(lon=112.9355, lat=28.1575)

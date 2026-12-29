@@ -327,3 +327,40 @@ def export(store, rev, dest=None, html=False):
         json_file(out / "views.json", data)
         out.rename(dest)
     return dict(revision=rev, folder=str(dest), sha256=expected)
+
+
+def network_shapes(store, rev):
+    """Replay the same horizontal displacement on the route graph and the walk index."""
+    from collections import defaultdict
+    import shapely as sh
+    if rev == "base":
+        return {}, {}
+    lines, paths = {}, defaultdict(list)
+    for _, doc in reversed(list(lineage(store, rev))):
+        for entry in doc["changes"]:
+            change = entry["change"]
+            if change["kind"] == "walkway":
+                paths[entry["group"]["target"]].append(change["path"])
+            if change["kind"] != "align":
+                continue
+            area = sh.box(*np.asarray(change["bounds"])[:, :2].ravel())
+            for row in store.db.execute("SELECT id,shape FROM targets WHERE kind='road'"):
+                geom = lines.get(row["id"], sh.from_wkb(row["shape"]))
+                if geom.intersects(area):
+                    lines[row["id"]] = sh.transform(sh.segmentize(geom, 1.),
+                        lambda xy: xy+field(xy, change["field"])[:, :2])
+    for route in parent_routes(store, rev):
+        lines["route/"+route["key"]] = sh.LineString(np.asarray(route["points"])[:, 1:3])
+    return lines, dict(paths)
+
+
+def decline(store, rev, reason):
+    setup(store)
+    if not reason.strip():
+        raise ValueError("请简述退回原因")
+    with store.transaction():
+        row = store.db.execute("UPDATE versions SET state='declined' WHERE id=? AND state='candidate'", (rev,))
+        if not row.rowcount:
+            raise ValueError("只能退回待采纳的候选")
+        store.log("decline", rev, dict(reason=reason[:1000]))
+    return dict(revision=rev, state="declined", head=store.get("head"))

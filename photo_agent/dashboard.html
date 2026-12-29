@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+<title>三校区实拍档案 · 中南大学校园复原</title>
+<style>
+:root{--ink:#182f36;--sub:#586d72;--line:#dde5e3;--green:#146956;--sand:#a34c19;--bg:#f4f6f4;--wash:#e1f0ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:7px 12px;border-radius:6px}
+button:hover{background:var(--wash)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e7a951;outline-offset:1px}
+header{display:flex;align-items:center;gap:26px;padding:15px 24px;color:white;background:#142f36}
+header strong{font-size:17px;font-weight:600;letter-spacing:1px}
+header small{color:#aaccc1;font-size:12px}
+nav{display:flex;gap:5px}
+nav button:hover,nav .active{color:white;background:#31515a}
+#head{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px}
+#head:before{content:"";width:8px;height:8px;border-radius:100%;background:#8cd5b9}
+.summary{display:flex;border-bottom:1px solid var(--line);background:white;padding:13px 24px;align-items:center;gap:26px}
+.summary b{font-size:19px;font-weight:600;margin-right:6px}
+.summary span{white-space:nowrap;color:var(--sub);font-size:13px}
+.summary .note{margin-left:auto}
+main{padding:16px;max-width:2000px;margin:auto}
+#mapPage{display:grid;grid-template-columns:minmax(240px,21%) 1fr minmax(286px,25%);gap:14px;height:calc(100vh - 162px);min-height:560px}
+.frame{border:1px solid var(--line);border-radius:11px;background:white;overflow:hidden;min-width:0}
+aside{display:flex;flex-direction:column}
+#controls{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+input,select{min-width:0;padding:8px;border:1px solid #cdd9d8;border-radius:6px;background:white}
+#search{grid-column:1/-1;width:100%}
+#list{overflow:auto;flex:1;border-top:1px solid var(--line);padding:6px}
+#list button{display:flex;width:100%;text-align:left;gap:5px;justify-content:space-between;align-items:center;margin-bottom:2px}
+#list button small{display:block;margin-top:4px;color:var(--sub);font-size:11px}
+#list .current{background:var(--wash);box-shadow:inset 3px 0 var(--green)}
+#count{padding:0 15px 10px;font-size:12px;color:var(--sub)}
+.map{position:relative;background:#e9efeb;overflow:hidden}
+#canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+#canvas:active{cursor:grabbing}
+#compass{position:absolute;top:14px;right:14px;display:flex;flex-direction:column;gap:3px;align-items:center;color:#23453e;font-size:12px}
+#compass button,.float{background:white;box-shadow:0 1px 5px #0b343624}
+#compass button{font-size:18px;width:38px;height:38px;padding:4px}
+#compass button:last-child{font-size:12px}
+#mapTag{position:absolute;top:14px;left:14px;max-width:72%;border-radius:6px;padding:8px 12px;font-size:13px;pointer-events:none}
+#credit{position:absolute;bottom:0;right:0;font-size:10px;padding:3px 6px;background:#ffffffd9;color:var(--sub)}
+#inspect{overflow:auto;padding:20px;overflow-wrap:anywhere}
+h1,h2,h3,h4,p{margin:0 0 10px}
+h2{font-size:20px;font-weight:620;line-height:1.45}
+h3{font-size:16px;font-weight:600}
+h4{font-size:14px}
+small,small *,.muted{color:var(--sub)}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+code,.mono{font-family:Consolas,monospace;font-size:12px;word-break:break-word}
+.tag{display:inline-block;font-size:12px;color:var(--green);background:var(--wash);border-radius:5px;padding:3px 8px;flex-shrink:0}
+.warn{color:var(--sand);background:#fff0db}
+.dim{color:#526872;background:#eef2f4}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.row.end{justify-content:space-between}
+.block{border-top:1px solid var(--line);padding:14px 0 4px}
+details{padding:9px 0}
+summary{cursor:pointer;color:var(--green)}
+#inspect p{font-size:13px}
+.empty{color:var(--sub);padding:24px 12px;text-align:center}
+.work{max-width:1350px;margin:0 auto;padding:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:14px;margin:10px 0 24px}
+.card{padding:17px;overflow-wrap:anywhere}
+.card img,.media img{width:100%;object-fit:cover;display:block;height:170px;background:#e4eae6;margin:0 0 12px;border-radius:6px}
+.media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.media img{height:100px;margin:0}
+a{color:var(--green);text-decoration:none}
+.rev{margin:14px 0;padding:19px}
+.visuals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+figure{margin:0}
+figcaption{text-align:center;font-size:13px;color:var(--sub)}
+.visuals img{width:100%;border-radius:6px}
+.action{background:#e7f2ed;color:#145f51}
+[hidden]{display:none!important}
+@media(max-width:1080px){header{gap:12px;padding:12px}header small,.summary .note{display:none}#mapPage{grid-template-columns:235px 1fr 267px;gap:8px}main{padding:9px}#inspect{padding:13px}.summary{padding:11px 16px;gap:18px}}
+@media(max-width:830px){header{flex-wrap:wrap}nav{order:3;width:100%}nav button{flex:1;font-size:13px;padding:6px 7px}.summary{gap:12px;overflow:auto}.summary b{font-size:16px}.summary span{font-size:12px}#mapPage{height:auto;grid-template-columns:1fr}#controls{grid-template-columns:minmax(90px,1fr) auto auto;padding:10px;gap:5px}#search{grid-column:auto}#list{max-height:160px;flex:auto}#count{padding-bottom:6px}.map{height:44vh;min-height:300px}#inspect{max-height:none}.work{padding:6px}#head{font-size:11px}.visuals{gap:4px}.rev{padding:12px}#mapTag{font-size:12px}.cards{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.cards{grid-template-columns:1fr}header strong{font-size:15px}#controls{grid-template-columns:1fr 1fr}#search{grid-column:1/-1}.visuals{grid-template-columns:1fr}.visuals img{max-height:390px;object-fit:contain}}
+@media(max-width:540px){.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 8px}.summary .note{display:none}.summary span{font-size:12px}.summary b{font-size:15px}}
+</style>
+</head>
+<body>
+<header>
+<div><strong>三校区实拍档案</strong><br><small>中南大学校园复原　·　本机工作库</small></div>
+<nav aria-label="档案"><button data-page="map" class="active">对象地图</button><button data-page="photos">照片与待补</button><button data-page="history">版本对照</button></nav>
+<div id="head"></div>
+</header>
+<div class="summary" id="summary"></div>
+<main>
+<section id="mapPage">
+<aside class="frame">
+<div id="controls">
+<input id="search" type="search" placeholder="楼名、路名或编号" aria-label="搜索对象">
+<select id="campus" aria-label="校区"><option value="">三个校区</option><option value="XX">潇湘</option><option value="YL">岳麓山</option><option value="LN">麓南</option><option value="LINK">跨校区</option></select>
+<select id="kind" aria-label="类型"><option value="building">建筑</option><option value="road">道路</option><option value="route">路线剖面</option><option value="terrain">地形</option><option value="">所有对象</option></select>
+</div>
+<div id="count"></div><div id="list"></div>
+</aside>
+<div class="map frame"><canvas id="canvas" aria-label="三校区地图，可拖动或滚轮缩放，列表也可选择对象"></canvas>
+<div class="float" id="mapTag"></div>
+<div id="compass"><b>↑ 北</b><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="fit">全景</button></div>
+<div id="credit">© OpenStreetMap 贡献者 · ODbL 1.0</div>
+</div>
+<article class="frame" id="inspect"></article>
+</section>
+<section id="photosPage" class="work" hidden></section>
+<section id="historyPage" class="work" hidden></section>
+</main>
+<script id="catalog" type="application/json"><!--CATALOG--></script>
+<script>
+"use strict"
+const $=s=>document.getElementById(s), data=JSON.parse($("catalog").textContent)
+const kinds={building:"建筑",route:"路线剖面",road:"道路",terrain:"地形"}
+const names={ready:"可分组",poor:"质量不足",unassigned:"未定位",conflict:"归属冲突",withheld:"使用待确认",accumulate:"待积累",hold:"待补",reject:"复核退回",unchanged:"无需改动",qualified:"通过检查",candidate:"候选",declined:"已退回",accepted:"已验收",error:"执行异常",budget:"预算用完",interior:"室内",exterior:"外观",road:"道路",terrain:"地形",unknown:"未分类",grade:"地形高程",align:"路线平移",walkway:"新增步道",panel:"面板",window:"窗格",resize:"调整窗格",column:"柱",awning:"雨棚",partition:"隔墙",desk:"桌",bench:"长凳",shelf:"架子",rail:"栏杆"}
+const objects=data.objects, byId=new Map(objects.map(o=>[o.id,o]))
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
+const label=k=>esc(names[k]||k)
+const tag=(s,cls="")=>'<span class="tag '+cls+'">'+esc(s)+'</span>'
+const pill=k=>tag(names[k]||k,["hold","accumulate","conflict","reject","poor","error","declined","withheld"].includes(k)?"warn":"")
+const count=k=>objects.filter(o=>o.kind===k).length
+$("head").textContent="当前版本　"+(data.head==="base"?data.base.version+" 基线":data.head.slice(0,12))
+$("summary").innerHTML=[[count("building"),"建筑"],[count("road"),"道路"],[count("route"),"路线剖面"],[count("terrain"),"地块"],[data.photos.length,"照片"],[data.versions.filter(r=>r.state==="candidate").length,"候选版"]].map(a=>'<span><b>'+a[0]+'</b>'+a[1]+'</span>').join("")+'<span class="note">仅本机 · '+esc(new Date(data.generated).toLocaleString('zh-CN'))+'</span>'
+const canvas=$("canvas"),ctx=canvas.getContext("2d")
+let chosen=null,filtered=[],width=1,height=1,zoom=1,x0=0,y0=0,drag=null
+const path=pts=>{const p=new Path2D();pts.forEach(([x,y],i)=>i?p.lineTo(x,-y):p.moveTo(x,-y));return p}
+for(const o of objects){o.lines=o.geometry.map(path);o.extra=o.paths.map(path)}
+function fit(box){
+ if(!box)return
+ zoom=Math.min(14,Math.min(width/Math.max(15,box[2]-box[0]),height/Math.max(15,box[3]-box[1]))*.83)
+ x0=(box[0]+box[2])/2;y0=(box[1]+box[3])/2;draw()
+}
+function extent(rows){
+ const b=rows.map(o=>o.box)
+ if(b.length) fit([Math.min(...b.map(a=>a[0])),Math.min(...b.map(a=>a[1])),Math.max(...b.map(a=>a[2])),Math.max(...b.map(a=>a[3]))])
+}
+function draw(){
+ const d=window.devicePixelRatio||1
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);ctx.save()
+ ctx.translate(width/2,height/2);ctx.scale(zoom,zoom);ctx.translate(-x0,y0)
+ ctx.lineJoin="round";ctx.lineCap="round"
+ function paint(o,on=false){
+  if(o.box[2]<x0-width/2/zoom||o.box[0]>x0+width/2/zoom||o.box[3]<y0-height/2/zoom||o.box[1]>y0+height/2/zoom)return
+  const line=["road","route"].includes(o.kind)
+  const focus=$("kind").value===o.kind
+  const fill=o.kind==="terrain"?({XX:"#d5e5dc",YL:"#d6e3d2",LN:"#e3e2ca"}[o.campus]||"#d6e0d9"):o.photos.length?"#217962":"#668587"
+  ctx.fillStyle=on?"#ec9957":fill
+  ctx.strokeStyle=on?"#a24012":o.kind==="route"?(focus?"#9c661d":"#86a6a0"):o.kind==="road"?(focus?"#527b83":"#fafbf6"):o.kind==="terrain"?(focus?"#76a796":"#d0dad2"):"#45666b"
+  ctx.lineWidth=(on?2.5:line?(focus?2:1.05):focus?.65:.22)/zoom
+  for(const p of o.lines){if(!line)ctx.fill(p);ctx.stroke(p)}
+  ctx.strokeStyle="#176c5b";ctx.lineWidth=3/zoom
+  for(const p of o.extra)ctx.stroke(p)
+ }
+ for(const k of ["terrain","road","route","building"])for(const o of objects)if(o.kind===k)paint(o)
+ if(chosen)paint(chosen,true)
+ ctx.restore()
+ const step=[1,2,5,10,20,50,100,200,500].filter(x=>x*zoom<105).pop()||1
+ ctx.fillStyle="#345457";ctx.fillRect(16,height-17,step*zoom,2);ctx.font="12px Segoe UI";ctx.fillText(step+" m",16,height-23)
+ if(!chosen&&zoom<.42){
+  ctx.font="600 14px Microsoft YaHei";ctx.textAlign="center"
+  for(const [name,x,y] of [["岳麓山",-1360,1450],["麓南",-390,520],["潇湘",100,-330]]){
+   const u=width/2+(x-x0)*zoom,v=height/2+(y0-y)*zoom
+   ctx.fillStyle="#ffffffea";ctx.fillRect(u-38,v-16,76,26);ctx.fillStyle="#23483e";ctx.fillText(name,u,v+2)
+  }
+  ctx.textAlign="left"
+ }
+}
+function resize(){
+ const d=window.devicePixelRatio||1
+ width=canvas.clientWidth;height=canvas.clientHeight
+ if(width<1||height<1)return
+ canvas.width=Math.round(width*d);canvas.height=Math.round(height*d)
+ if(!chosen)extent(filtered.length?filtered:objects);else fit(chosen.box)
+}
+function scale(f,x=width/2,y=height/2){
+ const next=Math.max(.035,Math.min(24,zoom*f))
+ x0+=(x-width/2)*(1/zoom-1/next);y0-=(y-height/2)*(1/zoom-1/next)
+ zoom=next;draw()
+}
+$("plus").onclick=()=>scale(1.5);$("minus").onclick=()=>scale(1/1.5)
+$("fit").onclick=()=>{chosen=null;filter()}
+canvas.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?.8:1.25,e.offsetX,e.offsetY)}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,x0,y0}}
+canvas.onpointermove=e=>{if(drag){x0=drag.x0-(e.clientX-drag.x)/zoom;y0=drag.y0+(e.clientY-drag.y)/zoom;draw()}}
+canvas.onpointercancel=()=>drag=null
+canvas.onpointerup=e=>{
+ if(!drag)return
+ const click=Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5
+ drag=null;if(!click)return
+ const x=x0+(e.offsetX-width/2)/zoom,y=-y0+(e.offsetY-height/2)/zoom
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.lineWidth=12/zoom
+ const finds=filtered.filter(o=>o.lines.some(p=>["road","route"].includes(o.kind)?ctx.isPointInStroke(p,x,y):ctx.isPointInPath(p,x,y)))
+ ctx.restore()
+ const area=o=>(o.box[2]-o.box[0])*(o.box[3]-o.box[1])
+ if(finds.length)select(finds.sort((a,b)=>area(a)-area(b))[0].id,false)
+}
+function photoURL(p){return "objects/"+p.id.slice(0,2)+"/"+p.id+".jpg"}
+function photoLink(p){
+ if(p.state==="withheld")return ""
+ return '<a href="'+photoURL(p)+'" target="_blank" rel="noopener"><img loading="lazy" alt="照片 '+p.id.slice(0,12)+'" src="'+photoURL(p)+'"></a>'
+}
+const navigate=(k,caption)=>'<button class="action" data-object="'+esc(k)+'">'+esc(caption||byId.get(k)?.name||k)+'</button>'
+function section(name,text){return '<div class="block"><h3>'+esc(name)+'</h3>'+text+'</div>'}
+function job(j){return '<div class="row">'+pill(j.status)+'<small>'+esc(j.date)+'</small></div><p>'+esc(j.reason)+'</p>'+(j.needed?'<p>建议补拍　'+esc(j.needed)+'</p>':'')}
+function select(id,focus=true){
+ chosen=byId.get(id)
+ const o=chosen
+ if(!o)return
+ for(const b of $("list").children)b.classList.toggle("current",b.dataset.key===id)
+ $("mapTag").textContent=o.name
+ const q=data.queue.filter(r=>r.target===id)
+ $("inspect").innerHTML='<div class="row">'+tag(data.campuses[o.campus]) +tag(kinds[o.kind],"dim")+'</div><h2>'+esc(o.name)+'</h2><p class="mono">'+esc(o.id)+'</p>'+
+ '<p class="muted">范围　'+(o.box[2]-o.box[0]).toFixed(1)+' × '+(o.box[3]-o.box[1]).toFixed(1)+' 米</p>'+
+ (o.parts.length?section("基线分件",o.parts.map(p=>'<h4>'+esc(p.name)+'</h4><p>'+esc(p.floors)+' 层　控制高 '+esc(p.height_m)+' 米</p><p>'+esc(p.basis)+'</p><p class="muted">'+esc(p.notes)+'</p><details><summary>依据编号</summary>'+esc(p.refs)+'</details>').join("")):"")+
+ (o.note?section("建模依据","<p>"+esc(o.note)+"</p>"):"")+
+ (o.levels.length?section("室内",o.levels.map(([n,parts])=>'<details><summary>'+esc(n)+(/^T/.test(n)?" · 独立未定位":" 层")+'</summary><p>'+esc(parts.join("、"))+'</p></details>').join("")):"")+
+ section("实拍与待补",o.photos.length?'<div class="media">'+o.photos.slice(0,8).map(i=>photoLink(data.photos[i])).join("")+'</div><p>'+o.photos.length+' 张归档</p>'+q.map(g=>'<p>'+label(g.area)+' '+esc(g.section)+'　'+g.unique+' 个可区分视角　'+esc(g.hold||"可分析")+'</p>').join(""):'<p class="muted">暂无新入库照片</p>')+
+ (o.recent.length?section("最近判断",o.recent.map(i=>job(data.jobs[i])).join("")):"")+
+ (o.versions.length?section("版本记录",o.versions.map(v=>'<button class="action mono" data-rev="'+v+'">'+v.slice(0,12)+'</button>').join(" ")):"")
+ $("inspect").scrollTop=0
+ if(focus)fit(o.box);else draw()
+}
+function filter(){
+ const text=$("search").value.toLowerCase().trim()
+ filtered=objects.filter(o=>(!$("campus").value||o.campus===$("campus").value)&&(!$("kind").value||o.kind===$("kind").value)&&[o.name,o.id,...o.parts.map(p=>p.name)].join(" ").toLowerCase().includes(text))
+ $("count").textContent=filtered.length+" 个对象"
+ $("list").innerHTML=filtered.map(o=>'<button data-key="'+esc(o.id)+'"><span>'+esc(o.name)+'<small>'+esc(data.campuses[o.campus])+'　'+esc(o.id)+'</small></span>'+(o.photos.length?tag(o.photos.length+" 张"):"")+'</button>').join("")||'<p class="empty">没有符合条件的对象</p>'
+ $("list").scrollTop=0
+ chosen=null
+ $("mapTag").textContent="滚轮缩放 · 拖动平移 · 点选查看"
+ $("inspect").innerHTML='<h2>校园对象档案</h2><p class="muted">选择左侧条目或地图上的对象，查看分件、楼层、实拍依据和修改记录。</p>'+section("工作库","<p>基线　"+esc(data.base.version)+"</p><p>高程零点　海拔 "+data.base.datum+" 米</p><p>地图北向朝上，尺寸单位为米。</p><p>深绿建筑已有新入库照片，橙色为当前选择。底图轮廓和推定模型仍需实拍核对。</p>")+(data.references?section("图像检索","<p>"+data.references.size+" 张既有参考图 · "+data.references.buildings+" 个对象</p>"):"")+section("来源","<p class='muted'>"+esc(data.base.attribution)+"</p>")
+ if(filtered.length===1)select(filtered[0].id)
+ else extent(filtered.length?filtered:objects)
+}
+$("search").oninput=filter;$("kind").onchange=filter;$("campus").onchange=filter
+$("list").onclick=e=>{const b=e.target.closest("[data-key]");if(b)select(b.dataset.key)}
+function photosPage(){
+ $("photosPage").innerHTML='<div class="row end"><h2>照片与待补</h2><select id="state" aria-label="照片状态"><option value="">所有状态</option>'+["unassigned","conflict","poor","ready","withheld"].map(k=>'<option value="'+k+'">'+label(k)+'</option>').join("")+'</select></div><p class="muted">本页仅供本机核对。照片副本没有自动遮挡人脸、车牌或敏感内容。</p><div class="cards" id="groups"></div><div id="photos" class="cards"></div><h3>最近收图</h3><div id="batches" class="cards"></div>'
+ $("groups").innerHTML=data.queue.map(q=>'<div class="frame card">'+navigate(q.target)+'<p>'+label(q.area)+'　'+esc(q.section)+'　'+esc(q.series)+'</p><p>'+q.files+' 张 · '+q.unique+' 个可区分视角</p>'+tag(q.hold||"可分析",q.ready?"":"warn")+'</div>').join("")
+ $("batches").innerHTML=data.batches.map(b=>'<div class="frame card"><h4>'+esc(b.created.slice(0,10))+' · '+b.files+' 项</h4><p>新增 '+b.added+' · 重复 '+b.same+' · 待授权 '+b.withheld+' · 冲突 '+b.conflicts+'</p>'+b.errors.map(([name,e])=>'<p class="muted">'+esc(name)+"　"+esc(e)+'</p>').join("")+'</div>').join("")||'<p class="muted">尚未收到照片</p>'
+ function show(){
+ $("photos").innerHTML=data.photos.filter(p=>!$("state").value||p.state===$("state").value).map(p=>'<div class="frame card">'+photoLink(p)+'<div class="row">'+pill(p.state)+tag(p.consent?"允许模型 API":"仅本机","dim")+'</div><p class="mono">'+esc(p.id.slice(0,16))+'</p>'+(p.target?navigate(p.target):'<p>'+esc([...(p.matched||[]),...p.candidates].join(" / ")||"待定位")+'</p>')+'<p>'+label(p.area)+'　'+esc(p.section)+'　'+esc(p.series)+'</p><p class="muted">'+esc(p.advice||p.warnings.join(" · "))+'</p></div>').join("")||'<p class="muted">此状态下暂无照片</p>'
+ }
+ $("state").onchange=show;show()
+}
+function historyPage(){
+ $("historyPage").innerHTML='<h2>版本对照</h2><p class="muted">查看候选前后图和独立复核意见。只有已验收版本才能成为当前工作版本。</p>'+data.versions.map(v=>
+ '<article class="frame rev" id="v'+v.id+'"><div class="row">'+pill(v.state)+(v.id===data.head?tag("当前工作版本"):v.active?tag("当前祖先","dim"):"")+(v.verified?"":tag("校验失败","warn"))+'<b class="mono">'+v.id+'</b><small>父版本　'+esc(v.parent)+'</small></div><p>'+esc(v.time)+' · '+esc(v.model)+'　复核 '+esc(v.reviewer)+'</p>'+
+ v.changes.map(c=>'<div class="block"><div class="row">'+navigate(c.target)+tag(names[c.operation]||c.operation,"dim")+tag(c.calibrated?"有尺度依据":"照片推定",c.calibrated?"":"warn")+'</div><p>'+c.evidence+' 张证据　'+esc(c.review)+'</p><div class="visuals">'+[["before","改动前"],["after","候选"],["delta","变化区域"]].map(([k,label])=>'<figure><img loading="lazy" alt="'+label+'" src="'+c.preview+k+'.png"><figcaption>'+label+'</figcaption></figure>').join("")+'</div></div>').join("")+(v.routes.length?'<p>联查剖面　'+esc(v.routes.join(" / "))+'</p>':"")+'</article>').join("")+
+ '<article class="frame rev"><h3>基线 '+esc(data.base.version)+'</h3><code>'+esc(data.base.sha256)+'</code></article>'
+}
+function page(id){
+ for(const k of ["map","photos","history"])$(k+"Page").hidden=k!==id
+ for(const b of document.querySelectorAll("nav button"))b.classList.toggle("active",b.dataset.page===id)
+ if(id==="photos")photosPage()
+ if(id==="history")historyPage()
+ if(id==="map")resize()
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return
+ if(b.dataset.page)page(b.dataset.page)
+ if(b.dataset.object){page("map");$("campus").value="";$("kind").value="";$("search").value=b.dataset.object;filter();select(b.dataset.object)}
+ if(b.dataset.rev){page("history");$("v"+b.dataset.rev).scrollIntoView()}
+})
+filter()
+new ResizeObserver(()=>{if(!$("mapPage").hidden)resize()}).observe(canvas)
+</script>
+</body>
+</html>

@@ -35,6 +35,7 @@ def baseline(store):
 
 
 def initialize(store):
+    (store.home / "inbox").mkdir(exist_ok=True)
     if store.get("base"):
         if sha(base_path(store)) != store.get("base")["sha256"]:
             raise ValueError("已登记基线损坏，请从同一发布版恢复到原位置")
@@ -130,7 +131,21 @@ def show(store, key):
     row = store.target(key)
     info = json.loads(row["details"])
     info.pop("points", None)
-    return dict(**brief(row), **info, bounds=list(sh.from_wkb(row["shape"]).bounds),
+    from .versions import history, manifest, network_shapes
+    head = store.get("head")
+    shape = sh.from_wkb(row["shape"])
+    if row["kind"] in ("road", "route"):
+        network, paths = network_shapes(store, head)
+        shape = network.get(key, shape)
+        info["length_m"] = round(shape.length, 2)
+        info["additional_paths"] = paths.get(key, [])
+    changes = []
+    for version in history(store)["versions"]:
+        for item in manifest(store, version["id"], False)["changes"]:
+            if item["group"]["target"] == key:
+                changes.append(dict(version=version["id"], state=version["state"], change=item["change"]["kind"],
+                                    section=item["group"]["section"], photos=item["photos"]))
+    return dict(**brief(row), **info, head=head, versions=changes, bounds=list(shape.bounds),
                 levels=[json.loads(x[0]) for x in store.db.execute("SELECT info FROM levels WHERE owner=?", (key,))],
                 photos=[dict(p) for p in store.db.execute(
                     "SELECT hash,state,area,section,series,source,batch FROM photos WHERE target=?", (key,))])

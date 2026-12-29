@@ -60,22 +60,35 @@ def pictures(store, rows, api):
     return out
 
 
-def identify(store, api, row, index):
+def identify(store, api, row, index, matches=()):
     hints = json.loads(row["hints"])[:10]
+    suggestions = [dict(name=a["name"], campus=a["campus"], inliers=a["inliers"],
+                        coverage=a["spread"]) for a in matches]
     prompt = ("只识别地点。列出画面实际可读的楼名文字 readable 及不带校区前缀的建筑名称 label。"
-              "不可读时 label 留空。校区 XX 潇湘、YL 岳麓山、LN 麓南。不确定选 unknown。"
-              "不要把站位当对象。confidence 在 0 到 1。候选线索 " +
-              dump([{"name": h["name"], "campus": h["campus"]} for h in hints]))
+              "不可读时 readable 留空，只有至少两个参考图的几何匹配能支持相同楼，才可根据几何提示填写 label。"
+              "校区 XX 潇湘、YL 岳麓山、LN 麓南。不确定选 unknown。"
+              "不要把站位当对象。confidence 在 0 到 1。附近对象 " +
+              dump([{"name": h["name"], "campus": h["campus"]} for h in hints]) +
+              " 已核对参考照片的几何匹配 " + dump(suggestions))
     a = api.ask("identify", IDENTIFY, prompt, pictures(store, [row], api), tokens=420)
     campus = a["campus"] if a["campus"] != "unknown" else ""
     keys = index.match(a["label"], campus) if len(a["label"]) >= 3 else []
     # Never place a road or terrain patch from a visual guess. For buildings, require
     # location corroboration or a matching second, labeled reference image.
-    decision = dict(photo=row["hash"], suggestion=a, assigned=False)
+    decision = dict(photo=row["hash"], suggestion=a, assigned=False, matches=matches)
     if (len(keys) == 1 and .91 <= a["confidence"] <= 1 and a["area"] in ("exterior", "interior")
-            and a["label"] in a["readable"] and index.by_id[keys[0]]["kind"] == "building"):
+            and index.by_id[keys[0]]["kind"] == "building"):
         key = keys[0]
-        located = any(h["id"] == key for h in hints)
+        strong = [r for r in matches if not r["same"] and r["inliers"] >= 35 and r["spread"] >= .05]
+        if any(m["target"] != key for m in strong):
+            return decision
+        text = a["label"] in a["readable"]
+        nearby = any(h["id"] == key for h in hints)
+        if not text and len(strong) < 2:
+            return decision
+        if hints and not nearby:
+            return decision
+        located = nearby or bool(strong)
         refs = store.db.execute("""SELECT * FROM photos WHERE target=? AND state='ready' AND source IN
             ('manual','manifest','filename') AND area=? ORDER BY rowid DESC LIMIT 5""", (key, a["area"])).fetchall()
         if not located and refs and describe()["python"]:
@@ -211,6 +224,11 @@ def review(api, context, images, change, folder, holdout, op):
 
 def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     target = store.target(group["target"])
+    if target["kind"] in ("road", "route") and store.get("head") != "base":
+        updated, _ = versions.network_shapes(store, store.get("head"))
+        if target["id"] in updated:
+            target = dict(target)
+            target["shape"] = updated[target["id"]].wkb
     holdout = len(rows) >= 4
     train = rows[:-1] if holdout else rows
     imgs = pictures(store, train, api)
@@ -317,15 +335,27 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
         unknown = store.db.execute("""SELECT * FROM photos WHERE state='unassigned' AND source='unknown'
                     AND (consent=1 OR ?=0) ORDER BY rowid""", (int(api.external),)).fetchall()
         index = Index(store) if unknown else None
+        todo = []
+        library = store.get("references", {}).get("id")
+        known = store.db.execute("SELECT count(*) FROM photos WHERE state='ready'").fetchone()[0]
         for row in unknown:
-            if len(report["identified"]) >= identify_limit or api.remaining <= 1:
+            if len(todo) >= min(identify_limit, api.remaining):
                 break
-            key = digest(["identify", VERSION, row["hash"], api.provider, api.model,
-                          store.db.execute("SELECT count(*) FROM photos WHERE state='ready'").fetchone()[0]])
+            key = digest(["identify", VERSION, row["hash"], api.provider, api.model, library, known])
             if not refresh and store.db.execute("SELECT id FROM decisions WHERE id=?", (key,)).fetchone():
                 continue
+            todo.append((key, row))
+        from .retrieval import retrieve
+        try:
+            matched = retrieve(store, [r for _, r in todo])
+        except (OSError, RuntimeError, ValueError) as exc:
+            report["retrieval_issue"] = str(exc)
+            matched = [[] for _ in todo]
+        for (key, row), hits in zip(todo, matched):
+            if api.remaining == 0:
+                break
             try:
-                result = identify(store, api, row, index)
+                result = identify(store, api, row, index, hits)
                 _remember(store, key, dict(result, status="identified" if result["assigned"] else "unassigned"))
             except (ValueError, OSError, APIError, RuntimeError) as exc:
                 result = dict(photo=row["hash"], error=str(exc))

@@ -1,5 +1,13 @@
 # 实拍增量建模
 
+已配置这台电脑时，打开 `local/photo-agent/index.html` 查看档案。把新照片按批放进 `local/photo-agent/inbox/`，在仓库根运行一轮即可。默认本机处理，不启用云端或自动发布。
+
+```powershell
+.venv/Scripts/python.exe -B -X utf8 -m photo_agent run local/photo-agent/inbox
+```
+
+运行后刷新页面。对象地图可按校区、类型、名字、编号检索，也可直接点选地图。照片与待补页显示授权、归属、冲突和画质；对象档案有补拍建议和楼层。版本对照页显示程序检查通过的候选、前后图和当前版本。页面与本地工作库包含私有信息，勿对外发布。单独更新页面用 `report`。
+
 [调研与取舍](调研.md) · [采集约定](../采集/填写说明.md) · [实拍工具环境](../campus/research/README.md)
 
 在仓库根目录运行。沿用建模环境 Python 3.11 与 `campus/requirements.txt`。第一次使用从仓库里的压缩发布版建立独立的本机基线，不需要原照片库或 Blender 工程。所有命令共用默认位置 `local/photo-agent`，换项目请在子命令前加 `--home local/其他目录`。
@@ -15,7 +23,7 @@ $py = '.venv/Scripts/python.exe'
 & $py -B -X utf8 -m photo_agent queue
 ```
 
-一批可为一个目录或单张照片。目录名、文件名可用完整楼名、采集编号或 `XX-TA_楼层_编号.jpg`。相机定位给出附近候选，不自动落到最近一栋。可用 `assign 照片编号 way/218454589 exterior --section 南立面` 修正，室内用 `interior --section 2`，路段用 `road`，地形用 `terrain`。支持 `ingest 目录 --target way/218454589 --area exterior --section 南立面 --series 修缮后`。同一拍摄时期或结构状态用相同 series，改造前后分开。独立研究房间不得推测楼层。
+一批可为一个目录或单张照片。目录名、文件名可用完整楼名、采集编号或 `XX-TA_F02_COR_01.jpg`。室内用途与层号明确时识别楼层，方位可写“东立面”。相机定位给出附近候选，不自动落到最近一栋。可用 `assign 照片编号 way/218454589 exterior --section 南立面` 修正，室内用 `interior --section 2`，路段用 `road`，地形用 `terrain`。支持 `ingest 目录 --target way/218454589 --area exterior --section 南立面 --series 修缮后`。每个子目录可有自己的清单。同一拍摄时期或结构状态用相同 series，改造前后分开。series 为空时，按已知年份分组，未知年份另列。独立研究房间不得推测楼层。
 
 也可以复制 `采集/` 的素材索引、楼栋、立面、楼层与房间、路线 CSV 到照片批目录填写，按资料编号关联。或选用目录下的 `manifest.json` 和单图旁的 `照片.jpg.json`。文件名相对批目录使用斜杠。后者只写一张图的属性，不写 file。字段从批默认、CSV 与逐图清单、单图文件、命令行逐级细化。
 
@@ -40,6 +48,7 @@ $py = '.venv/Scripts/python.exe'
 
 ```powershell
 & $py -B -X utf8 -m photo_agent doctor
+& $py -B -X utf8 -m photo_agent references
 & $py -B -X utf8 -m photo_agent tool match way/382877674
 & $py -B -X utf8 -m photo_agent tool hybrid way/382877674
 ```
@@ -71,7 +80,8 @@ $py = '.venv/Scripts/python.exe'
 
 - `--calls` 限定本轮请求尝试次数，含失败和重试。没有价格预算承诺。每次回复有输出长度上限，单组最多 8 张实拍。满 4 张起单独留出最后一张供复核，建模者不看这张。模型最多选择两次工具、提出两版几何，每次独立复核都看实拍、同机位改前、改后和变化图。条件不足可给出待补或无需修改。
 - `--limit` 控制本轮处理组数，`--identify-limit` 控制未定位识别数，`--no-depth` 禁用 DA3。预算耗尽、接口失败后重跑相同命令，可复用已完成的结果。已处理或暂缓的同一批默认跳过。新照片、位置、量测或父版本有变化才重算；可用 `--refresh` 重新评估。收到照片只做入库时用 ingest。
-- 识别未定位散图时，只有清晰可读的唯一楼名与附近站位或既有参考图特征相符，才可自动归入建筑。楼内未知层、缺尺度的山坡、无连接依据的道路、来源冲突保留待核。不同楼层、不同年代或建筑修缮前后用 section 与 series 主动拆分。一次推理不会把独立报告厅放到校园实坐标中。
+- 可选 `references` 命令会从已在本机的、摘要正确且引用唯一的旧参考照片和人工归属的实拍建立本地特征索引，不下载图片。新增可靠标注后可重新构建。未定位照片先检索再验证匹配。识别出唯一楼名时要求附近站位或几何匹配支持，无可读标志时需要两张同一建筑的可靠匹配且模型也同意。高置信匹配冲突时不自动归属。旧图本身不算独立交叉证据。
+- 楼内未知层、缺尺度的山坡、无连接依据的道路、来源冲突保留待核。不同楼层、不同年代或建筑修缮前后用 section 与 series 主动拆分。一次推理不会把独立报告厅放到校园实坐标中。
 - 每轮 `runs/编号/report.json` 记录判断、补拍建议、调用数与错误。每项通过的修改可在 `versions/版本号/review-序号` 找到 before、after 和 delta。正交简化材质图只检几何，橙色标像素差异，坡路俯视图橙蓝分别标抬高和降低，黄线放大平移量。
 
 ### 本机视觉 API
@@ -119,6 +129,8 @@ Responses 默认 `https://api.openai.com/v1/responses`，使用严格 JSON Schem
 & $py -B -X utf8 -m photo_agent promote 版本号
 & $py -B -X utf8 -m photo_agent switch
 & $py -B -X utf8 -m photo_agent switch 已验收版本号
+# 有问题的候选可单独退回，不改当前版本
+& $py -B -X utf8 -m photo_agent decline 待审候选编号 "与东翼实拍的门窗数量不符"
 ```
 
 默认只生成候选。选择 `run --advance` 时，整批还须有独立留出图、人工或结构化归属，建模与复核置信度都不低于 0.94，仅允许有校准的窗格、面板和小幅高程调整。通过只前移本机数据库的版本指针。该选项不会推送、覆盖 Blender 工程、改动已发布网页或写 Minecraft。导出支持完整 GLB 和可选离线漫游页面，目标目录必须是新目录。升级发布基线时用另一个 --home，旧库固定关联原版。

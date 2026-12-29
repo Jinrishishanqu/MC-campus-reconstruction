@@ -4,13 +4,31 @@ import java.util.*;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.util.stream.IntStream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.phys.AABB;
 import static java.lang.Math.*;
 
 /** Small block-grid ray tracer for inspection and the save icon. No client assets. */
 final class Preview extends Campus {
     static final int[] rgb=new int[256];
     static final double[] alpha=new double[256];
-    static final boolean[] slab=new boolean[256];
+    static final AABB[][] shapes=new AABB[65536][];
+    // Intersect the actual state geometry inside the current grid cell.
+    static double hit(AABB[] boxes,double x,double y,double z,double dx,double dy,double dz,
+                      double enter,double leave) {
+        double best=Double.POSITIVE_INFINITY,shade=0;
+        for(var q:boxes) {
+            double ax=((dx>=0?q.minX:q.maxX)-x)/dx, bx=((dx>=0?q.maxX:q.minX)-x)/dx;
+            double ay=((dy>=0?q.minY:q.maxY)-y)/dy, by=((dy>=0?q.maxY:q.minY)-y)/dy;
+            double az=((dz>=0?q.minZ:q.maxZ)-z)/dz, bz=((dz>=0?q.maxZ:q.minZ)-z)/dz;
+            double near=max(ax,max(ay,az)),far=min(bx,min(by,bz));
+            if(near>=best || max(enter,near)>min(leave,far)+1.e-8)continue;
+            best=near;
+            shade=near==ay?(dy>0?.6:1):near==ax?(dx>0?.79:.67):(dz>0?.71:.87);
+        }
+        return shade;
+    }
     static int sample(double x,double y,double z,double dx,double dy,double dz) {
         int a=(int)floor(x),b=(int)floor(y),c=(int)floor(z);
         int u=dx>0?1:-1,v=dy>0?1:-1,w=dz>0?1:-1;
@@ -20,9 +38,15 @@ final class Preview extends Campus {
         int previous=0;
         for(int i=0;i<1250;i++) {
             int k=get(a,b,c);
-            if(k!=0 && slab[k] && y+t*dy>b+.500001) {
-                if(dy<0 && y+min(xx,min(yy,zz))*dy<=b+.5) f=1;
-                else k=0;
+            if(k!=0 && shapes[k]!=null) {
+                int s=Architecture.exact(a,b,c);
+                f=hit(shapes[s],x-a,y-b,z-c,dx,dy,dz,t,min(xx,min(yy,zz)));
+                if(f==0)k=0;
+                var trim=Trim.visible.get(BlockPos.asLong(a,b,c));
+                if(trim!=null)for(var bar:trim) {
+                    double metal=hit(new AABB[]{bar.box()},x,y,z,dx,dy,dz,t,min(xx,min(yy,zz)));
+                    if(metal!=0) {k=bar.material(); f=metal; break;}
+                }
             }
             if(k!=0 && previous!=k) {
                 int col=rgb[k];
@@ -64,7 +88,12 @@ final class Preview extends Campus {
             var data=Objects.requireNonNull(colors.get(name),name);
             rgb[i]=Integer.parseInt(data[1],16);
             alpha[i]=Double.parseDouble(data[2]);
-            slab[i]=name.endsWith("_slab");
+        }
+        for(int i=1;i<Architecture.size;i++) {
+            var s=Architecture.states[i];
+            if(s!=null && !Architecture.support(Architecture.material[i]) &&
+               !blocks.get(Architecture.material[i]).endsWith("_leaves"))
+                shapes[i]=s.getShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).toAabbs().toArray(AABB[]::new);
         }
         var dir=Files.createDirectory(out.resolve("previews"));
         view(out.resolve("world"),"icon",295,85,1410,126,23,64,64,58);

@@ -2,7 +2,7 @@
 
 适用于三校区 v40 主场景与 Java 26.3 自然色版。上一轮[选色调研](../转换调研.md)处理了整体偏艳和少数窗台、桌面的问题。本次以建筑是否好认、能否穿过楼门、上下楼、看出窗框与材质作为目标。**建议保留现有地形与世界写入流程，改用建筑构件决定摆放方式，再在合适的材料中选择方块。**
 
-本阶段交付调研、采矿楼窗样和复现程序。正式转换器、校园 GLB 和玩家存档均未改动。第三方项目依据其公开文档或代码说明比较，没有实跑或上传校园文件。实际试验使用仓库的生成器和本机原版 26.3 库。
+以下为自然色版上的独立试验记录，基线代码见 `3d27989`。当时对第三方项目的比较依据公开文档或代码，试验使用仓库的生成器和本机原版 26.3 库。后续[建筑细化版](../README.md)已接入 GDPC，将成组门窗、家具及采矿楼局部细框用于完整存档。
 
 ## 先看窗样
 
@@ -94,7 +94,7 @@
 
 ## 复现
 
-需要与[正式转换](../README.md)相同的 Python 环境、JDK 25 和本机 Java 26.3 实例。默认读取 `output/campus/CSU.glb` 和 `output/minecraft/26.3-Natural/` 中的 `manifest.json` 与 `blocks.tsv`。缺少本地产物时先按正式转换说明生成，或用 `--glb` 和 `--baseline` 指定同源产物。使用新的输出目录。
+需要与[正式转换](../README.md)相同的 Python 环境、JDK 25 和本机 Java 26.3 实例。默认读取 `output/campus/CSU.glb` 和 `output/minecraft/26.3-Natural/` 中的 `manifest.json` 与 `blocks.tsv`。复现本页自然色版统计时用 `3d27989` 的转换器生成基线。用 `--glb` 和 `--baseline` 指向同源的其他版本时，整图统计会随版本改变。使用新的输出目录。
 
 ```powershell
 .venv/Scripts/python.exe -B -X utf8 minecraft/research/window.py --instance 'D:/Minecraft/PCL2/.minecraft/versions/26.3-Fabric 0.20.0' --jdk "$env:APPDATA/.minecraft/runtime/java-runtime-epsilon" --out build/window-study

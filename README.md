@@ -4,9 +4,9 @@
 
 在已配置的 Windows 工作区，把新照片放进 `local/photo-agent/inbox/`，双击 [处理新照片.cmd](photo_agent/处理新照片.cmd)。在 `local/photo-agent/index.html` 查看建筑档案、补拍要求和版本对照。照片默认只在本机处理。
 
-**[Java 26.3 三校区虚空存档 · 自然色版](minecraft/README.md)**　[选色与建筑转换调研](minecraft/转换调研.md)　潇湘、麓南、岳麓山同图，校内每米 2 格，含已建室内、坡地和 20 个传送点。可用本机已安装的 26.3 和仓库发布的 GLB 生成存档。
+**[Java 26.3 三校区虚空存档 · 建筑细化版](minecraft/README.md)**　潇湘、麓南、岳麓山同图，校内每米 2 格，含已建室内、坡地和 23 个传送点。用 GDPC 组装门窗和家具，用本机 26.3 校验存档。推荐先看采矿楼钢窗和麓南二教 101 教室。
 
-[从校园模型生成可游玩的建筑](minecraft/research/README.md)　比较原版构件、材质与展示实体。附采矿楼四组窗样的独立生成和回读试验，现有校园存档不变。
+[建筑转换调研与采矿楼四组窗样](minecraft/research/README.md) · [自然色版选色与机位对照](minecraft/转换调研.md)
 
 **[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三个校区的六个起点间切换。
 

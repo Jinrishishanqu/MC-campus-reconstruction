@@ -11,7 +11,7 @@ final class Region {
     static final int VERSION=5023;
     static final String VOID="minecraft:the_void";
     static final LongAdder total=new LongAdder();
-    static final LongAdder[] counts=new LongAdder[256];
+    static final LongAdder[] counts=new LongAdder[65536];
     static final AtomicInteger maxPalette=new AtomicInteger();
     static final AtomicInteger low=new AtomicInteger(320), high=new AtomicInteger(-64);
     static final boolean[] leaves=new boolean[256];
@@ -48,16 +48,11 @@ final class Region {
             list("palette",mixed?10:8,size);
             for (int j=0;j<size;j++) {
                 int id=pal[j];
-                String key="minecraft:"+Campus.blocks.get(id);
+                String key="minecraft:"+Campus.blocks.get(Architecture.material[id]);
                 if (!mixed) writeUTF(key);
                 else {
-                    if (leaves[id]) {
-                        str("id",key);
-                        start("properties");
-                        str("distance","7"); str("persistent","true"); str("waterlogged","false");
-                        end();
-                    } else str("",key);
-                    end();
+                    if (Architecture.tags[id]!=null) Architecture.tags[id].write(this);
+                    else { str("",key); end(); }
                 }
             }
         }
@@ -66,9 +61,10 @@ final class Region {
     static class Encoder implements AutoCloseable {
         final ByteArrayOutputStream bytes=new ByteArrayOutputStream(65536);
         final Nbt n=new Nbt(bytes);
-        final int[] palette=new int[256],index=new int[256],packed=new int[4096];
+        final int[] palette=new int[4096],index=new int[65536],packed=new int[4096];
         final int[] top=new int[256],floor=new int[256],bare=new int[256];
-        final long[] histogram=new long[256];
+        final long[] histogram=new long[Architecture.size];
+        Encoder() {Arrays.fill(index,-1);}
         final Deflater deflater=new Deflater(5);
         final byte[] zip=new byte[512*1024];
         int minY=320,maxY=-64,biggest=0;
@@ -90,17 +86,18 @@ final class Region {
                 } else {
                     int size=0;
                     boolean mixed=false;
-                    Arrays.fill(index,-1);
                     for (int j=0;j<4096;j++) {
                         int b=sec[j]&255;
-                        if(index[b]<0) {
-                            palette[size]=b;
-                            index[b]=size++;
-                            mixed|=leaves[b];
+                        int k=c.state(s,j);
+                        if(k==0)k=b;
+                        if(index[k]<0) {
+                            palette[size]=k;
+                            index[k]=size++;
+                            mixed|=Architecture.tags[k]!=null;
                         }
-                        packed[j]=index[b];
+                        packed[j]=index[k];
                         if(b==0) continue;
-                        histogram[b]++;
+                        histogram[k]++;
                         int col=j&255,y=(s<<4)+(j>>8)+1;
                         top[col]=y;
                         if (b!=Campus.WATER) floor[col]=y;
@@ -110,6 +107,7 @@ final class Region {
                     }
                     biggest=Math.max(biggest,size);
                     n.palette(palette,size,mixed);
+                    for(int u=0;u<size;u++)index[palette[u]]=-1;
                     if (size>1) n.packed("data",packed,Math.max(4,32-Integer.numberOfLeadingZeros(size-1)));
                 }
                 n.end(); n.end();
@@ -183,9 +181,16 @@ final class Region {
         String stats=String.format("%d chunks, %d regions, %d non-air, Y %d..%d, max palette %d",
                 chunks.size(),regions.size(),total.sum(),low.get(),high.get(),maxPalette.get());
         System.out.println(stats);
+        long[] totals=new long[256];
+        try(var f=Files.newBufferedWriter(out.resolve("states.tsv"))) {
+            for(int i=1;i<Architecture.size;i++)if(counts[i].sum()>0) {
+                totals[Architecture.material[i]]+=counts[i].sum();
+                f.write(Architecture.states[i]+"\t"+counts[i].sum()+"\n");
+            }
+        }
         try(var f=Files.newBufferedWriter(out.resolve("blocks.tsv"))) {
             f.write(stats+"\n");
-            for(int i=1;i<Campus.blocks.size();i++) f.write(Campus.blocks.get(i)+"\t"+counts[i].sum()+"\n");
+            for(int i=1;i<Campus.blocks.size();i++) f.write(Campus.blocks.get(i)+"\t"+totals[i]+"\n");
         }
     }
 }

@@ -13,10 +13,11 @@ from anvil import nbt, long, num
 from palette import TINT, SKY
 
 VERSION = 5023
-NAME = '中南大学 · 三校区｜自然色 26.3'
+NAME = '中南大学 · 三校区｜建筑细化 26.3'
 SPAWN = 'PortalD'
 POINTS = {
     'xiaoxiang': 'PortalD', 'lunan': 'Third', 'yuelushan': 'Gate', 'caikuang': 'MineFront',
+    'caikuang_218': 'Mine218', 'caikuang_stair': 'MineStair', 'class101': 'Class101',
     'caikuang_hall': 'MineHall', 'huaxue': 'ChemOldHall', 'wushe': 'FiveClub',
     'bashe': 'EightClub', 'library': 'Library', 'bookhall': 'BookHall',
     'gym': 'Match', 'pool': 'Lengths', 'museum': 'Preface', 'geology': 'Fossil',
@@ -92,11 +93,13 @@ def create(base,views):
         'effects':TINT, 'temperature':.5, 'downfall':.5,
         'has_precipitation':False, 'carvers':[], 'features':[]
     },indent=2),encoding='ascii')
-    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 校园传送点与自然色',
+    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 建筑细化版传送点与自然色',
         'min_format':121,'max_format':121}},ensure_ascii=False),encoding='utf8')
     guide=['# '+NAME,'','创造模式，双击空格飞行。按 T 输入下列命令可前往各处。传送点均在主世界。',
            '','存档自带 csu 数据包，提供传送命令和虚空生物群系的草色、树叶色、水色与天空色。保留数据包可维持配色。',
-           '','默认角色在这张图里约相当于 0.9 米高。在教室和活动室里，飞高一至两格就可以从桌面上方观察。',
+           '','建议先去采矿楼前坪和 218 室看钢窗，再去 101 教室看桌椅。双扇木门可以右键开关。'
+           '采矿楼部分窗框为近景展示实体，拆除玻璃后仍会保留。',
+           '','每米两格，默认角色在这张图里约相当于 0.9 米高。可飞高一至两格观察陈设。',
            '','| 位置 | 游戏内命令 | 坐标及朝向 |','|---|---|---|']
     for alias,key in POINTS.items():
         x,y,z,yaw,pitch=spots[key]

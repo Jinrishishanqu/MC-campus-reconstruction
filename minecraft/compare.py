@@ -27,14 +27,22 @@ def measure(path):
     return dict(chroma=float(np.linalg.norm(l[:,1:],axis=1).mean()),lightness=float(l[:,0].mean()))
 
 
-def pairs(before,after,out):
+def pairs(before,after,out,architecture=False):
     def poses(root):
         return {s.split()[0]:s.split()[1:6] for s in (root/'spots.tsv').read_text().splitlines()}
     left,right=poses(before),poses(after)
     rows=[]
     images=[]
-    for key,title in VIEWS.items():
-        if left.get(key)!=right.get(key):
+    keys = list(VIEWS)
+    if architecture:
+        first = ['MineWindow','Class101','Mining','Lunan','PortalD']
+        keys = first + [k for k in keys if k not in first]
+    for key in keys:
+        title = VIEWS[key]
+        if left.get(key)!=right.get(key) and key not in {'Xiaoxiang','Lunan','Mining','Courts','MineWindow'}:
+            if architecture:
+                print('Skipping changed camera',key)
+                continue
             raise ValueError('Render both versions using the same spots.tsv for '+key)
         files=[d/'previews'/(key+'.png') for d in (before,after)]
         a,b=map(measure,files)
@@ -46,6 +54,12 @@ def pairs(before,after,out):
     out.mkdir(parents=True,exist_ok=True)
     (out/'comparison.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf8')
     template=Path(__file__).with_name('compare.html').read_text(encoding='utf8')
+    if architecture:
+        template=(template.replace('自然色版','建筑细化版').replace('上一版','自然色版')
+                  .replace('三校区方块模型对比','三校区建筑细节对比')
+                  .replace('平均色度取自 Oklab 色彩空间，跳过纯天空背景，每隔 4 像素取样。数值越低，颜色越接近灰色。',
+                           '采矿楼近景可看窗框和窗台。切换到教室看半砖桌板、支脚和座椅。预览采用材质均色，建筑细化版额外计算构件形状与钢窗装饰。')
+                  .replace('<output id="metric">','<output id="metric" hidden>'))
     page=template.replace('/*VIEWS*/',json.dumps(rows,ensure_ascii=False)).replace('/*IMAGES*/',json.dumps(images))
     (out/'对比.html').write_text(page,encoding='utf8')
 
@@ -54,5 +68,6 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for name in ('before','after','out'):
         parser.add_argument(name,type=Path)
+    parser.add_argument('--architecture',action='store_true',help='Compare natural and architectural builds')
     a=parser.parse_args()
-    pairs(a.before,a.after,a.out)
+    pairs(a.before,a.after,a.out,a.architecture)

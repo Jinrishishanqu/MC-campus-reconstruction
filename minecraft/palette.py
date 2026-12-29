@@ -72,6 +72,14 @@ FIXED = {
     'black_concrete': 'tyre lineblack display',
 }
 LOCK = {k:b for b,keys in FIXED.items() for k in keys.split()}
+LOCK.update(steelrod='waxed_exposed_copper', spheremetal='iron_block',
+            booksteel='polished_andesite', mineral='stone', minedesk='birch_planks',
+            minegranite='polished_diorite', steelframe='iron_block',
+            minetile='bricks', capred='bricks', ridgeclay='bricks',
+            oiltile='deepslate_tiles', darktile='deepslate_tiles',
+            acwhite='smooth_quartz', windowrail='polished_andesite',
+            resglass='gray_stained_glass', earthpane='gray_stained_glass',
+            creambrick='quartz_bricks')
 
 # Restrict the search by use. For instance a blackboard and a green roof
 # can be close in colour but horizontal board seams don't belong on glass.
@@ -95,6 +103,17 @@ SPRITE = {'smooth_quartz':'quartz_block_side','smooth_sandstone':'sandstone_top'
           'bamboo_block':'bamboo_block','smooth_quartz_slab':'quartz_block_side'}
 for wood in SLABS[:-1]:
     SPRITE[wood]=wood.removesuffix('slab')+'planks'
+for name,full in {'stone_brick':'stone_bricks','brick':'bricks','deepslate_tile':'deepslate_tiles',
+                  'dark_prismarine':'dark_prismarine','polished_tuff':'polished_tuff',
+                  'polished_diorite':'polished_diorite','polished_andesite':'polished_andesite',
+                  'smooth_quartz':'smooth_quartz','stone':'stone',
+                  'oak':'oak_planks','spruce':'spruce_planks','dark_oak':'dark_oak_planks',
+                  'birch':'birch_planks'}.items():
+    for suffix in ('stairs','slab'):
+        SPRITE[name+'_'+suffix]=SPRITE.get(full,full)
+for b in ['glass','gray_stained_glass','light_gray_stained_glass']:
+    SPRITE[b+'_pane']=b
+SPRITE['oak_door']='oak_door_bottom'
 
 
 def linear(c):
@@ -188,7 +207,8 @@ def target(rgb):
 
 
 def assign(model, jar, out):
-    names=set(DECOR+SLABS+list(FIXED)+['iron_bars','stone','gray_stained_glass'])
+    names=set(DECOR+SLABS+list(FIXED)+['iron_bars','stone','gray_stained_glass','oak_door'])
+    names.update(k for k in SPRITE if k.endswith(('_pane','_stairs','_slab')))
     sw=swatches(jar,names)
     cache,blocks,report={},{},{}
     values={k:lab(v[0]) for k,v in sw.items()}
@@ -218,6 +238,6 @@ def colors(out,sw):
     # stored blocks are independent: no colour grading after the render.
     lines=[]
     for b,(rgb,opacity,_) in sw.items():
-        transparent=b.endswith('glass') or b=='water'
+        transparent=b.endswith(('glass','_pane')) or b=='water'
         lines.append(f'{b} {hexrgb(srgb(rgb))} {opacity if transparent else 1.:.4f}\n')
     (out/'colors.txt').write_text(''.join(lines),encoding='ascii')

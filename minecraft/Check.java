@@ -33,6 +33,7 @@ public class Check {
     static final LevelHeightAccessor height=LevelHeightAccessor.create(-64,384);
     static final LongAdder chunks=new LongAdder();
     static final LongAdder[] counts=new LongAdder[65536];
+    static final ConcurrentMap<BlockState,LongAdder> decoded=new ConcurrentHashMap<>();
     static final Set<String> verified=ConcurrentHashMap.newKeySet();
     static final Map<Long,List<Landing>> landings=new HashMap<>();
     static PalettedContainerFactory factory;
@@ -130,6 +131,7 @@ public class Check {
         boolean first=true;
         long[] histogram=new long[counts.length];
         var stateIds=new IdentityHashMap<BlockState,Integer>();
+        var exact=new IdentityHashMap<BlockState,long[]>();
         int[] tops=new int[256],floors=new int[256],bare=new int[256];
         for (int i=0;i<1024;i++) {
             int loc=index.getInt(i*4);
@@ -160,6 +162,7 @@ public class Check {
                 for(int j=0;j<4096;j++) {
                     var state=section.getBlockState(j&15,j>>8,(j>>4)&15);
                     if(state.isAir()) continue;
+                    exact.computeIfAbsent(state,k->new long[1])[0]++;
                     Integer id=stateIds.get(state);
                     if(id==null) {
                         id=BuiltInRegistries.BLOCK.getId(state.getBlock());
@@ -190,6 +193,7 @@ public class Check {
             chunks.increment();
         }
         require(used.cardinality()*4096==buf.length,path);
+        exact.forEach((s,n)->decoded.computeIfAbsent(s,k->new LongAdder()).add(n[0]));
         for(int k=0;k<histogram.length;k++) if(histogram[k]!=0)counts[k].add(histogram[k]);
     }
     public static void main(String[] args) throws Exception {
@@ -207,6 +211,17 @@ public class Check {
         require(verified.size()==landings.values().stream().mapToInt(List::size).sum(),verified);
         var lines=Files.readAllLines(base.resolve("blocks.tsv"));
         if(!sample) {
+            Path stateTable=base.resolve("states.tsv");
+            if(Files.exists(stateTable)) {
+                var expected=new TreeMap<String,Long>();
+                for(String line:Files.readAllLines(stateTable)) {
+                    String[] pair=line.split("\t");
+                    expected.put(pair[0],Long.parseLong(pair[1]));
+                }
+                decoded.forEach((s,n)->require(Objects.equals(expected.remove(s.toString()),n.sum()),s+" decoded "+n));
+                require(expected.isEmpty(),expected);
+                System.out.println("Verified "+decoded.size()+" distinct block states and exact counts.");
+            }
             require(chunks.sum()==Long.parseLong(lines.getFirst().split(" ")[0]),chunks);
             for(String row:lines.subList(1,lines.size())) {
                 String[] p=row.split("\t");

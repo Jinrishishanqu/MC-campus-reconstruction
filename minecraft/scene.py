@@ -23,6 +23,8 @@ def write_scene(src, out, views, instance):
     data = json.loads(views.read_bytes())
     assert data['sha256'] == model.digest
     materials = assign(model,instance/(instance.name+'.jar'),out)
+    from fittings import write_blueprints
+    replaced = write_blueprints(model, ids, materials, out)
     roles = Counter(n['extras']['role'] for n in nodes)
     units = {(n['extras']['parent_osm'], n['extras']['storey']) for n in nodes
              if n['extras']['role']=='inside'}
@@ -57,6 +59,13 @@ def write_scene(src, out, views, instance):
                 role='canopy'
             label(role)
             family=e.get('family','')
+            if i in replaced:
+                family = 'gdpc_'+family
+            elif not family and role=='inside' and '梯' in e.get('part','') and '电梯' not in e['part']:
+                family='flight'
+            elif not family and role in ('fitting','detail','building') and (
+                    e.get('mine_steps') or any(k in n['name'] for k in ('阶梯','台阶','梯道','踏步','石阶'))):
+                family='outdoorsteps'
             if role=='inside' and e.get('part','').startswith('活动室 · ') and e.get('seat_count') in (8,16):
                 family='clubtable'
             label(family)

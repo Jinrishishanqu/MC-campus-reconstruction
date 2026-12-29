@@ -26,6 +26,12 @@ public class Campus {
     static final class Chunk {
         final int x,z;
         final char[][] sections = new char[24][];
+        // Optional exact states per section, separate from material and priority.
+        char[][] states;
+        int state(int section, int index) {
+            if (states==null || states[section]==null) return 0;
+            return states[section][index];
+        }
         // Store one grade per column separately. Never fill a building to its roof.
         final int[] terrain = new int[256];
         final short[] lower = new short[256];
@@ -99,13 +105,21 @@ public class Campus {
             if (p<=32) mode=GROUND;
         }
         if (role.equals("underpass") && name.equals("road")) mode=TUNNEL;
-        if (role.equals("inside") && family.isEmpty()) mode=INTERIOR;
+        if (role.equals("inside") && (family.isEmpty() || family.equals("flight"))) mode=INTERIOR;
+        if (family.equals("flight") && (name.equals("creamfloor") || name.equals("nonslip"))) p=112;
+        if (family.equals("outdoorsteps") && switch(name) {
+            case "stone","paver","tile","creamfloor","nonslip","mineplinth","gymapron" -> true;
+            default -> false;
+        }) p=113;
         if (b==WATER && mode!=GROUND) p=68;
         if (block.endsWith("glass")) p=145;
         if (line && mode!=GROUND) p=125;
         if (block.equals("sea_lantern") || block.endsWith("froglight")) p=155;
         if (block.endsWith("_log")) p=50;
-        if (name.equals("roof") || name.equals("ylroof")) p=114;
+        if (switch(name) {
+            case "roof","ylroof","roofgrey","minetile","oiltile","darktile","tealtile" -> true;
+            default -> false;
+        }) p=114;
         boolean trace=line || block.endsWith("_log") || p==155
                 || name.equals("netpost") || name.equals("steelrod") || name.equals("bamboostem");
         return new Paint((p<<8)|b,mode,trace);
@@ -220,6 +234,9 @@ public class Campus {
                 Part[] mesh=meshes[in.readInt()];
                 String role=in.readUTF(), family=in.readUTF();
                 for (int l=0;l<12;l++) m[l]=in.readDouble();
+                boolean fitted=family.startsWith("gdpc_");
+                if (fitted) family=family.substring(5);
+                if (fitted && !Details.window(family)) continue;
                 if(family.equals("light")) {
                     lamp(mesh,m);
                     for (Part part:mesh) faces+=part.index.length/3;
@@ -237,6 +254,9 @@ public class Campus {
                 boolean window=Details.window(family);
                 if(window)details.windows++;
                 for (Part part:mesh) {
+                    if(fitted && (part.block.endsWith("glass") || family.equals("mineframe") ||
+                            (family.equals("academicwindow") && !(part.key.equals("linen") || part.key.equals("alcove")))))
+                        continue;
                     Paint mat=material(role,family,part.key,part.block);
                     if(window)mat=new Paint(mat.code,WINDOW,false);
                     String top=Details.tabletop(family,part.key);
@@ -324,7 +344,7 @@ public class Campus {
         for(int v=(int)floor(z)-radius;v<=(int)floor(z)+radius;v++)
         for(int h=(int)round(y)-3;h<=(int)round(y)+3;h++) {
             int b=get(u,h-1,v);
-            if (b==0 || b==WATER || blocks.get(b).endsWith("_leaves") || blocks.get(b).endsWith("_slab")) continue;
+            if (b==0 || b==WATER || !Architecture.support(b)) continue;
             if (get(u,h,v)!=0 || get(u,h+1,v)!=0) continue;
             double dist=pow(u+.5-x,2)+pow(v+.5-z,2)+3*pow(h-y,2);
             if (get(u,h+2,v)!=0) dist+=3;
@@ -334,7 +354,7 @@ public class Campus {
                 for(int j=1;j<=min(6,2*len);j++) {
                     double f=.5*j/len;
                     int k=get((int)floor(u+.5+f*dx),(int)floor(h+1.62+(target[2]-h-1.62)*f),(int)floor(v+.5+f*dz));
-                    if(k!=0 && !blocks.get(k).endsWith("glass") && !blocks.get(k).endsWith("_slab")) {
+                    if(k!=0 && !blocks.get(k).endsWith("glass") && !blocks.get(k).endsWith("_pane") && !blocks.get(k).endsWith("_slab")) {
                         dist+=5*(7-j); break;
                     }
                 }
@@ -369,11 +389,13 @@ public class Campus {
         Files.createDirectory(out);
         readScene(source.resolve("scene.bin"));
         finishTerrain();
+        Architecture.apply(source,out);
         views(source,out);
         Files.write(out.resolve("palette.txt"),blocks);
         Survey.test(source,out);
         if (args.length==2) {
             Region.write(out,chunks);
+            Trim.write(out);
             Preview.render(source,out);
         }
     }

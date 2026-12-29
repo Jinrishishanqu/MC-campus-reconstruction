@@ -69,8 +69,9 @@ def summarize(model,files):
                 mean_reprojection_px=round(model.compute_mean_reprojection_error(),3))
 
 
-def run(folder,out,scene,loose,prior=None):
-    files=photos(folder,scene)
+def run(folder,out,scene,loose,prior=None,*,files=None):
+    if files is None:
+        files=photos(folder,scene)
     target=out/scene
     target.mkdir(exist_ok=True,parents=True)
     db=target/'features.db'

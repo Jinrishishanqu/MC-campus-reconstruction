@@ -42,6 +42,13 @@ def parser():
     a = commands.add_parser("queue", help="查看跨批次累积和待补证据")
     a.add_argument("--target")
     a.add_argument("--share", action="store_true", help="仅统计经确认可发给模型的照片")
+    commands.add_parser("doctor", help="检查本机环境，不显示密钥")
+    a = commands.add_parser("tool", help="单独检查一组照片的计算机视觉结果")
+    a.add_argument("tool", choices=("match", "sfm", "depth", "hybrid", "plane"))
+    a.add_argument("target")
+    a.add_argument("--section")
+    a.add_argument("--series")
+    a.add_argument("--refresh", action="store_true")
     return p
 
 
@@ -72,6 +79,12 @@ def execute(s, a):
         return assign(s, a.photo, a.target, a.area, a.section, a.series, consent=a.cleared)
     if a.cmd == "queue":
         return [g for g, _ in groups(s, a.target, a.share)]
+    if a.cmd == "doctor":
+        from .tools import describe
+        return describe()
+    if a.cmd == "tool":
+        from .tools import examine
+        return examine(s, a.tool, a.target, a.section, a.series, a.refresh)
     raise ValueError(a.cmd)
 
 

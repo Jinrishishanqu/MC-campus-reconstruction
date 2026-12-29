@@ -59,8 +59,9 @@ def prepare(path,w,h):
 
 
 @torch.inference_mode()
-def experiment(net,folder,out,scene,w,h):
-    files=photos(folder,scene)
+def experiment(net,folder,out,scene,w,h,*,files=None):
+    if files is None:
+        files=photos(folder,scene)
     frames,scale,original=zip(*(prepare(folder/f,w,h) for f in files))
     x=torch.tensor(np.stack(frames),dtype=torch.float32,device='cuda')/255.
     x=(x-x.new_tensor([.485,.456,.406]))/x.new_tensor([.229,.224,.225])
@@ -83,7 +84,7 @@ def experiment(net,folder,out,scene,w,h):
     return record
 
 
-def main(args):
+def main(args,*,files=None):
     torch.manual_seed(20261227)
     torch.set_num_threads(4)
     assert torch.cuda.is_available(),'CUDA not available'
@@ -100,7 +101,7 @@ def main(args):
         net=network(args.weights).cuda()
         args.out.mkdir(parents=True,exist_ok=True)
         for s in args.sets:
-            meta['scenes'].append(experiment(net,args.images,args.out,s,*args.size))
+            meta['scenes'].append(experiment(net,args.images,args.out,s,*args.size,files=files))
             meta['peak_allocated_mib']=round(torch.cuda.max_memory_allocated()/2**20,1)
             meta['peak_reserved_mib']=round(torch.cuda.max_memory_reserved()/2**20,1)
             (args.out/'summary.json').write_text(json.dumps(meta,indent=2)+'\n',encoding='utf-8')

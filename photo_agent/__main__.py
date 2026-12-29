@@ -1,0 +1,91 @@
+"""三校区照片入库、增量建模与版本管理。运行一次即退出。"""
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+from .catalog import Index, initialize, show, stats
+from .intake import assign, groups, ingest
+from .store import Store, DEFAULT_HOME
+
+
+def parser():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--home", type=Path, default=DEFAULT_HOME, help="本地档案目录")
+    commands = p.add_subparsers(dest="cmd", required=True)
+    commands.add_parser("init", help="从发布版建立基线与对象档案")
+    commands.add_parser("status", help="列出建模与收图统计")
+    a = commands.add_parser("find", help="按关键字、校区或米制东、北坐标查对象")
+    a.add_argument("text", nargs="?", default="")
+    a.add_argument("--kind", choices=("building", "terrain", "road", "route"))
+    a.add_argument("--campus", choices=("YL", "XX", "LN", "LINK"))
+    a.add_argument("--near", nargs=2, type=float)
+    a.add_argument("--limit", type=int, default=25)
+    a = commands.add_parser("show", help="查看单栋档案、路线或地块")
+    a.add_argument("target")
+    a = commands.add_parser("photos", help="按状态查看归档与定位提示")
+    a.add_argument("--state")
+    a.add_argument("--limit", type=int, default=30)
+    a = commands.add_parser("ingest", help="摄入照片目录或单个文件")
+    a.add_argument("folder", type=Path)
+    for name in ("target", "area", "section", "series"):
+        a.add_argument("--" + name)
+    a.add_argument("--cleared", action="store_true", help="确认本批照片已脱敏且获准发送给选用的模型服务")
+    a = commands.add_parser("assign", help="人工纠正对象归属或变更 API 授权")
+    a.add_argument("photo")
+    a.add_argument("target")
+    a.add_argument("area", choices=("exterior", "interior", "road", "terrain"))
+    a.add_argument("--section", default="")
+    a.add_argument("--series")
+    a.add_argument("--cleared", action=argparse.BooleanOptionalAction, default=None)
+    a = commands.add_parser("queue", help="查看跨批次累积和待补证据")
+    a.add_argument("--target")
+    a.add_argument("--share", action="store_true", help="仅统计经确认可发给模型的照片")
+    return p
+
+
+def execute(s, a):
+    if a.cmd == "init":
+        return initialize(s)
+    if a.cmd == "status":
+        return stats(s)
+    if a.cmd == "find":
+        if a.near:
+            rows = Index(s).nearby(*a.near, limit=200, kind=a.kind)
+        else:
+            rows = [dict(r) for r in s.db.execute("SELECT id,kind,campus,name FROM targets ORDER BY name")]
+        return [r for r in rows if (not a.campus or a.campus == r["campus"])
+                and (not a.kind or a.kind == r["kind"])
+                and a.text.casefold() in (r["id"] + " " + r["name"]).casefold()][:a.limit]
+    if a.cmd == "show":
+        return show(s, a.target)
+    if a.cmd == "photos":
+        return [dict(id=r["hash"][:16], batch=r["batch"], target=r["target"], state=r["state"], source=r["source"],
+                     area=r["area"], section=r["section"], consent=bool(r["consent"]),
+                     issues=json.loads(r["quality"])["warnings"], hints=json.loads(r["hints"])[:4])
+                for r in s.db.execute("SELECT * FROM photos WHERE (? IS NULL OR state=?) ORDER BY rowid DESC LIMIT ?",
+                                      (a.state, a.state, a.limit))]
+    if a.cmd == "ingest":
+        return ingest(s, a.folder, cleared=a.cleared, target=a.target, area=a.area, section=a.section, series=a.series)
+    if a.cmd == "assign":
+        return assign(s, a.photo, a.target, a.area, a.section, a.series, consent=a.cleared)
+    if a.cmd == "queue":
+        return [g for g, _ in groups(s, a.target, a.share)]
+    raise ValueError(a.cmd)
+
+
+def main():
+    args = parser().parse_args()
+    try:
+        with Store(args.home, args.cmd == "init") as s:
+            result = execute(s, args)
+        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    except (ValueError, OSError, sqlite3.Error, RuntimeError) as exc:
+        print(f"处理未完成  {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

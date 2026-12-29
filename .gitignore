@@ -40,6 +40,10 @@
 *.blend[0-9]
 *.db
 *.sqlite*
+*.heif
+*.avif
+*.bmp
+**/manifest.private.json
 *.mca
 *.mcr
 level.dat*

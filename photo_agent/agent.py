@@ -19,7 +19,7 @@ from .review import compare, project
 from .store import digest, dump, now, json_file
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 5
+VERSION = 7
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -236,13 +236,16 @@ def propose(api, group, context, view, data, tools, images, frames, feedback="")
 
 
 def review(api, context, images, change, folder, holdout, op):
-    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis", "profile")}
+    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis", "profile", "aperture")}
     prompt = ("你负责独立复核局部改动。先从实拍判断实际位置、可见几何、数量、比例，再比较同机位改前和改后。"
               "核查照片是否支持新增构件和朝向，室内穿墙、悬空、遮挡、道路错层、坡度和水岸有无问题。"
               "比较图是简化材质正交投影，不能作颜色验收。橙色是变化像素，地形俯视图橙蓝分别表示抬升和降低，黄线为平移。"
               "至少引用两张独立实拍编号 evidence。未验证位置或过度推断应 hold，实拍与候选矛盾应 reject。"
               "只有能清楚证实改善才 accept，且 issues 须为空。confidence 为 0 至 1，reason 写可复核的观察。"
               "\n对象 " + dump(context) + "\n拟议操作 " + dump(op) + "\n程序检查 " + dump(facts))
+    if "reprojection" in change:
+        prompt += ("\nreprojection 是构件实际投回画面的检查。uv 为投影的四角，observed 来自提案，"
+                   "sides 是上右下左四边的边缘支持比例。重复线条可能误导，须另核照片。")
     if holdout:
         prompt += f"\n最后一张实拍 {len(images)-1} 为未供建模者使用的留出图，必须引用并核查。"
     extra = [(label, (folder/(name+".png")).read_bytes())
@@ -275,6 +278,10 @@ def reserve(rows):
     return [*rows[:pos], *rows[pos+1:], rows[pos]], True
 
 
+def evidence_state(rows):
+    return digest([(r["hash"], r["meta"], r["quality"], r["source"]) for r in rows])
+
+
 def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     target = store.target(group["target"])
     if target["kind"] in ("road", "route") and store.get("head") != "base":
@@ -303,6 +310,7 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
             frames = job["data"]["registration"]
             break
     feedback = ""
+    measuring = False
     for attempt in range(2):
         choice = propose(api, group, ctx, view, data, tools, imgs, frames, feedback)
         summary["proposal"] = choice
@@ -322,14 +330,21 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
             else:
                 if op["kind"] == "resize" and op["face"] not in [v["node"] for v in data["windows"]]:
                     raise ValueError("只能调整已列明的标准窗洞")
+                measuring = bool(op["measurements"])
                 if any(m["index"] not in indices for m in op["measurements"]):
                     raise ValueError("量测必须引用本组实拍")
                 change = building.build(prospective, target, group["area"], group["section"], op, frames)
             comparison = compare(scene, prospective, group, change, folder)
+            if measuring:
+                from .reprojection import verify
+                held = (rows[-1], checked_jpeg(store, rows[-1])) if holdout else None
+                change["reprojection"] = verify(change["aperture"], frames, op["measurements"], imgs, held)
+                summary["reprojection"] = change["reprojection"]
         except ValueError as exc:
             feedback = dump(dict(error=str(exc), operation=op))
             summary.setdefault("rejected_geometry", []).append(str(exc))
-            if attempt == 0:
+            # Never feed holdout observations back to the model for a second try.
+            if attempt == 0 and not measuring:
                 continue
             return dict(summary, status="reject", reason=str(exc)), None
         # The reviewer sees the evidence and the two actual renders, never the planner's justification.
@@ -341,10 +356,11 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
         auto = (change["calibrated"] and holdout and choice["confidence"] >= .94 and
                 checked["confidence"] >= .94 and all(r["source"] in ("manifest", "manual") for r in rows)
                 and change["kind"] in ("window", "panel", "grade") and
-                max(change.get("before_m", [0])) <= .20 and all(r["source"] != "vision" for r in rows))
+                (is_land or change.get("reprojection", {}).get("independent", False)) and
+                max(change.get("before_m", [0])) <= .20)
         item = dict(summary, group=group, photos=[r["hash"] for r in rows], holdout=holdout, change=change,
                     comparison=comparison, auto=auto, survey=points,
-                    evidence_state=digest([(r["hash"], r["meta"], r["quality"], r["source"]) for r in rows]))
+                    evidence_state=evidence_state(rows))
         return dict(summary, status="qualified", auto=auto), (item, prospective)
     raise ValueError("候选生成失败")
 
@@ -391,7 +407,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
     done = set()
     for rev, manifest in versions.lineage(store, head):
         for item in manifest["changes"]:
-            done.update(item["photos"])
+            g = item["group"]
+            done.add((g["target"], g["area"], g["section"], g["series"], item["evidence_state"]))
     if api.external:
         report["private_excluded"] = store.db.execute(
             "SELECT count(*) FROM photos WHERE state IN ('ready','unassigned') AND consent=0").fetchone()[0]
@@ -433,7 +450,9 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
             report["decisions"].append(dict(group=group, status="accumulate", reason=group["hold"]))
             continue
         for batch in chunks(rows, 8):
-            if all(p["hash"] in done for p in batch):
+            accepted = (group["target"], group["area"], group["section"], group["series"],
+                        evidence_state(reserve(batch)[0]))
+            if not refresh and accepted in done:
                 report["cached"] += 1
                 continue
             keys = [p["hash"] for p in batch]

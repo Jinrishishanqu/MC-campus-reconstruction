@@ -126,21 +126,35 @@ def _clear(scene, key, floor, center, x, y, w, d, h):
             raise ValueError("室内构件与原墙体或家具相交")
 
 
-def _contact(scene, key, origin, x, y, width, h, opening=False):
-    pieces = []
+def _contact(scene, key, origin, x, y, width, h, kind):
+    pieces, glass = [], []
     rect = np.stack([origin[:2]-max(2, width*.6), origin[:2]+max(2, width*.6)])
     for e, mat, t in scene.crop(rect, {"building", "fitting", "inside", "fenestration"}):
         if e.get("parent_osm", e.get("osm")) != key:
             continue
         q = (t-origin) @ np.stack((x, UP, -y)).T
-        if opening and ("glass" in mat or mat == "tinted") and intersects_box(
+        transparent = "glass" in mat or mat == "tinted"
+        if kind == "window" and transparent and intersects_box(
                 q-[0, h*.5, 0], np.array([width*.5, h*.5, .95])):
             raise ValueError("该区域已有玻璃，不能叠加第二扇窗，请核对原窗洞")
         near = (q[:, :, 2].min(1) < 1.5) & (q[:, :, 2].max(1) > -1.5)
         if near.any():
             pieces.append(q[near])
-    return samples(np.concatenate(pieces) if pieces else [],
-                   [[k*width, h*.5] for k in (-.4, 0, .4)])
+            if transparent:
+                glass.append(q[near])
+    t = np.concatenate(pieces) if pieces else []
+    if kind == "awning":
+        # Probe the two bracket seats, not just the broad top slab. A glazed
+        # opening with masonry behind the pane is still an invalid attachment.
+        positions = [[side*width+offset, h*vertical] for side in (-.37, .37)
+                     for offset in (-min(.055, width*.04), 0., min(.055, width*.04)) for vertical in (.1, .3, .5)]
+        seats = samples(t, positions)
+        if not np.isfinite(seats).all() or np.ptp(seats) > .04:
+            raise ValueError("找不到两个同平面的雨棚支撑位置")
+        if glass and (samples(np.concatenate(glass), positions) >= seats-.015).any():
+            raise ValueError("雨棚支撑落在玻璃上，需核对真实挂点")
+        return seats
+    return samples(t, [[k*width, h*.5] for k in (-.4, 0, .4)])
 
 
 def _unit(new, k, origin, x, y, size, m):
@@ -254,7 +268,7 @@ def build(scene, target, area, section, op, frames=()):
                 raise ValueError("构件支脚下方没有本层楼板")
             _clear(scene, key, section, center, x, y, w, d, h)
         else:
-            contact = _contact(scene, key, center, x, y, w, h, opening=kind == "window")
+            contact = _contact(scene, key, center, x, y, w, h, kind)
             hit = contact[np.isfinite(contact)]
             if len(hit) < 2 or max(abs(hit)) > 1.5 or np.ptp(hit) > .7:
                 raise ValueError("没有可稳定挂接的实际墙面")
@@ -263,10 +277,14 @@ def build(scene, target, area, section, op, frames=()):
             center -= y*(np.median(hit)+d/2-.008)
         _unit(new, kind, center, x, y, (w, d, h), op["material"])
     bounds = new.bounds()
+    extra = {}
+    if calibrated:
+        from .reprojection import rectangle
+        extra["aperture"] = rectangle(center+y*(d*.5-.008)+UP*(h*.5), x, w, h)
     for prev in scene.additions:
         if prev.extras.get("parent_osm") == key and intersects(prev.bounds(), bounds):
             raise ValueError("与已生成构件包围盒重叠，需重新分组或定位")
     scene.additions.append(new)
     scene.ids.add(stamp)
     return dict(kind=kind, bounds=bounds.round(4).tolist(), center=bounds.mean(0).round(4).tolist(),
-                axis=x.tolist(), calibrated=calibrated, changed=count, size=[w, d, h], part=stamp)
+                axis=x.tolist(), calibrated=calibrated, changed=count, size=[w, d, h], part=stamp, **extra)

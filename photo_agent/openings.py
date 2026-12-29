@@ -4,6 +4,7 @@ import json
 import numpy as np
 
 from .scene import normalized, intersects
+from .reprojection import rectangle
 from model import enu
 
 # campus/envelope.py section(). Reject unknown and balcony profiles.
@@ -86,8 +87,9 @@ def resize(scene, target, op, stamp, measurement=None):
     start = PITCH*level
     size = np.array([width*sx, (TOP-SILL)*sy])
     center = enu(m.linear[i] @ np.array([0, start+(SILL+TOP)/2, -.206])+m.offset[i])
+    opening = np.array([origin[0], origin[1], center[2]])
     if measurement is not None:
-        if np.linalg.norm(np.array(measurement[:3])-center) > .19:
+        if np.linalg.norm(np.asarray(measurement[:3])-opening) > .19:
             raise ValueError("量测中心与指定窗洞不一致")
         factor = np.asarray(measurement[3:])/size
     else:
@@ -127,4 +129,4 @@ def resize(scene, target, op, stamp, measurement=None):
     return dict(kind="resize", bounds=bounds.tolist(), calibrated=measurement is not None,
                 node=i, center=center.tolist(), axis=axis.tolist(), part=stamp, changed=1,
                 sill_m=round(float(candidates[level]), 3), original=size.round(4).tolist(),
-                size=(size*factor).round(4).tolist())
+                size=(size*factor).round(4).tolist(), aperture=rectangle(opening, axis, *(size*factor)))

@@ -186,12 +186,27 @@ function downloadNotes(){
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  $("importGuide").hidden=false
 }
+function projectionViews(c){
+ if(!c.projection?.views)return ""
+ const poly=(points,color,width,pattern="none")=>{
+  const coords=points.map(([x,y])=>(1000*Number(x))+","+(1000*Number(y))).join(" ")
+  return '<polygon fill="none" points="'+coords+'" stroke="'+color+'" stroke-width="'+width+'" stroke-dasharray="'+pattern+'" vector-effect="non-scaling-stroke"/>'
+ }
+ const plots=c.projection.views.map(v=>{
+  const p=photosById.get(c.ids[v.index])
+  if(!p||p.state==="withheld")return ""
+  const outline=poly(v.uv,"#19363a",4)+poly(v.uv,"#3cf9cf",2)+(v.observed?poly(v.observed,"#ffb653",2,"5 7"):"")
+  return '<figure><div style="position:relative;line-height:0"><img loading="lazy" alt="图 '+v.index+'" src="'+photoURL(p)+'"><svg style="position:absolute;inset:0;width:100%;height:100%" viewBox="0 0 1000 1000" preserveAspectRatio="none">'+outline+'</svg></div>'+
+   '<figcaption>图 '+v.index+(v.holdout?' · 留出':' · 最大误差 '+esc(v.max_px)+' px')+'<br>四边支持 '+v.sides.map(x=>Math.round(x*100)+"%").join(" · ")+'</figcaption></figure>'
+ })
+ return '<details><summary>在照片上复核几何投影</summary><p class="muted">青线为模型边界，橙色虚线为提案量测的四角。支持比例按上、右、下、左排列，误差使用检查分辨率。</p><div class="visuals">'+plots.join("")+'</div><p>'+esc(c.projection.note)+'</p></details>'
+}
 function evidenceGrid(c){
  const items=c.ids.map((k,i)=>{
   const p=photosById.get(k)
   return p&&p.state!=="withheld"?'<div>'+photoLink(p)+tag("图 "+i+(c.holdout&&i===c.ids.length-1?" · 留出":"")+(c.cited.includes(i)?" · 引用":""),c.cited.includes(i)?"":"dim")+'</div>':""
  })
- return '<details><summary>查看照片证据</summary><div class="proof">'+items.join("")+'</div></details>'
+ return projectionViews(c)+'<details><summary>查看照片证据</summary><div class="proof">'+items.join("")+'</div></details>'
 }
 function previews(prefix){
  return '<div class="visuals">'+[["before","改动前"],["after","试建结果"],["delta","变化区域"]].map(([k,l])=>{

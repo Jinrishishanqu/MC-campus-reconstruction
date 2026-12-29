@@ -33,6 +33,7 @@ def records(store):
                                 review=entry["review"].get("reason", "未记录说明"), evidence=len(entry["photos"]),
                                 ids=entry["photos"], holdout=entry.get("holdout", False),
                                 cited=entry["review"].get("evidence", []),
+                                projection=entry["change"].get("reprojection"),
                                 preview=f"versions/{rev}/review-{i+1}/"))
         revisions.append(dict(**row, active=rev in active, verified=verified, changes=details,
                               routes=document.get("affected_routes", []), model=document.get("model"),
@@ -78,6 +79,7 @@ def records(store):
                     and all(photo_by_id.get(k, {}).get("state", "withheld") != "withheld" for k in d.get("photos", []))):
                 reviews.append(dict(target=g["target"], section=g["section"], status=d["status"],
                                     date=doc["created"][:10], reason=comment, ids=d.get("photos", []),
+                                    projection=d.get("reprojection"),
                                     preview=path.parent.name+"/"+sub+"/", holdout=d.get("holdout", False),
                                     cited=d.get("review", {}).get("evidence", []) if "preview" in d else []))
             if len(recent[g["target"]]) < 4:
@@ -109,7 +111,7 @@ def records(store):
         "SELECT time,subject FROM events WHERE kind='annotate' ORDER BY n DESC LIMIT 5")]
     return dict(base=store.get("base"), generated=now(), head=head, objects=objects, photos=photos, queue=queue,
                 jobs=jobs, versions=revisions, reviews=reviews, notes=notes, campuses=CAMPUS, batches=batches,
-                references=store.get("references"))
+                references=store.get("references"), notice=store.get("notice", ""))
 
 
 def generate(store):

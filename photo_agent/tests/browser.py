@@ -9,7 +9,10 @@ from playwright.sync_api import sync_playwright
 
 def mark(page, shots, width):
     """Interact with a draft only. The downloaded file never changes the photo store."""
-    button = page.locator("#photos button[data-edit]").first
+    # Use a building photo. Moving a road survey to a building must fail.
+    buildings = page.locator("#photos .card").filter(has=page.locator(
+        'button[data-object^="way/"],button[data-object^="relation/"]'))
+    button = buildings.locator("button[data-edit]").first
     if not button.count():
         return
     button.click()
@@ -91,6 +94,14 @@ def check(path, shots):
                     page.locator("#historyPage img").first.evaluate("img=>img.decode()")
                     if shots:
                         page.screenshot(path=shots / f"review{width}.png")
+                projected = page.locator("#historyPage details").filter(has_text="在照片上复核几何投影")
+                if projected.count():
+                    projected.first.locator("summary").click()
+                    assert projected.first.locator("svg").count() >= 2
+                    projected.first.locator("img").first.evaluate("img=>img.decode()")
+                    assert projected.first.locator("svg polygon").count() >= 4
+                    if shots:
+                        projected.first.screenshot(path=shots/f"projection{width}.png")
                 assert "基线" in page.locator("#historyPage").inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth") <= width+1
                 page.close()

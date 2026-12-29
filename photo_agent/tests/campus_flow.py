@@ -41,11 +41,36 @@ def survey_for(key):
 
 def part(**kwargs):
     return dict(dict(kind="awning", face=0, along=24.1, width=2., height=.25, depth=.8,
-                     up=2.6, inset=0., copies=1, pitch=0., material="metal", measurements=[]), **kwargs)
+                     up=4.1, inset=0., copies=1, pitch=0., material="metal", measurements=[]), **kwargs)
 
 
 def resize():
     return part(kind="resize", face=1671, height=1.08, width=1.11, up=5.133, along=0., depth=0.)
+
+
+def measured_window(path, model, defaults):
+    """Known change at a real linked bay. The four phone-like views are artificial."""
+    from model import enu
+    from photo_agent.tests.test_tools import grid
+    from photo_agent.tests.test_projection import synthetic
+    i = 1671
+    origin = enu(model.offset[i])
+    axis = enu(model.linear[i][:, 0])
+    axis /= np.linalg.norm(axis)
+    center = origin+[0., 0., 34.13715-origin[2]]
+    boxes = [(.18, .48, .2, .72), (.49, .87, .39, .86), (.24, .83, .31, .75), (.13, .35, .1, .42)]
+    meta = []
+    for n, (a,b,c,d) in enumerate(boxes):
+        anchors = grid()
+        for pt in anchors:
+            u,v = pt["uv"]
+            x = ((u-a)/(b-a)-.5)*2.5002
+            z = (.5-(v-c)/(d-c))*2.6216
+            pt["xyz"] = (center+axis*x+[0, 0, z]).tolist()
+        (path/f"{n}.jpg").write_bytes(synthetic(a=a,b=b,c=c,d=d))
+        meta.append(dict(file=f"{n}.jpg", anchors=anchors, note=f"fixture-{n}"))
+    json_file(path/"manifest.json", dict(defaults=defaults, photos=meta))
+    return boxes
 
 
 def path_survey():
@@ -84,15 +109,20 @@ class Campus(unittest.TestCase):
         if target == FACADE:
             from photo_agent.tests.test_tools import grid
             defaults["anchors"] = grid()
-        json_file(f/"manifest.json", dict(defaults=defaults))
-        for i in range(4):
-            picture(f/f"{i}.jpg", seed+i)
+        if target == WINDOW:
+            self.boxes = measured_window(f, self.model, defaults)
+        else:
+            json_file(f/"manifest.json", dict(defaults=defaults))
+            for i in range(4):
+                picture(f/f"{i}.jpg", seed+i)
         self.assertEqual(ingest(self.store, f, cleared=True)["added"], 4)
 
     def test_01_registry_and_floor(self):
         self.assertEqual((self.info["counts"]["building"], self.info["parts"], self.info["levels"],
                           self.info["unplaced"]), (362, 364, 78, 2))
         before = Scene(self.model)
+        with self.assertRaisesRegex(ValueError, "玻璃"):
+            build(before.fork(), self.store.target(FACADE), "exterior", "", part(up=2.6))
         mine = self.store.target("way/218454589")
         op = part(kind="desk", along=21.3, width=1.2, height=.76, up=0., inset=3.)
         with self.assertRaisesRegex(ValueError, "相交"):
@@ -164,6 +194,11 @@ class Campus(unittest.TestCase):
                 op = (walkway() if "草地步道" in prompt else grade() if "controls" in prompt else
                       resize() if "南立面" in prompt else part(kind="desk", along=29.8, width=1.2,
                       height=.76, up=0., inset=3.) if "floor_z" in prompt else part())
+                if op["kind"] == "resize":
+                    context = json.loads(prompt.split("对象与证据 ")[1].split("\n")[0])
+                    for view in context["photos"][:2]:
+                        a,b,c,d = self.boxes[int(view["note"].split("-")[-1])]
+                        op["measurements"].append(dict(index=view["index"], corners=[[a,c],[b,c],[b,d],[a,d]]))
                 if "measurements" not in rule["operations"]["items"]["properties"]:
                     op.pop("measurements", None)
                 return response(dict(action="propose", reason="synthetic test", confidence=.96,
@@ -202,6 +237,10 @@ class Campus(unittest.TestCase):
             self.assertEqual(archive["tools"][0]["tool"], "plane")
             self.assertEqual(len(archive["tools"][0]["photos"]), 3)
             self.assertEqual(len(archive["photos"]), 4)
+            opening = next(x for x in info["changes"] if x["group"]["target"] == WINDOW)
+            self.assertTrue(opening["change"]["reprojection"]["independent"])
+            self.assertFalse(opening["auto"])
+            np.testing.assert_allclose(opening["change"]["size"], [2.5,2.622], atol=.001)
             routes = parent_routes(s, rev)
             self.assertEqual(len(routes), 45)
             self.assertTrue(routes[-1]["key"].startswith("Photo"))
@@ -221,7 +260,14 @@ class Campus(unittest.TestCase):
             self.assertTrue(all(exported.nodes[i] == self.model.nodes[i] for i in peers))
             for p, q in zip(self.model.parts(peers[0]), exported.parts(peers[0])):
                 np.testing.assert_array_equal(p.positions, q.positions)
+            # Read the exported masonry opening independently of its metadata.
+            brick = next(p for p in exported.parts(1671) if p.material == "brick")
+            middle = brick.positions[(brick.positions[:, 1] > 3.261) & (brick.positions[:, 1] < 6.519)]
+            np.testing.assert_allclose(np.ptp(middle[:, :2], axis=0)*exported.nodes[1671]["scale"][:2],
+                                       [2.5, 2.622], atol=.001)
             del exported
+            if os.environ.get("CAMPUS_TEST_REPORT"):
+                self.publish_demo(s, os.environ["CAMPUS_TEST_REPORT"])
             self.assertEqual(switch(s)["head"], "base")
             self.assertEqual(history(s)["head"], "base")
             self.assertEqual(switch(s, rev)["head"], rev)
@@ -233,3 +279,23 @@ class Campus(unittest.TestCase):
                 switch(s, other)
             self.assertEqual(s.get("head"), "base")
             self.assertEqual(sha(s.home/"base/CSU.glb"), self.info["base"]["sha256"])
+
+
+    def publish_demo(self, store, name):
+        """Keep only the offline report and its synthetic image assets on explicit request."""
+        from photo_agent.report import generate
+        import re
+        import shutil
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,48}", name):
+            raise ValueError("请给示例一个新的目录名")
+        dest = ROOT/"build"/name
+        dest.mkdir()
+        with store.transaction():
+            store.set("notice", "隔离演示　·　使用模拟测点、测试图案和模拟接口回答。几何经实际整模读写，所有试验均未进入校园正式版本。")
+        page = generate(store)
+        shutil.copyfile(page, dest/page.name)
+        for directory, pattern in [("objects", "*.jpg"), ("versions", "*.png"), ("runs", "*.png")]:
+            for p in (store.home/directory).rglob(pattern):
+                other = dest/p.relative_to(store.home)
+                other.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(p, other)

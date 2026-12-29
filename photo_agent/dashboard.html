@@ -91,6 +91,7 @@ figcaption{text-align:center;font-size:13px;color:var(--sub)}
 <div id="head"></div>
 </header>
 <div class="summary" id="summary"></div>
+<div id="notice" class="warn" style="padding:10px 24px" hidden></div>
 <main>
 <section id="mapPage">
 <aside class="frame">
@@ -119,6 +120,7 @@ const $=s=>document.getElementById(s), data=JSON.parse($("catalog").textContent)
 const kinds={building:"建筑",route:"路线剖面",road:"道路",terrain:"地形"}
 const names={ready:"可分组",poor:"质量不足",unassigned:"未定位",conflict:"归属冲突",withheld:"使用待确认",accumulate:"待积累",hold:"待补",reject:"复核退回",unchanged:"无需改动",qualified:"通过检查",candidate:"候选",declined:"已退回",accepted:"已验收",error:"执行异常",budget:"预算用完",interior:"室内",exterior:"外观",road:"道路",terrain:"地形",unknown:"未分类",grade:"地形高程",align:"路线平移",walkway:"新增步道",panel:"面板",window:"窗格",resize:"调整窗格",column:"柱",awning:"雨棚",partition:"隔墙",desk:"桌",bench:"长凳",shelf:"架子",rail:"栏杆"}
 const objects=data.objects, byId=new Map(objects.map(o=>[o.id,o]))
+if(data.notice){$("notice").hidden=false;$("notice").textContent=data.notice}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))
 const label=k=>esc(names[k]||k)
 const tag=(s,cls="")=>'<span class="tag '+cls+'">'+esc(s)+'</span>'

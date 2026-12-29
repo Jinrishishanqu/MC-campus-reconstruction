@@ -7,6 +7,22 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 
+def load_images(locator):
+    # A closed evidence section can contain the only images on the page. Force
+    # lazy loads for the test, then wait with a deadline and without string eval.
+    count = locator.evaluate_all("""nodes=>new Promise(resolve=>{
+        nodes.forEach(img=>img.loading='eager')
+        const until=performance.now()+8000
+        function check(){
+            const pending=nodes.filter(img=>!img.complete||img.naturalWidth===0)
+            if(!pending.length||performance.now()>=until)resolve(pending.length)
+            else setTimeout(check,50)
+        }
+        check()
+    })""")
+    assert not count, f"{count} image(s) did not load"
+
+
 def mark(page, shots, width):
     """Interact with a draft only. The downloaded file never changes the photo store."""
     # Use a building photo. Moving a road survey to a building must fail.
@@ -16,7 +32,7 @@ def mark(page, shots, width):
     if not button.count():
         return
     button.click()
-    page.locator("#sourceView").evaluate("img=>img.decode()")
+    load_images(page.locator("#sourceView"))
     page.locator("#targetQuery").fill("采矿楼")
     # The mining building and its two access routes must remain distinct.
     assert page.locator("#targetPick").input_value() == ""
@@ -58,6 +74,7 @@ def check(path, shots):
         browser = pw.chromium.launch(channel="msedge", headless=True)
         try:
             for width, height in ((1440, 920), (390, 844)):
+                print(path, width, flush=True)
                 page = browser.new_page(viewport=dict(width=width, height=height), offline=True)
                 page.set_default_timeout(8000)
                 page.on("pageerror", lambda e: errors.append(str(e)))
@@ -84,31 +101,36 @@ def check(path, shots):
                 page.locator("#state").select_option("unassigned")
                 page.locator("#state").select_option("")
                 if page.locator("#photos img").count():
-                    page.locator("#photos img").first.evaluate("img=>img.decode()")
+                    load_images(page.locator("#photos img"))
                     mark(page, shots, width)
                     if page.locator("#photos button[data-object]").count():
                         page.locator("#photos button[data-object]").first.click()
                         assert page.locator("#mapPage").is_visible()
                 page.locator("button[data-page=history]").click()
                 if page.locator("#historyPage img").count():
-                    page.locator("#historyPage img").first.evaluate("img=>img.decode()")
+                    load_images(page.locator("#historyPage img"))
                     if shots:
                         page.screenshot(path=shots / f"review{width}.png")
                 projected = page.locator("#historyPage details").filter(has_text="在照片上复核几何投影")
                 if projected.count():
                     projected.first.locator("summary").click()
                     assert projected.first.locator("svg").count() >= 2
-                    projected.first.locator("img").first.evaluate("img=>img.decode()")
                     assert projected.first.locator("svg polygon").count() >= 4
                     if shots:
                         projected.first.screenshot(path=shots/f"projection{width}.png")
+                sheets = page.locator("#historyPage .opening")
+                if sheets.count():
+                    sheets.first.locator("summary").click()
+                    assert "原玻璃净开口" in sheets.first.inner_text()
+                    if shots:
+                        sheets.first.screenshot(path=shots/f"opening{width}.png")
                 assert "基线" in page.locator("#historyPage").inner_text()
                 assert page.evaluate("document.documentElement.scrollWidth") <= width+1
                 page.close()
         finally:
             browser.close()
     assert not errors and not blocked, (errors, blocked)
-    print(path, "desktop/mobile OK, 0 external requests")
+    print(path, "desktop/mobile OK, 0 external requests", flush=True)
 
 
 if __name__ == "__main__":

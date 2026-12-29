@@ -73,6 +73,36 @@ def measured_window(path, model, defaults):
     return boxes
 
 
+def rendered_window(path, model, target, before=False):
+    """Capture the actual linked v40 mesh, once unchanged and once with a larger opening."""
+    from photo_agent.scene import UP, normalized
+    from photo_agent.review import project
+    from photo_agent.tests.test_tools import grid
+    from model import enu
+    from PIL import Image
+    scene = Scene(model)
+    i = 1671
+    axis = normalized(enu(model.linear[i][:, 0]))
+    front = np.cross(axis, UP)
+    center = enu(model.offset[i]).copy()
+    center[2] = 34.13715
+    group = dict(target=WINDOW, area="exterior", section="南立面")
+    if not before:
+        build(scene, target, "exterior", "", resize())
+    meta = []
+    for k, (span, dx, dz) in enumerate([(6., .34, .27), (7.2, -.84, -.47), (5.9, .54, -.26), (6.1, -.33, .4)]):
+        c = center+dx*axis+UP*dz
+        pixels = project(scene, group, c, span, front, span, 960, 824)
+        Image.fromarray(pixels).save(path/f"{k}.jpg", quality=93)
+        pts = grid()
+        for pt in pts:
+            u, v = pt["uv"]
+            pt["xyz"] = (c+span*(u-.5)*axis+(.5-v)*span*(824/960)*UP).tolist()
+        meta.append(dict(file=f"{k}.jpg", anchors=pts))
+    json_file(path/"manifest.json", dict(defaults=group, photos=meta))
+    return meta
+
+
 def path_survey():
     return [dict(id="S"+str(i), xyz=xyz.copy(), check=i == 4) for i, xyz in enumerate(WALK)]
 
@@ -173,6 +203,73 @@ class Campus(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "独立检查点"):
             apply_land(before.fork(), self.store, self.store.target(ROAD), walkway(), checks)
 
+    def test_02_calibrated_opening(self):
+        from photo_agent.agent import evaluate
+        from photo_agent.intake import groups
+        from photo_agent.plane import fit
+        from photo_agent.window_match import candidates
+        target = self.store.target(WINDOW)
+        scene = Scene(self.model)
+        # The rendered clear glass is ~7% smaller than the aperture on all views.
+        # That agreement alone must not shrink the original geometry.
+        path = self.root/"unchanged"
+        path.mkdir()
+        views = rendered_window(path, self.model, target, before=True)
+        imgs = [("fixture", (path/a["file"]).read_bytes()) for a in views]
+        frames = [fit(a["anchors"]) for a in views]
+        self.assertEqual(candidates(scene, target, frames, imgs), [])
+        self.assertEqual(candidates(scene, target, frames[:1], imgs[:1]), [])
+
+        path = self.root/"changed"
+        path.mkdir()
+        rendered_window(path, self.model, target)
+        requests = []
+        def mock(url, payload):
+            inputs = payload["input"][0]["content"]
+            prompt = inputs[0]["text"]
+            rule = payload["text"]["format"]["schema"]["properties"]
+            requests.append((len([p for p in inputs if p["type"] == "input_image"]), prompt))
+            if "needed" in rule:
+                return response(dict(action="inspect_opening", reason="test", needed=""))
+            if "selected" in rule:
+                return response(dict(verdict="confirm", selected=0, boundary=answer,
+                                     confidence=.98, evidence=[0, 1, 2], reason="edge check"))
+            return response(dict(verdict="accept", reason="test", confidence=.98, evidence=[0, 1, 3], issues=[]))
+        with Store(self.root/"measure", init=True) as s, responder(mock) as base:
+            initialize(s)
+            self.assertEqual(ingest(s, path, cleared=True)["added"], 4)
+            group, rows = next(iter(groups(s)))
+            self.assertEqual(len(rows), 4)
+            for answer in ("wall", "glass"):
+                requests.clear()
+                client = Client(s, "responses", share=True, calls=3, model="test-"+answer, url=base+"responses")
+                result, item = evaluate(s, client, group, rows, lambda: scene, self.root/"checks", False)
+                self.assertTrue((self.root/"checks/opening-0.png").is_file())
+                self.assertNotIn("frame_allowance_m", requests[1][1])
+                self.assertNotIn('"boundary":"glass"', requests[1][1])
+                if answer == "wall":
+                    self.assertIsNone(item)
+                    self.assertEqual(result["status"], "hold")
+                    self.assertIn("独立确认", result["reason"])
+                    self.assertEqual(len(requests), 2)
+                    continue
+                self.assertEqual(result["status"], "qualified", result)
+                self.assertFalse(result["auto"])
+                self.assertEqual([n for n, _ in requests], [3, 1, 7])
+                self.assertNotIn("edge check", requests[-1][1])
+                self.assertNotIn("glass_m", requests[-1][1])
+                change = item[0]["change"]
+                self.assertFalse(change["calibrated"])
+                self.assertTrue(change["reprojection"]["independent"])
+                self.assertEqual(change["boundary"], "glass")
+                np.testing.assert_allclose(change["size"], [2.5002, 2.6216], atol=.021)
+                np.testing.assert_allclose(change["measured_visible_m"], [2.337, 2.443], atol=.021)
+                # The actual rim is recessed from the outer face of the brick wall.
+                depth = np.mean(change["visible"], axis=0)-np.mean(change["aperture"], axis=0)
+                self.assertAlmostEqual(np.linalg.norm(depth), .1815, places=3)
+                self.assertFalse(scene.fixed)
+                self.assertEqual(s.get("head"), "base")
+
     def test_03_full_loop(self):
         self.group("a", FACADE, "exterior", 7)
         self.group("b", HILL, "terrain", 23)
@@ -239,6 +336,9 @@ class Campus(unittest.TestCase):
             self.assertEqual(len(archive["photos"]), 4)
             opening = next(x for x in info["changes"] if x["group"]["target"] == WINDOW)
             self.assertTrue(opening["change"]["reprojection"]["independent"])
+            self.assertEqual(opening["window_candidates"][0]["node"], 1671)
+            i = info["changes"].index(opening)+1
+            self.assertTrue((folder(s, rev)/f"review-{i}/opening-0.png").is_file())
             self.assertFalse(opening["auto"])
             np.testing.assert_allclose(opening["change"]["size"], [2.5,2.622], atol=.001)
             routes = parent_routes(s, rev)

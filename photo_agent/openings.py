@@ -10,6 +10,7 @@ from model import enu
 # campus/envelope.py section(). Reject unknown and balcony profiles.
 TYPES = ("plain", "historic", "studio")
 PITCH, SILL, TOP, SIDE = 3.26, .811, 2.736, 1.8
+FRAME = .071  # campus/envelope.py calls craft.sash with this fixed profile
 PANES = ("dayglass", "shadeglass", "resglass", "tinted")
 
 
@@ -69,7 +70,24 @@ def _reshape(v, half, dw, dh, start):
     return v
 
 
-def resize(scene, target, op, stamp, measurement=None):
+def _clear_edges(model, i, rails, expected):
+    """Intersect the edited jamb and rail edges at the front face of the frame."""
+    if any(not points for points in rails.values()):
+        raise ValueError("找不到内框四边")
+    sides, ends = (np.vstack(rails[k]) for k in ("jambs", "rails"))
+    x0, x1 = sides[:, 0].min(), sides[:, 0].max()
+    y0, y1 = ends[:, 1].min(), ends[:, 1].max()
+    depth = min(sides[:, 2].max(), ends[:, 2].max())
+    corners = np.array([[x0, y1, depth], [x1, y1, depth], [x1, y0, depth], [x0, y0, depth]])
+    world = enu(corners @ model.linear[i].T + model.offset[i])
+    size = np.linalg.norm(world[[1, 3]]-world[0], axis=1)
+    if not np.allclose(size, expected, atol=.001):
+        raise ValueError("内框净开口与既有原型不一致")
+    return dict(visible=world.tolist(), measured_visible_m=size.round(4).tolist(),
+                basis="玻璃净开口量测，沿用原窗框厚度，墙体洞口尺寸为推定")
+
+
+def resize(scene, target, op, stamp, measurement=None, boundary="wall"):
     i = op["face"]
     m = scene.model
     if i not in scene.main or i in scene.moved or m.nodes[i]["extras"].get("parent_osm") != target["id"]:
@@ -88,16 +106,23 @@ def resize(scene, target, op, stamp, measurement=None):
     size = np.array([width*sx, (TOP-SILL)*sy])
     center = enu(m.linear[i] @ np.array([0, start+(SILL+TOP)/2, -.206])+m.offset[i])
     opening = np.array([origin[0], origin[1], center[2]])
+    if boundary not in ("wall", "glass") or boundary == "glass" and measurement is None:
+        raise ValueError("玻璃净尺寸必须有多视角量测")
+    frame = 2*FRAME*np.array([sx, sy])
     if measurement is not None:
         if np.linalg.norm(np.asarray(measurement[:3])-opening) > .19:
             raise ValueError("量测中心与指定窗洞不一致")
-        factor = np.asarray(measurement[3:])/size
+        measured = np.asarray(measurement[3:])
+        if boundary == "wall" and np.max(abs(measured-(size-frame))/size) < .025:
+            raise ValueError("疑似把原有玻璃净宽当作洞口，需核对窗框")
+        factor = (measured+frame if boundary == "glass" else measured)/size
     else:
         factor = np.asarray([op["width"], op["height"]])
     if min(factor) < .82 or max(factor) > 1.18 or max(abs(factor-1)) < .01:
         raise ValueError("窗宽高倍率应在 0.82 到 1.18，且有实际改动")
     dw, dh = (factor-1)*np.array([width, TOP-SILL])*.5
     pending, panes = {}, []
+    rails = {"jambs": [], "rails": []}
     for j, p in enumerate(m.parts(i)):
         ids, hit = _selected(p, start)
         if not len(ids):
@@ -106,6 +131,14 @@ def resize(scene, target, op, stamp, measurement=None):
         if p.material in PANES:
             panes.extend(v[ids])
         v[ids] = _reshape(v[ids], width/2, dw, dh, start)
+        if boundary == "glass":
+            x, y = p.positions[ids, :2].T
+            jambs = np.isclose(abs(x), width/2-FRAME, atol=.0002, rtol=0)
+            ends = (np.isclose(y, start+SILL+FRAME, atol=.0002, rtol=0) |
+                    np.isclose(y, start+TOP-FRAME, atol=.0002, rtol=0))
+            for name, mask in (("jambs", jambs), ("rails", ends)):
+                if mask.any():
+                    rails[name].append(v[ids[mask]])
         tri = p.indices[hit]
         def area_normals(x):
             a, b, c = np.moveaxis(x[tri], 1, 0)
@@ -124,9 +157,11 @@ def resize(scene, target, op, stamp, measurement=None):
     bounds = np.array([center-extent, center+extent])
     if any(intersects(bounds, a.bounds()) for a in scene.additions):
         raise ValueError("窗洞与先前增量相交，需重新复核")
+    extra = _clear_edges(m, i, rails, size*factor-frame) if boundary == "glass" else {}
     scene.fixed.update(pending)
     scene.ids.update((stamp, key))
-    return dict(kind="resize", bounds=bounds.tolist(), calibrated=measurement is not None,
+    return dict(kind="resize", bounds=bounds.tolist(), calibrated=measurement is not None and boundary == "wall",
+                boundary=boundary, **extra,
                 node=i, center=center.tolist(), axis=axis.tolist(), part=stamp, changed=1,
                 sill_m=round(float(candidates[level]), 3), original=size.round(4).tolist(),
                 size=(size*factor).round(4).tolist(), aperture=rectangle(opening, axis, *(size*factor)))

@@ -34,6 +34,8 @@ def records(store):
                                 ids=entry["photos"], holdout=entry.get("holdout", False),
                                 cited=entry["review"].get("evidence", []),
                                 projection=entry["change"].get("reprojection"),
+                                openings=entry.get("window_candidates", []),
+                                basis=entry["change"].get("basis", ""),
                                 preview=f"versions/{rev}/review-{i+1}/"))
         revisions.append(dict(**row, active=rev in active, verified=verified, changes=details,
                               routes=document.get("affected_routes", []), model=document.get("model"),
@@ -73,11 +75,15 @@ def records(store):
             reasons = [n.get("reason") for n in notes if n.get("reason")]
             comment = d.get("reason") or (reasons[-1] if reasons else g.get("hold"))
             sub = d.get("preview", f"group-{sample}" if len(doc.get("decisions", [])) == 1 else "")
-            if (d.get("status") in ("hold", "reject") and len(reviews) < 24 and
-                    re.fullmatch(r"group-\d+", sub) and re.fullmatch(r"[a-f0-9]{18}", path.parent.name)
-                    and all((path.parent/sub/f"{n}.png").is_file() for n in ("before", "after", "delta"))
+            safe = re.fullmatch(r"group-\d+", sub) and re.fullmatch(r"[a-f0-9]{18}", path.parent.name)
+            rendered = bool(safe and all((path.parent/sub/f"{n}.png").is_file()
+                                         for n in ("before", "after", "delta")))
+            openings = [v for k, v in enumerate(d.get("window_candidates", [])[:4])
+                        if safe and (path.parent/sub/f"opening-{k}.png").is_file()]
+            if (d.get("status") in ("hold", "reject") and len(reviews) < 24 and (rendered or openings)
                     and all(photo_by_id.get(k, {}).get("state", "withheld") != "withheld" for k in d.get("photos", []))):
                 reviews.append(dict(target=g["target"], section=g["section"], status=d["status"],
+                                    rendered=rendered, openings=openings,
                                     date=doc["created"][:10], reason=comment, ids=d.get("photos", []),
                                     projection=d.get("reprojection"),
                                     preview=path.parent.name+"/"+sub+"/", holdout=d.get("holdout", False),

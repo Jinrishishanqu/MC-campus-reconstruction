@@ -5,7 +5,8 @@ import unittest
 import numpy as np
 from PIL import Image, ImageDraw
 
-from photo_agent.plane import fit
+from photo_agent.plane import fit, transform
+from photo_agent.window_match import detect, selected, check_alternate
 from photo_agent.reprojection import rectangle, project, inspect_view, verify
 from photo_agent.tests.test_control3d import cameras, points, world, xy
 from photo_agent.control3d import register
@@ -51,6 +52,70 @@ class Projection(unittest.TestCase):
             inspect_view(self.quad, self.frame, synthetic(60, 50))
         with self.assertRaisesRegex(ValueError, "边缘不足"):
             verify(self.quad, [self.frame]*2, [corners(0), corners(1)], [("n",synthetic(noise=True))]*2)
+
+    def test_measure_known_bay_with_perspective(self):
+        # A non-affine warp of the surveyed rectangle, reversed model orientation.
+        matrix = np.array([[.86, .14, .015], [.08, .87, .03], [.19, -.08, 1.]])
+        anchors = grid()
+        for a in anchors:
+            a["uv"] = transform(matrix, [a["uv"]])[0].tolist()
+        f = fit(anchors)
+        image = Image.new("L", (1010, 804), 172)
+        uv = transform(matrix, corners(0)["corners"])
+        ImageDraw.Draw(image).polygon([tuple(q) for q in uv*[1009, 803]], fill=35)
+        box, dims, edge = detect(np.asarray(image), f, np.array([3.5, 20., 3.5]),
+                                 np.array([-1., 0, 0]), 1.85, 2.74, "plain")
+        self.assertEqual(edge, "wall")
+        np.testing.assert_allclose(dims, [3.5, 20., 3.5, 2., 3.], atol=.032)
+        np.testing.assert_allclose(box, uv, atol=.003)
+
+    def test_reject_ambiguous_measurement(self):
+        frame = self.frame
+        center, axis = np.array([3.5, 20., 3.5]), np.array([1., 0, 0])
+        def attempt(gray, direction=axis):
+            return detect(gray, frame, center, direction, 2., 3., "plain")
+        image = np.full((801, 1001), 165, dtype="u1")
+        with self.assertRaisesRegex(ValueError, "连续"):
+            attempt(image)
+        image[400:640, 250:450] = 54
+        with self.assertRaisesRegex(ValueError, "方向"):
+            attempt(image, np.array([0., 1, 0]))
+        with self.assertRaisesRegex(ValueError, "像素"):
+            attempt(image[::10, ::10])
+        # Occlude most of the edges.
+        partial = image.copy()
+        partial[402:580] = 165
+        with self.assertRaises(ValueError):
+            attempt(partial)
+        with self.assertRaisesRegex(ValueError, "中心"):
+            attempt(np.roll(image, 12, axis=1))
+        image[400:640, 262:268] = 165
+        with self.assertRaisesRegex(ValueError, "复线"):
+            attempt(image)
+
+    def test_only_confirmed_photo_ids(self):
+        # Only the first three of these four valid images were shown to the decision maker.
+        info = dict(views=[0, 1, 2, 3], original_m=[1.85, 2.74], frame_allowance_m=[0., 0.], boundary="wall")
+        options = [(info, dict(measurements=[corners(i) for i in range(4)]))]
+        frames = [self.frame]*4
+        self.assertEqual(selected(options, frames, 0, [1, 2], "wall")["measurements"],
+                         [corners(1), corners(2)])
+        for index, ids, edge in [(1, [0, 1], "wall"), (0, [1, 3], "wall"), (0, [1, 1], "wall"),
+                                 (0, [0], "wall"), (0, [0, 1], "glass"), (0, [0, 1], "unknown")]:
+            with self.assertRaises(ValueError):
+                selected(options, frames, index, ids, edge)
+
+    def test_alternate_path_cannot_overrule_measurement(self):
+        info = dict(node=42, up=5.12, observed_m=[2., 3.], boundary="wall")
+        op = dict(face=42, up=5.12, measurements=[corners(0), corners(1)])
+        change = dict(size=[2.01, 3.02])
+        check_alternate([(info, {})], op, change)
+        with self.assertRaisesRegex(ValueError, "冲突"):
+            check_alternate([(info, {})], op, dict(size=[2.2, 3.]))
+        with self.assertRaisesRegex(ValueError, "边界"):
+            check_alternate([(info, {})], dict(op, measurements=[]), change)
+        with self.assertRaisesRegex(ValueError, "边界"):
+            check_alternate([(dict(info, boundary="glass"), {})], op, change)
 
     def test_sfm_projection(self):
         cams = cameras()

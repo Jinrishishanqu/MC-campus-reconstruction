@@ -16,10 +16,10 @@ from .api import Client, Budget, APIError, obj, enum, array, INT, STR, NUM, BOOL
 from .catalog import Index
 from .intake import groups, assign, checked_jpeg
 from .review import compare, project
-from .store import digest, dump, now, json_file
+from .store import digest, dump, now, json_file, write
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 7
+VERSION = 8
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -135,8 +135,14 @@ def tool_summary(result):
                                       for model in data["models"]])
 
 
-def plan(store, api, group, rows, images, context, allow_gpu):
-    tools = {}
+def plan(store, api, group, rows, images, context, allow_gpu, initial=None):
+    tools = dict(initial or {})
+    terminal = ["hold", "unchanged", "model"]
+    guide = ""
+    if context.get("openings"):
+        terminal.append("inspect_opening")
+        guide = ("openings 是标定图中疑似变化的既有窗洞，可能误测窗框或阴影。"
+                 "选择 inspect_opening 进一步对照同尺度局部图。其他构件使用 model。")
     possible = []
     env = describe()
     for name, (lo, hi, _) in LIMITS.items():
@@ -147,19 +153,19 @@ def plan(store, api, group, rows, images, context, allow_gpu):
                 possible.append(name)
         elif env["python"] and (name not in ("hybrid", "depth") or env["depth"] and allow_gpu):
             possible.append(name)
-    for turn in range(3):
-        available = [n for n in possible if n not in tools] if turn < 2 else []
-        rule = obj(action=enum("hold", "unchanged", "model", *available), reason=STR, needed=STR)
+    for _ in range(3):
+        available = [n for n in possible if n not in tools] if len(tools) < 2 else []
+        rule = obj(action=enum(*terminal, *available), reason=STR, needed=STR)
         prompt = ("你负责实拍批次的工具调度。选择一个 action，理由简洁。"
                   "hold 表示定位不明、遮挡、重复、年代冲突或资料不足，needed 写补拍建议。"
                   "unchanged 仅用于同一信息的重复记录。此阶段未展示模型，禁止断言模型已经准确。"
                   "model 表示下一步对照当前模型，核实能否提出局部几何候选，不代表允许修改。"
                   "若有明确立面控制点优先 plane。能多视配准时选合适的工具，不能用相对深度做绝对尺寸。"
-                  "未开放的工具不得请求。工具可重建失败，禁止用失败结果推断纵深。"
+                  "未开放的工具不得请求。工具可重建失败，禁止用失败结果推断纵深。" + guide +
                   "\n可用工具 " + dump({a: ACTIONS[a] for a in available}) +
                   "\n场景与实拍 " + dump(context) + "\n已有工具结果 " + dump({k: tool_summary(v) for k, v in tools.items()}))
         action = api.ask("plan", rule, prompt, images, tokens=660)
-        if action["action"] in ("hold", "unchanged", "model"):
+        if action["action"] in terminal:
             return action, tools
         name = action["action"]
         api.notify("  运行工具 " + name + "　" + ACTIONS[name])
@@ -236,8 +242,38 @@ def propose(api, group, context, view, data, tools, images, frames, feedback="")
     return api.ask("propose", rule, prompt, [*images, view], tokens=1750)
 
 
+def inspect_opening(api, context, options, frames, images, sheets):
+    """Image interpretation and numeric tolerances are separate checks."""
+    from . import window_match
+    rule = obj(verdict=enum("confirm", "hold", "reject"), selected=INT, evidence=array(INT),
+               boundary=enum("wall", "glass", "unknown"), confidence=NUM, reason=STR)
+    # Send only the actual marked crops for this task. The original images go
+    # to the planner and the separate reviewer. Avoid showing each view twice.
+    described = [dict(o, views=o["views"][:3]) for o in context["openings"]]
+    prompt = ("你仅负责核实同一扇窗在多张照片中是否清晰可见，程序将独立计算尺寸差。"
+              "对照图左上 MODEL 是原模型，IMG 是按同一墙面同一尺度校正的照片局部，青色直角标记落在量测的四角，沿标记间的未遮盖边线检查。"
+              "\n看线落在哪里。指向玻璃与窗框内侧的交界且横档、竖框清晰相符，填 glass。指向外框与墙体"
+              "的交界，填 wall。区分不了，或可能是阴影、遮挡、装饰线、反光，填 unknown 并 hold。"
+              "\n至少两张可以识别同一处构件、四周边界和朝向，且线与实际边界吻合才 confirm。不同构件或"
+              "量测线明显偏离则 reject。理由描述可见依据。不能靠多张图互相一致断言原模型正确。"
+              "\nselected 是候选 index，未选择填 -1。evidence 只列亲自核对的图号，必须来自候选 views。"
+              "confidence 为 0 至 1。\n候选 " + dump(described))
+    answer = api.ask("propose", rule, prompt, sheets, tokens=680)
+    answer["operations"] = []
+    answer["action"] = answer["verdict"]
+    if answer["verdict"] == "confirm":
+        try:
+            ids = _evidence(answer, len(images))
+            operation = window_match.selected(options, frames, answer["selected"], ids, answer["boundary"])
+            answer.update(action="propose", operations=[operation])
+        except ValueError as exc:
+            answer.update(action="hold", conflict=str(exc))
+    return answer
+
+
 def review(api, context, images, change, folder, holdout, op):
-    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis", "profile", "aperture")}
+    facts = {k: v for k, v in change.items()
+             if k not in ("field", "bounds", "center", "axis", "profile", "aperture", "visible")}
     prompt = ("你负责独立复核局部改动。先从实拍判断实际位置、可见几何、数量、比例，再比较同机位改前和改后。"
               "核查照片是否支持新增构件和朝向，室内穿墙、悬空、遮挡、道路错层、坡度和水岸有无问题。"
               "比较图是简化材质正交投影，不能作颜色验收。橙色是变化像素，地形俯视图橙蓝分别表示抬升和降低，黄线为平移。"
@@ -299,22 +335,53 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     imgs = pictures(store, train, api)
     ctx = dict(name=target["name"], campus=target["campus"], area=group["area"],
                section=group["section"], photos=evidence_context(train))
-    action, tools = plan(store, api, group, train, imgs, ctx, allow_gpu)
+    initial, options, sheets = {}, [], []
+    if group["area"] == "exterior" and sum(p["anchors"] >= 5 for p in ctx["photos"]) >= 2:
+        from . import window_match
+        api.notify("  检查立面控制点与既有窗洞")
+        initial["plane"] = run_tool(store, "plane", train, refresh=api.refresh)
+        planes = initial["plane"]["data"]["frames"]
+        if sum(f.get("valid", False) for f in planes) >= 2:
+            options = window_match.candidates(get_scene(), target, planes, imgs)
+            if options:
+                # The model must identify which edge is visible without being told
+                # the program's classification or inferred frame thickness.
+                ctx["openings"] = [dict({k: info[k] for k in ("node", "up", "original_m", "glass_m", "observed_m",
+                                                              "views", "spread_m")}, index=i)
+                                   for i, (info, _) in enumerate(options)]
+                for i, option in enumerate(options):
+                    sheet = window_match.contact(get_scene(), group, target, planes, imgs, option)
+                    write(folder/f"opening-{i}.png", sheet)
+                    sheets.append((f"窗洞候选 {i}，左上为模型", sheet))
+    action, tools = plan(store, api, group, train, imgs, ctx, allow_gpu, initial)
     summary = dict(plan=action, jobs=[r["id"] for r in tools.values()])
-    if action["action"] != "model":
+    if options:
+        summary["window_candidates"] = ctx["openings"]
+    inspect = action["action"] == "inspect_opening"
+    if not inspect and action["action"] != "model":
+        if options and action["action"] == "unchanged":
+            return dict(summary, status="hold", reason="工具发现尺寸差异，视觉判断无变化，需核对窗框和基准"), None
         return dict(summary, status=action["action"]), None
     scene = get_scene()
-    data, view = model_context(scene, target, group, points)
     frames = tools.get("plane", {}).get("data", {}).get("frames", [])
-    for job in tools.values():
-        if "registration" in job["data"]:
-            frames = job["data"]["registration"]
-            break
+    if inspect:
+        data = dict(windows=ctx["openings"])
+    else:
+        data, view = model_context(scene, target, group, points)
+        for job in tools.values():
+            if "registration" in job["data"]:
+                frames = job["data"]["registration"]
+                break
     feedback = ""
     measuring = False
     for attempt in range(2):
-        choice = propose(api, group, ctx, view, data, tools, imgs, frames, feedback)
+        choice = (inspect_opening(api, ctx, options, frames, imgs, sheets) if inspect else
+                  propose(api, group, ctx, view, data, tools, imgs, frames, feedback))
         summary["proposal"] = choice
+        if choice.get("conflict"):
+            return dict(summary, status="hold", reason=choice["conflict"]), None
+        if options and choice["action"] == "unchanged":
+            return dict(summary, status="hold", reason="量测与模型判断不一致，需核实边界。" + choice["reason"]), None
         if choice["action"] != "propose":
             return dict(summary, status=choice["action"]), None
         indices = _evidence(choice, len(train))
@@ -334,12 +401,16 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                 measuring = bool(op["measurements"])
                 if any(m["index"] not in indices for m in op["measurements"]):
                     raise ValueError("量测必须引用本组实拍")
-                change = building.build(prospective, target, group["area"], group["section"], op, frames)
+                change = building.build(prospective, target, group["area"], group["section"], op, frames,
+                                        boundary=choice["boundary"] if inspect else "wall")
+                if options and not inspect and op["kind"] == "resize":
+                    window_match.check_alternate(options, op, change)
             comparison = compare(scene, prospective, group, change, folder)
             if measuring:
                 from .reprojection import verify
                 held = (rows[-1], checked_jpeg(store, rows[-1])) if holdout else None
-                change["reprojection"] = verify(change["aperture"], frames, op["measurements"], imgs, held)
+                quad = change.get("visible", change["aperture"])
+                change["reprojection"] = verify(quad, frames, op["measurements"], imgs, held)
                 summary["reprojection"] = change["reprojection"]
         except ValueError as exc:
             feedback = dump(dict(error=str(exc), operation=op))
@@ -349,7 +420,7 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                 continue
             return dict(summary, status="reject", reason=str(exc)), None
         # The reviewer sees the evidence and the two actual renders, never the planner's justification.
-        checked = review(api, {k: v for k, v in ctx.items() if k != "photos"},
+        checked = review(api, {k: ctx[k] for k in ("name", "campus", "area", "section")},
                          pictures(store, rows, api), change, folder, holdout, op)
         summary["review"] = checked
         if checked["verdict"] != "accept" or checked["issues"] or checked["confidence"] < .8:
@@ -487,7 +558,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
         # Keep displayed evidence numbers in the same order as proposal and review.
         ordered, held = reserve(batch)
         result.update(group=group, key=key, photos=[r["hash"] for r in ordered], holdout=held)
-        if all((folder / f"{name}.png").is_file() for name in ("before", "after", "delta")):
+        if result.get("window_candidates") or all((folder / f"{name}.png").is_file()
+                                                  for name in ("before", "after", "delta")):
             result["preview"] = folder.name
         report["decisions"].append(result)
         latest = result.get("review") or result.get("proposal") or result.get("plan") or {}

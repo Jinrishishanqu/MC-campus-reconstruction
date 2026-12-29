@@ -205,7 +205,7 @@ def _measure(frames, op):
     return consensus(frames, op["measurements"])
 
 
-def build(scene, target, area, section, op, frames=()):
+def build(scene, target, area, section, op, frames=(), *, boundary="wall"):
     inside = area == "interior"
     key = target["id"]
     kind = op["kind"]
@@ -214,7 +214,7 @@ def build(scene, target, area, section, op, frames=()):
         raise ValueError("构件类型不符或重复变更")
     if kind == "resize":
         from .openings import resize
-        return resize(scene, target, op, stamp, _measure(frames, op) if op["measurements"] else None)
+        return resize(scene, target, op, stamp, _measure(frames, op) if op["measurements"] else None, boundary)
     info = json.loads(target["details"])
     fs = faces(target)
     count, pitch = op["copies"], op["pitch"]

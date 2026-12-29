@@ -214,7 +214,17 @@ function previews(prefix){
   return '<figure><a href="'+esc(path)+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+l+'" src="'+esc(path)+'"></a><figcaption>'+l+'</figcaption></figure>'
  }).join("")+'</div>'
 }
+function openingSheets(prefix,entry){
+ if(!entry.openings?.length)return ""
+ const measurements=entry.openings.filter(o=>Number.isInteger(o.index)&&o.index>=0&&o.index<4)
+ const metres=pair=>pair.map(n=>Number(n).toFixed(3)).join(" × ")+" 米"
+ return '<details class="opening"><summary>对照原窗与校正后的照片</summary><p class="muted">左上是原模型，照片按同一比例校正。青色角标指示量测位置。核对玻璃净开口与墙体洞口时，请分别使用对应的原模型尺寸。</p>'+
+ measurements.map(o=>{
+  const path=esc(prefix+"opening-"+o.index+".png")
+  return '<figure><a href="'+path+'" target="_blank" rel="noopener"><img loading="lazy" alt="窗洞与实拍对照" src="'+path+'"></a><figcaption>节点 '+esc(o.node)+' · 窗台高 '+esc(o.up)+' 米<br>原洞口 '+metres(o.original_m)+'<br>原玻璃净开口 '+metres(o.glass_m)+'<br>照片边缘 '+metres(o.observed_m)+'</figcaption></figure>'
+ }).join("")+(entry.basis?'<p>'+esc(entry.basis)+'</p>':"")+'</details>'
+}
 function heldReviews(){
  if(!data.reviews.length)return ""
- return '<h3>未入版的试建</h3><p class="muted">以下项目仍需补拍或复核。图片展示隔离试建，没有改变当前版本。</p>'+data.reviews.map(r=>'<article class="frame rev"><div class="row">'+pill(r.status)+navigate(r.target)+esc(r.section)+'<small>'+esc(r.date)+'</small></div><p>'+esc(r.reason)+'</p>'+previews("runs/"+r.preview)+evidenceGrid(r)+'</article>').join("")
+ return '<h3>未入版的试建</h3><p class="muted">以下项目仍需补拍或复核。图片展示隔离试建，没有改变当前版本。</p>'+data.reviews.map(r=>'<article class="frame rev"><div class="row">'+pill(r.status)+navigate(r.target)+esc(r.section)+'<small>'+esc(r.date)+'</small></div><p>'+esc(r.reason)+'</p>'+(r.rendered===false?"":previews("runs/"+r.preview))+openingSheets("runs/"+r.preview,r)+evidenceGrid(r)+'</article>').join("")
 }

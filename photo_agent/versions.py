@@ -234,6 +234,9 @@ def stage(store, parent, scene, items, *, provider, model, reviewer):
             out.mkdir()
             for name in ("before.png", "after.png", "delta.png"):
                 shutil.copyfile(preview / name, out / name)
+            for k in range(len(item.get("window_candidates", []))):
+                name = f"opening-{k}.png"
+                shutil.copyfile(preview / name, out / name)
             _archive(store, item, out)
             changes.append(item)
         routes = parent_routes(store, parent)

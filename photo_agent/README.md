@@ -57,3 +57,70 @@ $py = '.venv/Scripts/python.exe'
 大组顺序切块，相邻块共用两帧。连拍请按时间整理。每个 GPU 工具完成即退出，计算失败或超时不产生合格记录。现有阈值是保守的工程初值，不能视为测绘精度。
 
 单图可选字段 `anchors` 和 `survey` 都是点列表。点用 `{"id":"P1","xyz":[东,北,高]}`，坐标为项目局部米制，海拔减 35 米才是此处的高。不要混用 GCJ-02、手机高度或纬经度。立面 anchors 还需 `"uv":[u,v]`，为纠正 EXIF 后从左上角向右下、范围 0 到 1 的归一化像素坐标。至少 4 个同平面分布的拟合点，另留一个或多个 `"check":true` 的独立点。内点和检查点最大误差分别暂限 8、15 厘米。边缘峰值只提示重复构件位置。不能用外推或一个点的重复标记充当新证据。
+
+
+## 跑一轮 Agent
+
+在本机，照片可以直接放进 `local/photo-agent/inbox/日期或批名`。一个命令完成入库、识别、工具选择、提出修改、程序验收、视觉复核和本地候选版本。处理完退出，不监听目录。也可以单独 ingest 多批，最后不带目录运行一次 run。先用小组试运行。
+
+```powershell
+& $py -B -X utf8 -m photo_agent run local/photo-agent/inbox/第一批 --calls 12 --limit 4
+& $py -B -X utf8 -m photo_agent run --target way/218454589
+& $py -B -X utf8 -m photo_agent history
+```
+
+- `--calls` 限定本轮请求尝试次数，含失败和重试。没有价格预算承诺。每次回复有输出长度上限，单组最多 8 张实拍。满 4 张起单独留出最后一张供复核，建模者不看这张。模型最多选择两次工具、提出两版几何，每次独立复核都看实拍、同机位改前、改后和变化图。条件不足可给出待补或无需修改。
+- `--limit` 控制本轮处理组数，`--identify-limit` 控制未定位识别数，`--no-depth` 禁用 DA3。预算耗尽、接口失败后重跑相同命令，可复用已完成的结果。已处理或暂缓的同一批默认跳过。新照片、位置、量测或父版本有变化才重算；可用 `--refresh` 重新评估。收到照片只做入库时用 ingest。
+- 识别未定位散图时，只有清晰可读的唯一楼名与附近站位或既有参考图特征相符，才可自动归入建筑。楼内未知层、缺尺度的山坡、无连接依据的道路、来源冲突保留待核。不同楼层、不同年代或建筑修缮前后用 section 与 series 主动拆分。一次推理不会把独立报告厅放到校园实坐标中。
+- 每轮 `runs/编号/report.json` 记录判断、补拍建议、调用数与错误。每项通过的修改可在 `versions/版本号/review-序号` 找到 before、after 和 delta。正交简化材质图只检几何，橙色标像素差异，坡路俯视图橙蓝分别标抬高和降低，黄线放大平移量。
+
+### 本机视觉 API
+
+默认 local 调用回环接口。每次 HTTP 请求单独启动一次推理子进程并回收，末尾关闭回环端口。适配 [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct/tree/ebb281ec70b05090aa6165b016eac8ec08e71b17) 和 [Transformers 4.57.3](https://huggingface.co/docs/transformers/v4.57.3/en/model_doc/qwen3_vl)。本项目这台 4060 Ti 已配置。另一台机器若需本地 VLM，先安装前述独立视觉环境，再在仓库根运行下列命令。安装过程需要联网，实际推理只读本地权重。权重约 8.9 GB，不能提交至仓库。
+
+```powershell
+uv pip install --python local/tri/vision/Scripts/python.exe --target local/tri/vlm-packages --only-binary :all: --no-deps transformers==4.57.3 huggingface-hub==0.36.0 tokenizers==0.22.1 packaging regex tqdm colorama
+$env:PYTHONPATH = (Resolve-Path local/tri/vlm-packages).Path
+& local/tri/vision/Scripts/python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-VL-4B-Instruct', revision='ebb281ec70b05090aa6165b016eac8ec08e71b17', local_dir='local/tri/qwen3-vl-4b', allow_patterns=['*.json','*.txt','*.safetensors'])"
+Remove-Item Env:PYTHONPATH
+```
+
+### 外部多模态 API
+
+无需安装本机 Qwen。用环境变量指定你有权使用的端点和模型 ID。密钥设在私有环境里，禁止放进清单或命令参数。程序不读取登录凭据、不会提交照片原件。**使用第三方服务前先检查画面、文字、表格与场所权限。** 已授权照片的缩略图、备注、相关采集表、现有几何摘要、局部坐标或模型检查图可能发送至所选端点。原片路径、原始 EXIF、相机 GPS 和作者字段不随请求发送。远端服务的保存规则由服务商决定。
+
+```powershell
+# 先在本机设置 CAMPUS_MODEL 和 CAMPUS_API_KEY。
+# 官方 Responses 端点还可以读 OPENAI_API_KEY。其他服务不会自动获得它。
+& $py -B -X utf8 -m photo_agent ingest local/已核准/一批 --cleared
+& $py -B -X utf8 -m photo_agent queue --share
+& $py -B -X utf8 -m photo_agent run --provider responses --share --calls 6 --limit 1
+# 对兼容服务另设 CAMPUS_ENDPOINT 为完整的 HTTPS /v1/chat/completions 地址。
+& $py -B -X utf8 -m photo_agent run --provider chat --share --target way/218454589
+```
+
+Responses 默认 `https://api.openai.com/v1/responses`，使用严格 JSON Schema 和 store=false。chat 要求支持图文 messages 与 JSON 模式。可用 CAMPUS_REVIEW_MODEL 选同一服务下另一复核模型，未配置时由同一模型另开独立请求。外部接口仅纳入已核准的照片，需要同时满足单图授权与本次命令 --share。不会自动切换云端或下载模型。无密钥时也可入库、运行本地工具、检查版本。
+
+## 能修改的内容
+
+1. 建筑按真实轮廓边构建局部坐标系。支持成排窗框、柱、栏杆、雨棚、面板及已有独立窗实例的有限缩放。窗框保留原墙体。自动量测需通过控制点校准和两个视角的投影一致性检查。其余尺寸仅是推定。
+2. 楼内支持现有可定位楼层的桌、凳、架、隔墙、柱和栏杆。检查楼板支撑、室外越界、天井、墙体与既有家具相交。证据无法落到可信楼板时等待补充。
+3. 地形 grade 校正高程，road/route 还可 align 同步修正中心线位置。至少 3 个拟合点和 1 个独立检查点，点标识相同不重复计数。相距至少 0.5 米，单次平移不超过 1.5 米、高差不超过 0.8 米。局部细分、紧支撑径向基函数平滑、邻接三角形翻转与坡变检查后，在真实网格上重采样。近水、建筑地基、球场、桥隧有冲突时暂停。
+4. walkway 按有序实测点贴地生成 0.8 至 4 米宽的步道，需连到现有铺装，检查自交、建筑穿越、接地与坡度。只允许受限的局部编辑。整栋拆建、新路网重规划或未定位室内保持待核。
+
+## 版本、复核和回退
+
+同轮通过的修改统一写入一个候选。每版存父指针、基线摘要、照片证据、工具、审查记录、同机位图、累积几何快照与相邻路线。完整模型回读校验后才能登记。回退不删除历史。旧候选不能越过已更新的父版本，原始发布物不受影响。
+
+```powershell
+& $py -B -X utf8 -m photo_agent history
+& $py -B -X utf8 -m photo_agent inspect 版本号
+& $py -B -X utf8 -m photo_agent export 版本号 --html --out build/候选查看
+& $py -B -X utf8 -m photo_agent promote 版本号
+& $py -B -X utf8 -m photo_agent switch
+& $py -B -X utf8 -m photo_agent switch 已验收版本号
+```
+
+默认只生成候选。选择 `run --advance` 时，整批还须有独立留出图、人工或结构化归属，建模与复核置信度都不低于 0.94，仅允许有校准的窗格、面板和小幅高程调整。通过只前移本机数据库的版本指针。该选项不会推送、覆盖 Blender 工程、改动已发布网页或写 Minecraft。导出支持完整 GLB 和可选离线漫游页面，目标目录必须是新目录。升级发布基线时用另一个 --home，旧库固定关联原版。
+
+整模联调用 `& $py -B -X utf8 -m unittest photo_agent.tests.campus_flow -v`。使用 v40、测试图案和模拟 HTTP 回答，验证批量合并、独立拒绝、回读、过期和回退。离线测试通过不等同实际建筑精度验收。

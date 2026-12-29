@@ -254,7 +254,9 @@ def ingest(store, source, *, cleared=False, target=None, area=None, section=None
         if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root):
             continue
         if path.resolve().is_relative_to(store.home):
-            continue
+            relative = path.resolve().relative_to(store.home)
+            if relative.parts[0] != "inbox":
+                continue
         name = path.relative_to(root).as_posix()
         found.add(name)
         try:
@@ -299,13 +301,32 @@ def ingest(store, source, *, cleared=False, target=None, area=None, section=None
                     continue
                 if old:
                     report["same"] += 1
-                    key2, src, _ = locate(index, name, meta)
+                    original = json.loads(old["meta"])
+                    merged = {**original, **{k: v for k, v in meta.items() if v != ""}}
+                    key2, src, hints = locate(index, name, {**merged, "target": meta.get("target", "")})
                     different = key2 and old["target"] and key2 != old["target"]
-                    changed = any(meta.get(k) and old[k] and meta[k] != old[k] for k in ("area", "section"))
+                    changed = any(meta.get(k) and old[k] not in ("", "unknown") and meta[k] != old[k]
+                                  for k in ("area", "section", "series"))
+                    changed |= any(original.get(k) and meta.get(k) and meta[k] != original[k]
+                                   for k in ("survey", "anchors"))
                     if different or changed or src == "conflict" or (meta.get("target") and not key2):
                         db.execute("UPDATE photos SET state='conflict',consent=0 WHERE hash=?", (key,))
                         store.log("conflict", key, dict(batch=bid, other=key2))
                         report["conflicts"] += 1
+                    elif old["state"] not in ("withheld", "conflict"):
+                        owner = old["target"] or key2
+                        zone = meta.get("area") or old["area"]
+                        if owner and zone == "unknown":
+                            zone = AREAS[index.by_id[owner]["kind"]][0]
+                        source = old["source"] if old["target"] else src
+                        state = status(owner, source, json.loads(old["quality"]))
+                        db.execute("""UPDATE photos SET target=?,area=?,section=?,series=?,state=?,source=?,
+                                   meta=?,hints=? WHERE hash=?""",
+                                   (owner, zone, meta.get("section") or old["section"],
+                                    meta.get("series") or old["series"], state, source, dump(merged), dump(hints), key))
+                        if meta.get("observations") or meta.get("note") or meta.get("anchors") or meta.get("survey"):
+                            if not cleared and dump(merged) != old["meta"]:
+                                db.execute("UPDATE photos SET consent=0 WHERE hash=?", (key,))
                     if meta.get("allow_api") is False or meta.get("redacted") is False:
                         db.execute("UPDATE photos SET consent=0 WHERE hash=?", (key,))
                     elif cleared and old["state"] not in ("withheld", "conflict"):

@@ -49,6 +49,27 @@ def parser():
     a.add_argument("--section")
     a.add_argument("--series")
     a.add_argument("--refresh", action="store_true")
+    a = commands.add_parser("run", help="本轮识别、工具调度、构建和独立审查")
+    a.add_argument("folder", nargs="?", type=Path, help="可同时摄入一批新照片")
+    a.add_argument("--provider", choices=("local", "responses", "chat"), default="local")
+    a.add_argument("--share", action="store_true", help="向配置的模型 API 发送已获准的工作副本")
+    a.add_argument("--calls", type=int, default=12)
+    a.add_argument("--limit", type=int, default=6)
+    a.add_argument("--target")
+    a.add_argument("--identify-limit", type=int, default=4)
+    a.add_argument("--advance", action="store_true", help="仅在严格门槛下自动前移本机工作版本")
+    a.add_argument("--refresh", action="store_true")
+    a.add_argument("--no-depth", action="store_true", help="禁用本机深度工具")
+    commands.add_parser("history", help="列出版本与父版本")
+    for name, label in (("promote", "明确采纳已通过审查的本机候选"), ("inspect", "核验并查看版本清单")):
+        a = commands.add_parser(name, help=label)
+        a.add_argument("revision")
+    a = commands.add_parser("switch", help="切换到已验收版本，省略编号回退一级")
+    a.add_argument("revision", nargs="?")
+    a = commands.add_parser("export", help="从指定快照还原可独立使用的 GLB")
+    a.add_argument("revision", nargs="?")
+    a.add_argument("--out", type=Path)
+    a.add_argument("--html", action="store_true", help="同时生成离线三维漫游页")
     return p
 
 
@@ -85,6 +106,23 @@ def execute(s, a):
     if a.cmd == "tool":
         from .tools import examine
         return examine(s, a.tool, a.target, a.section, a.series, a.refresh)
+    from . import versions
+    if a.cmd == "run":
+        from .agent import run
+        if a.folder:
+            ingest(s, a.folder)
+        return run(s, provider=a.provider, share=a.share, calls=a.calls, limit=a.limit, target=a.target,
+                   identify_limit=a.identify_limit, refresh=a.refresh, allow_gpu=not a.no_depth, advance=a.advance)
+    if a.cmd == "history":
+        return versions.history(s)
+    if a.cmd == "inspect":
+        return versions.manifest(s, a.revision)
+    if a.cmd == "promote":
+        return versions.promote(s, a.revision)
+    if a.cmd == "switch":
+        return versions.switch(s, a.revision)
+    if a.cmd == "export":
+        return versions.export(s, a.revision, a.out, a.html)
     raise ValueError(a.cmd)
 
 

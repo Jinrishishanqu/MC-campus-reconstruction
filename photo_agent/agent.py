@@ -1,0 +1,389 @@
+"""Finite, evidence-driven plan → tool → construct → inspect loop for one submitted batch."""
+from __future__ import annotations
+
+from collections import Counter
+import io
+import json
+from pathlib import Path
+import uuid
+
+import numpy as np
+from PIL import Image
+import shapely as sh
+
+from . import building, land, versions
+from .api import Client, Budget, APIError, obj, enum, array, INT, STR, NUM, BOOL, validate
+from .catalog import Index
+from .intake import groups, assign, checked_jpeg
+from .review import compare, project
+from .store import digest, dump, now, json_file
+from .tools import chunks, run_tool, LIMITS, describe
+
+VERSION = 1
+IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
+               area=enum("exterior", "interior", "road", "terrain", "unknown"),
+               readable=STR, confidence=NUM, reason=STR)
+REVIEW = obj(verdict=enum("accept", "reject", "hold"), confidence=NUM, issues=array(STR),
+             evidence=array(INT), reason=STR)
+ACTIONS = {
+    "match": "特征重叠和匹配覆盖率",
+    "depth": "预测相对深度和内参，不给米制尺度",
+    "sfm": "CPU 稀疏三维配准，不能直接落到校园",
+    "hybrid": "相对深度内参约束的稀疏重建",
+    "plane": "利用已知立面控制点恢复米制平面及边缘位置"
+}
+
+
+def schema(group):
+    if group["area"] in ("road", "terrain"):
+        return land.operation_schema(group["area"] == "road")
+    return building.operation_schema(group["area"] == "interior")
+
+
+def _evidence(decision, total, minimum=2):
+    ids = decision["evidence"]
+    if len(ids) < minimum or len(ids) != len(set(ids)) or any(not 0 <= i < total for i in ids):
+        raise ValueError("回答未引用足够且有效的独立证据编号")
+    if not 0 <= decision["confidence"] <= 1 or not decision["reason"].strip():
+        raise ValueError("缺少可信度或依据")
+    return ids
+
+
+def pictures(store, rows, api):
+    out = []
+    for i, r in enumerate(rows):
+        current = store.photo(r["hash"])
+        if (current["state"] not in ("ready", "unassigned") or
+                (api.external and not current["consent"]) or current["target"] != r["target"]):
+            raise ValueError("照片状态、归属或授权已变化")
+        out.append((f"实拍 {i}", checked_jpeg(store, current)))
+    return out
+
+
+def identify(store, api, row, index):
+    hints = json.loads(row["hints"])[:10]
+    prompt = ("只识别地点。列出画面实际可读的楼名文字 readable 及不带校区前缀的建筑名称 label。"
+              "不可读时 label 留空。校区 XX 潇湘、YL 岳麓山、LN 麓南。不确定选 unknown。"
+              "不要把站位当对象。confidence 在 0 到 1。候选线索 " +
+              dump([{"name": h["name"], "campus": h["campus"]} for h in hints]))
+    a = api.ask("identify", IDENTIFY, prompt, pictures(store, [row], api), tokens=420)
+    campus = a["campus"] if a["campus"] != "unknown" else ""
+    keys = index.match(a["label"], campus) if len(a["label"]) >= 3 else []
+    # Never place a road or terrain patch from a visual guess. For buildings, require
+    # location corroboration or a matching second, labeled reference image.
+    decision = dict(photo=row["hash"], suggestion=a, assigned=False)
+    if (len(keys) == 1 and .91 <= a["confidence"] <= 1 and a["area"] in ("exterior", "interior")
+            and a["label"] in a["readable"] and index.by_id[keys[0]]["kind"] == "building"):
+        key = keys[0]
+        located = any(h["id"] == key for h in hints)
+        refs = store.db.execute("""SELECT * FROM photos WHERE target=? AND state='ready' AND source IN
+            ('manual','manifest','filename') AND area=? ORDER BY rowid DESC LIMIT 5""", (key, a["area"])).fetchall()
+        if not located and refs and describe()["python"]:
+            job = run_tool(store, "match", [row, *refs])
+            decision["job"] = job["id"]
+            located = any(0 in p["pair"] and p["overlap"] and p["inliers"] >= 35 for p in job["data"]["pairs"])
+        if located:
+            assign(store, row["hash"], key, a["area"], row["section"], source="vision")
+            decision.update(assigned=True, target=key)
+    return decision
+
+
+def evidence_context(rows):
+    out = []
+    for i, r in enumerate(rows):
+        m = json.loads(r["meta"])
+        # Do not transmit file names, GPS, authors or raw EXIF.
+        out.append(dict(index=i, source=r["source"], note=m.get("note", "")[:350],
+                        observations=dump(m.get("observations", []))[:450],
+                        anchors=len(m.get("anchors", [])), survey=len(m.get("survey", []))))
+    return out
+
+
+def tool_summary(result):
+    data = result["data"]
+    name = result["tool"]
+    if name == "plane":
+        return [{k: v for k, v in frame.items() if k not in ("homography", "support")} for frame in data["frames"]]
+    if name == "match":
+        return dict(result["qc"], pairs=data["pairs"][:14])
+    if name == "depth":
+        return dict(result["qc"], depth=data["relative_depth_p10_50_90"], focal=data["scenes"][0]["focal_ratios"])
+    return dict(result["qc"], models=[{k: v for k, v in model.items() if k != "views"}
+                                      for model in data["models"]])
+
+
+def plan(store, api, group, rows, images, context, allow_gpu):
+    tools = {}
+    possible = []
+    env = describe()
+    for name, (lo, hi, _) in LIMITS.items():
+        if not lo <= len(rows) <= hi:
+            continue
+        if name == "plane":
+            if sum(len(json.loads(r["meta"]).get("anchors", [])) >= 5 for r in rows) >= 2:
+                possible.append(name)
+        elif env["python"] and (name not in ("hybrid", "depth") or env["depth"] and allow_gpu):
+            possible.append(name)
+    for turn in range(3):
+        available = [n for n in possible if n not in tools] if turn < 2 else []
+        rule = obj(action=enum("hold", "unchanged", "model", *available), reason=STR, needed=STR)
+        prompt = ("你负责实拍批次的工具调度。选择一个 action，理由简洁。"
+                  "hold 表示定位不明、遮挡、重复、年代冲突或资料不足，needed 写补拍建议。"
+                  "unchanged 表示没有新增建模价值。model 表示已足够提出一个可核对的局部几何候选。"
+                  "若有明确立面控制点优先 plane。能多视配准时选合适的工具，不能用相对深度做绝对尺寸。"
+                  "未开放的工具不得请求。工具可重建失败，禁止用失败结果推断纵深。"
+                  "\n可用工具 " + dump({a: ACTIONS[a] for a in available}) +
+                  "\n场景与实拍 " + dump(context) + "\n已有工具结果 " + dump({k: tool_summary(v) for k, v in tools.items()}))
+        action = api.ask("plan", rule, prompt, images, tokens=660)
+        if action["action"] in ("hold", "unchanged", "model"):
+            return action, tools
+        name = action["action"]
+        tools[name] = run_tool(store, name, rows)
+    raise ValueError("工具次数超限")
+
+
+def model_context(scene, target, group, controls):
+    area, section = group["area"], group["section"]
+    if area in ("terrain", "road"):
+        if not controls:
+            raise ValueError("缺实测点")
+        geom = sh.from_wkb(target["shape"])
+        xyz = np.asarray([a["xyz"] for a in controls])
+        center = xyz.mean(0)
+        span = max(28., float(np.ptp(xyz, axis=0).max())*2)
+        view = [.01, -.01, 1.]
+        data = dict(controls=controls, footprint=list(geom.bounds), datum=35)
+    else:
+        data = building.summary(target, scene, section, area)
+        xy = sh.from_wkb(target["shape"]).bounds
+        center = np.array([.5*(xy[0]+xy[2]), .5*(xy[1]+xy[3]), data.get("floor_z", data["base"]+.45*data["height"])])
+        span = max(12, 1.45*np.hypot(xy[2]-xy[0], xy[3]-xy[1]))
+        view = [.001, -.001, 1.] if area == "interior" else [*data["faces"][0]["outward"], .44]
+    a = project(scene, group, center, span, view, span, 800, 550)
+    buf = io.BytesIO()
+    Image.fromarray(a).save(buf, "PNG")
+    return data, ("当前模型正交示意图，非实拍", buf.getvalue())
+
+
+BUILD = """立面按 faces 的 face 编号选定，start 到 end 为沿墙正向。坐标为东、北、相对高度，单位米。
+along 为首个构件中心离 start 的米数，inset 外墙为 0，室内为向楼内的距离。up 是下沿相对楼层地面或 base 的高度，室内只放落地构件，up 为 0。
+width 沿墙、depth 垂直墙、height 竖直，copies 为重复数，pitch 为中心距，单个填 0。材料只能用给定名称。
+window 是有窗框与横档的窗格；awning 为带支撑的雨棚；rail 栏杆；column 柱；panel 面板。desk 桌；bench 长凳；shelf 架子；partition 隔墙。
+resize 仅调整 windows 列表中已有窗实例，face 改填节点号，width 和 height 分别为宽高倍率 0.82 至 1.18。
+有已通过 plane 的同一构件时优先用位置量测。measurements 按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两图，只支持单个 window 或 panel。无可靠控制点时用空数组，严禁假装精确量测。"""
+LAND = """grade 用全部实测点校正高程，align 同步校正道路平面位置，radius 是 6 到 24 米影响半径，width 为 0，points 为空。
+walkway 仅用于已有路径附近确有新连接的步道，points 是按行走顺序排列的所有实测点 ID，width 为有证据的路宽，radius 为 0。
+不得从照片或相机高度编造控制点。缺独立检查点的坡路不做变形。"""
+
+
+def propose(api, group, context, view, data, tools, images, feedback=""):
+    rule = obj(action=enum("hold", "unchanged", "propose"), evidence=array(INT),
+               confidence=NUM, reason=STR, operations=array(schema(group)))
+    prompt = ("你负责增量建模。比较现有模型和实拍，在给定对象内提出最有依据的一项几何操作。"
+              "不可宣称实测没有标定的厚度、坡度或不可见区域。没有明确缺失、不能定位或原模型已有时，"
+              "选 hold 或 unchanged 并返回空 operations。propose 只能给一项，evidence 至少两个图号，从 0 起。"
+              "confidence 在 0 到 1。证据必须指向同一构件，不得为通过检查任意移动对象。"
+              "\n" + (LAND if group["area"] in ("road", "terrain") else BUILD) +
+              "\n对象与证据 " + dump(context) + "\n现有几何 " + dump(data) +
+              "\n工具结果 " + dump({k: tool_summary(v) for k, v in tools.items()}) +
+              ("\n上次候选未通过，仅在照片能明确修正时重试。反馈 " + feedback if feedback else ""))
+    return api.ask("propose", rule, prompt, [*images, view], tokens=1750)
+
+
+def review(api, context, images, change, folder, holdout, op):
+    facts = {k: v for k, v in change.items() if k not in ("field", "bounds", "center", "axis")}
+    prompt = ("你负责独立复核局部改动。先从实拍判断实际位置、可见几何、数量、比例，再比较同机位改前和改后。"
+              "核查照片是否支持新增构件和朝向，室内穿墙、悬空、遮挡、道路错层、坡度和水岸有无问题。"
+              "比较图是简化材质正交投影，不能作颜色验收。橙色是变化像素，地形俯视图橙蓝分别表示抬升和降低，黄线为平移。"
+              "至少引用两张独立实拍编号 evidence。未验证位置或过度推断应 hold，实拍与候选矛盾应 reject。"
+              "只有能清楚证实改善才 accept，且 issues 须为空。confidence 为 0 至 1，reason 写可复核的观察。"
+              "\n对象 " + dump(context) + "\n拟议操作 " + dump(op) + "\n程序检查 " + dump(facts))
+    if holdout:
+        prompt += f"\n最后一张实拍 {len(images)-1} 为未供建模者使用的留出图，必须引用并核查。"
+    extra = [(label, (folder/(name+".png")).read_bytes())
+             for label, name in (("改前", "before"), ("改后", "after"), ("变化区域", "delta"))]
+    answer = api.ask("review", REVIEW, prompt, [*images, *extra], tokens=1150)
+    ids = _evidence(answer, len(images))
+    if holdout and len(images)-1 not in ids:
+        raise ValueError("复核未检查留出图")
+    return answer
+
+
+def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
+    target = store.target(group["target"])
+    holdout = len(rows) >= 4
+    train = rows[:-1] if holdout else rows
+    imgs = pictures(store, train, api)
+    ctx = dict(name=target["name"], campus=target["campus"], area=group["area"],
+               section=group["section"], photos=evidence_context(train))
+    action, tools = plan(store, api, group, train, imgs, ctx, allow_gpu)
+    summary = dict(plan=action, jobs=[r["id"] for r in tools.values()])
+    if action["action"] != "model":
+        return dict(summary, status=action["action"]), None
+    is_land = group["area"] in ("terrain", "road")
+    points = land.survey(train) if is_land else []
+    scene = get_scene()
+    data, view = model_context(scene, target, group, points)
+    frames = tools.get("plane", {}).get("data", {}).get("frames", [])
+    feedback = ""
+    for attempt in range(2):
+        choice = propose(api, group, ctx, view, data, tools, imgs, feedback)
+        summary["proposal"] = choice
+        if choice["action"] != "propose":
+            return dict(summary, status=choice["action"]), None
+        indices = _evidence(choice, len(train))
+        if choice["confidence"] < .75 or len(choice["operations"]) != 1:
+            return dict(summary, status="hold", reason="置信度不足或操作数不符"), None
+        op = choice["operations"][0]
+        validate(schema(group), op)
+        prospective = scene.fork()
+        try:
+            if is_land:
+                change = land.apply_land(prospective, store, target, op, points)
+            else:
+                if any(m["index"] not in indices for m in op["measurements"]):
+                    raise ValueError("量测必须引用本组实拍")
+                change = building.build(prospective, target, group["area"], group["section"], op, frames)
+            comparison = compare(scene, prospective, group, change, folder)
+        except ValueError as exc:
+            feedback = str(exc)
+            summary.setdefault("rejected_geometry", []).append(feedback)
+            if attempt == 0:
+                continue
+            return dict(summary, status="reject", reason=feedback), None
+        # The reviewer sees the evidence and the two actual renders, never the planner's justification.
+        checked = review(api, {k: v for k, v in ctx.items() if k != "photos"},
+                         pictures(store, rows, api), change, folder, holdout, op)
+        summary["review"] = checked
+        if checked["verdict"] != "accept" or checked["issues"] or checked["confidence"] < .8:
+            return dict(summary, status="reject" if checked["verdict"] == "reject" else "hold"), None
+        auto = (change["calibrated"] and holdout and choice["confidence"] >= .94 and
+                checked["confidence"] >= .94 and all(r["source"] in ("manifest", "manual") for r in rows)
+                and change["kind"] in ("window", "panel", "grade") and
+                max(change.get("before_m", [0])) <= .20 and all(r["source"] != "vision" for r in rows))
+        item = dict(summary, group=group, photos=[r["hash"] for r in rows], holdout=holdout, change=change,
+                    comparison=comparison, auto=auto, survey=points,
+                    evidence_state=digest([(r["hash"], r["meta"], r["quality"], r["source"]) for r in rows]))
+        return dict(summary, status="qualified", auto=auto), (item, prospective)
+    raise ValueError("候选生成失败")
+
+
+def _remember(store, key, result, rev=None):
+    with store.transaction():
+        store.db.execute("INSERT OR REPLACE INTO decisions VALUES(?,?,?,?,?)",
+                         (key, now(), result["status"], rev, dump(result)))
+        store.log("decision", key, dict(status=result["status"], revision=rev))
+
+
+def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
+        refresh=False, advance=False, allow_gpu=True, identify_limit=4, client=None):
+    if not 1 <= limit <= 300 or not 0 <= identify_limit <= 200:
+        raise ValueError("批次或识别预算无效")
+    if target:
+        store.target(target)
+    api = client or Client(store, provider, share=share, calls=calls, refresh=refresh)
+    versions.setup(store)
+    store.db.execute("""CREATE TABLE IF NOT EXISTS decisions(
+        id TEXT PRIMARY KEY, time TEXT, status TEXT, revision TEXT, payload TEXT)""")
+    head = store.get("head")
+    run_id = uuid.uuid4().hex[:18]
+    path = store.home / "runs" / run_id
+    path.mkdir(parents=True)
+    report = dict(id=run_id, parent=head, provider=api.provider, model=api.model, reviewer=api.reviewer,
+                  created=now(), identified=[], decisions=[], candidate=None, advanced=False, cached=0)
+    def record():
+        report.update(calls=api.used, remaining=api.remaining)
+        json_file(path / "report.json", report)
+
+    def get_scene():
+        nonlocal scene
+        if scene is None:
+            scene = versions.restore(store, head)
+        return scene
+
+    scene = None
+    pending = []
+    contexts = []
+    done = set()
+    for rev, manifest in versions.lineage(store, head):
+        for item in manifest["changes"]:
+            done.update(item["photos"])
+    if api.external:
+        report["private_excluded"] = store.db.execute(
+            "SELECT count(*) FROM photos WHERE state IN ('ready','unassigned') AND consent=0").fetchone()[0]
+    record()
+    # A target filter is also a privacy scope. Never classify unrelated pictures in that mode.
+    if not target and identify_limit:
+        unknown = store.db.execute("""SELECT * FROM photos WHERE state='unassigned' AND source='unknown'
+                    AND (consent=1 OR ?=0) ORDER BY rowid""", (int(api.external),)).fetchall()
+        index = Index(store) if unknown else None
+        for row in unknown:
+            if len(report["identified"]) >= identify_limit or api.remaining <= 1:
+                break
+            key = digest(["identify", VERSION, row["hash"], api.provider, api.model,
+                          store.db.execute("SELECT count(*) FROM photos WHERE state='ready'").fetchone()[0]])
+            if not refresh and store.db.execute("SELECT id FROM decisions WHERE id=?", (key,)).fetchone():
+                continue
+            try:
+                result = identify(store, api, row, index)
+                _remember(store, key, dict(result, status="identified" if result["assigned"] else "unassigned"))
+            except (ValueError, OSError, APIError, RuntimeError) as exc:
+                result = dict(photo=row["hash"], error=str(exc))
+            report["identified"].append(result)
+            record()
+    for group, rows in groups(store, target, api.external):
+        if not group["ready"]:
+            report["decisions"].append(dict(group=group, status="accumulate", reason=group["hold"]))
+            continue
+        for batch in chunks(rows, 8):
+            if all(p["hash"] in done for p in batch):
+                report["cached"] += 1
+                continue
+            keys = [p["hash"] for p in batch]
+            key = digest([VERSION, head, api.provider, api.url, api.model, api.reviewer, group,
+                          keys, [(r["source"], r["meta"]) for r in batch], allow_gpu])
+            previous = store.db.execute("SELECT * FROM decisions WHERE id=?", (key,)).fetchone()
+            if not refresh and previous:
+                report["cached"] += 1
+                if previous["revision"]:
+                    report.setdefault("existing", []).append(previous["revision"])
+                continue
+            contexts.append((key, group, batch))
+    for index, (key, group, batch) in enumerate(contexts[:limit]):
+        folder = path / f"group-{index+1}"
+        item = None
+        try:
+            result, item = evaluate(store, api, group, batch, get_scene, folder, allow_gpu)
+        except Budget as exc:
+            result = dict(status="budget", reason=str(exc))
+        except (APIError, OSError, RuntimeError) as exc:
+            result = dict(status="error", reason=str(exc))
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
+            result = dict(status="hold", reason=str(exc))
+        result.update(group=group, key=key, photos=[r["hash"] for r in batch])
+        report["decisions"].append(result)
+        if item is not None:
+            entry, scene = item
+            pending.append((entry, folder, key, result))
+        elif result["status"] not in ("error", "budget"):
+            _remember(store, key, result)
+        record()
+        if result["status"] == "budget":
+            break
+    report["queued"] = len(contexts) - sum("key" in x for x in report["decisions"])
+    if pending:
+        try:
+            rev = versions.stage(store, head, scene, [(entry, folder) for entry, folder, _, _ in pending],
+                                 provider=api.provider, model=api.model, reviewer=api.reviewer)
+            report["candidate"] = rev
+            for _, _, key, result in pending:
+                _remember(store, key, result, rev)
+            if advance and all(entry["auto"] for entry, *_ in pending):
+                versions.promote(store, rev, automatic=True)
+                report["advanced"] = True
+        except (ValueError, OSError, RuntimeError, AssertionError) as exc:
+            report["stage_error"] = str(exc) or "完整模型回读检查不通过"
+    report["finished"] = now()
+    report["counts"] = dict(Counter(r["status"] for r in report["decisions"]))
+    record()
+    return report

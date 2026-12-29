@@ -104,6 +104,17 @@ class Intake(PrivateCase):
                          ("way/382786880", "interior", "2", 0))
         self.assertIn("办公室", r["meta"])
 
+    def test_later_metadata_enriches_but_never_doubles(self):
+        picture(self.folder / "a.jpg", 99)
+        ingest(self.s, self.folder, cleared=True)
+        json_file(self.folder / "a.jpg.json", dict(target="way/1", area="interior", section="3", note="补充"))
+        report = ingest(self.s, self.folder)
+        self.assertEqual((report["added"], report["same"]), (0, 1))
+        r = self.s.db.execute("SELECT * FROM photos").fetchone()
+        self.assertEqual((r["target"], r["area"], r["state"], r["consent"]), ("way/1", "interior", "ready", 0))
+        json_file(self.folder / "a.jpg.json", dict(target="way/1", section="2"))
+        self.assertEqual(ingest(self.s, self.folder)["conflicts"], 1)
+
     def test_gps_is_not_an_assignment(self):
         i = Index(self.s)
         m = dict(lon=112.9355, lat=28.1575)

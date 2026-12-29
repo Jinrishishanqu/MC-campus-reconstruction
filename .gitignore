@@ -40,6 +40,7 @@
 *.blend[0-9]
 *.db
 *.sqlite*
+csu-photo-notes-*.json
 *.heif
 *.avif
 *.bmp

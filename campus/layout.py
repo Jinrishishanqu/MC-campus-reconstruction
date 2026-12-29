@@ -135,7 +135,11 @@ GEOM, TAGS, OIDS = {}, {}, {}
 
 
 def project(data):
-    return sh.make_valid(sh.transform(shape(data),LOCAL.transform,interleaved=False))
+    geom=shape(data)
+    if geom.geom_type=='Point' and not geom.is_empty:
+        # pyproj's single-point path needs scalars, not one-element NumPy arrays.
+        return sh.Point(*LOCAL.transform(geom.x,geom.y))
+    return sh.make_valid(sh.transform(geom,LOCAL.transform,interleaved=False))
 
 
 for path in (DATA/'north.geojson', ROOT/'xiaoxiang/data/campus.geojson'):

@@ -1,12 +1,14 @@
 # 实拍增量建模
 
-已配置这台电脑时，打开 `local/photo-agent/index.html` 查看档案。把新照片按批放进 `local/photo-agent/inbox/`，在仓库根运行一轮即可。默认本机处理，不启用云端或自动发布。
+这台电脑已经配置好本机视觉模型。从资源管理器打开 `local/photo-agent/index.html` 查看档案。把新照片按批放进 `local/photo-agent/inbox/`，双击 [处理新照片.cmd](处理新照片.cmd)。窗口会提示分组、模型调用、所选工具、判断和补拍要求。运行结束后刷新工作台。默认本机处理，不启用云端或自动发布。收件箱空且没有已收照片时直接退出。每轮运行一次，不常驻。
+
+命令行的同一入口是 `.venv/Scripts/python.exe -B -X utf8 -m photo_agent inbox`。需要机器可读的 JSON 或指定预算时使用 run。
 
 ```powershell
 .venv/Scripts/python.exe -B -X utf8 -m photo_agent run local/photo-agent/inbox
 ```
 
-运行后刷新页面。对象地图可按校区、类型、名字、编号检索，也可直接点选地图。照片与待补页显示授权、归属、冲突和画质。对象档案有补拍建议和楼层。版本对照页显示程序检查通过的候选、前后图和当前版本。页面与本地工作库包含私有信息，勿对外发布。单独更新页面用 `report`。
+对象地图可按校区、类型、名字、编号检索，也可直接点选地图。照片与待补页显示授权、归属、冲突和画质。对象档案有补拍建议和楼层。版本对照页显示程序检查通过的候选、前后图和当前版本。页面与本地工作库包含私有信息，勿对外发布。单独更新页面用 `report`。
 
 [调研与取舍](调研.md) · [采集约定](../采集/填写说明.md) · [实拍工具环境](../campus/research/README.md)
 
@@ -179,3 +181,17 @@ Responses 默认 `https://api.openai.com/v1/responses`，使用严格 JSON Schem
 需要可编辑的 Blender 副本时使用 `export 版本号 --html --blend --out build/候选工程`。依赖匹配基线的 `output/campus/CSU.blend`、`verification.json` 与建模环境的 bpy。若原生工程保存在别处，用 `--blend-source 目录` 指向含这两个文件的目录。只克隆仓库时通常没有原生工程，可以先做 GLB 复核。导出会检查源文件摘要、修改的对象位置，重新打开工程，复核各场景相机数量并写入 `blend-check.json`。
 
 整模联调用 `& $py -B -X utf8 -m unittest photo_agent.tests.campus_flow -v`。设置环境变量 CAMPUS_TEST_BLEND=1 可连同原生导出一起检查。设置 CAMPUS_TEST_REPORT 为新的目录名（例如 photo-agent-example）可在 build 下保留只含页面和合成图的演示。使用 v40、测试图案和模拟 HTTP 回答，验证批量合并、独立拒绝、回读、过期和回退。离线测试通过不等同实际建筑精度验收。
+
+
+## 核验与备份
+
+```powershell
+& $py -B -X utf8 -m photo_agent audit
+& $py -B -X utf8 -m photo_agent audit --full
+& $py -B -X utf8 -m photo_agent backup --out local/校园实拍备份01
+& $py -B -X utf8 -m photo_agent --home local/校园实拍备份01 history
+```
+
+- audit 核对 SQLite、逐楼数量、基线、工作副本、参考索引、版本文件、当前指针和父版本链。stale_candidates 是基于旧版或旧证据的候选，必须重评才能采纳。--full 还会逐个重建历史模型并核对摘要，耗时随版本数增加。
+- backup 从 SQLite 一致性快照出发，把基线、去 EXIF 的照片副本、当前检索索引、版本与审核依据、已完成的判断报告和对照图复制到新目录，检查通过再交付。副本本身可直接用 --home 打开，收件箱为空。省略 --out 时在原目录旁新建一份。备份仍含隐私资料，应保存在自己控制的私有位置。
+- 请自行保留相机原件、未处理批次和原生 Blender 工程。备份不含它们，也不含工具中间缓存、模型权重、Python 环境或单独的导出目录。若要防止磁盘故障，另将核验过的备份保存到独立的私有存储。Git 只保存程序和方法说明。

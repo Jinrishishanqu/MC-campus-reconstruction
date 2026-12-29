@@ -274,7 +274,22 @@ class Campus(unittest.TestCase):
             switch(s)
             self.assertEqual(promote(s, other, automatic=True)["head"], other)
             switch(s)
+            from photo_agent.maintenance import audit, backup
+            duplicate = self.root/"restored"
+            self.assertTrue(audit(s)["ok"])
+            with self.assertRaises(ValueError):
+                backup(s, s.home/"duplicate")
+            self.assertEqual(backup(s, duplicate)["revisions"], 2)
+            with self.assertRaises(ValueError):
+                backup(s, duplicate)
             (folder(s, other)/"review-1"/"after.png").write_bytes(b"invalid")
+            with self.assertRaises(ValueError):
+                audit(s)
+            with Store(duplicate) as recovered:
+                self.assertEqual(audit(recovered, full=True)["rebuilt"], 2)
+                self.assertEqual(switch(recovered, other)["head"], other)
+                self.assertEqual(list((recovered.home/"inbox").iterdir()), [])
+                self.assertTrue((recovered.home/"index.html").is_file())
             with self.assertRaises(ValueError):
                 switch(s, other)
             self.assertEqual(s.get("head"), "base")

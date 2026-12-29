@@ -16,6 +16,11 @@ def parser():
     commands = p.add_subparsers(dest="cmd", required=True)
     commands.add_parser("init", help="从发布版建立基线与对象档案")
     commands.add_parser("status", help="列出建模与收图统计")
+    commands.add_parser("inbox", help="处理一次本机收件箱，打印进度和补拍建议，不自动采纳")
+    a = commands.add_parser("audit", help="核验工作库、版本链、照片和证据")
+    a.add_argument("--full", action="store_true", help="逐个从快照重建 GLB 核查模型摘要")
+    a = commands.add_parser("backup", help="创建可独立打开的本机工作库副本")
+    a.add_argument("--out", type=Path, help="新目录，默认在本机工作库旁")
     a = commands.add_parser("find", help="按关键字、校区或米制东、北坐标查对象")
     a.add_argument("text", nargs="?", default="")
     a.add_argument("--kind", choices=("building", "terrain", "road", "route"))
@@ -90,6 +95,12 @@ def execute(s, a):
         return initialize(s)
     if a.cmd == "status":
         return stats(s)
+    if a.cmd == "inbox":
+        from .inbox import process
+        return process(s)
+    if a.cmd in ("audit", "backup"):
+        from . import maintenance
+        return maintenance.audit(s, a.full) if a.cmd == "audit" else maintenance.backup(s, a.out)
     if a.cmd == "find":
         if a.near:
             rows = Index(s).nearby(*a.near, limit=200, kind=a.kind)
@@ -154,13 +165,21 @@ def execute(s, a):
 def main():
     args = parser().parse_args()
     try:
-        with Store(args.home, args.cmd == "init") as s:
+        with Store(args.home, args.cmd in ("init", "inbox")) as s:
             result = execute(s, args)
-            if (args.cmd in ("init", "report", "references", "ingest", "assign", "run", "promote", "decline",
+            if (args.cmd in ("init", "inbox", "report", "references", "ingest", "assign", "run", "promote", "decline",
                              "switch", "annotate", "undo-notes") and not getattr(args, "dry_run", False)):
                 from .report import generate
                 result["dashboard"] = str(generate(s))
-        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        if args.cmd == "inbox":
+            from .inbox import message
+            message("离线工作台　" + result["dashboard"])
+            message("本轮已结束，可以关闭此窗口。")
+            if (result.get("unavailable") or result.get("stage_error") or
+                    result.get("counts", {}).get("error")):
+                return 1
+        else:
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     except (ValueError, OSError, sqlite3.Error, RuntimeError) as exc:
         print(f"处理未完成  {exc}", file=sys.stderr)
         return 1

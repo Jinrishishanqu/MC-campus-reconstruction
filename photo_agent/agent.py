@@ -162,6 +162,7 @@ def plan(store, api, group, rows, images, context, allow_gpu):
         if action["action"] in ("hold", "unchanged", "model"):
             return action, tools
         name = action["action"]
+        api.notify("  运行工具 " + name + "　" + ACTIONS[name])
         tools[name] = run_tool(store, name, rows, refresh=api.refresh)
     raise ValueError("工具次数超限")
 
@@ -373,12 +374,12 @@ def _remember(store, key, result, rev=None):
 
 
 def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
-        refresh=False, advance=False, allow_gpu=True, identify_limit=4, client=None, intake=None):
+        refresh=False, advance=False, allow_gpu=True, identify_limit=4, client=None, intake=None, progress=None):
     if not 1 <= limit <= 300 or not 0 <= identify_limit <= 200:
         raise ValueError("批次或识别预算无效")
     if target:
         store.target(target)
-    api = client or Client(store, provider, share=share, calls=calls, refresh=refresh)
+    api = client or Client(store, provider, share=share, calls=calls, refresh=refresh, progress=progress)
     versions.setup(store)
     store.db.execute("""CREATE TABLE IF NOT EXISTS decisions(
         id TEXT PRIMARY KEY, time TEXT, status TEXT, revision TEXT, payload TEXT)""")
@@ -430,6 +431,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
                 continue
             todo.append((key, row))
         from .retrieval import retrieve
+        if todo:
+            api.notify(f"定位散图　待判断 {len(unknown)} 张，本轮至多 {len(todo)} 张")
         try:
             matched = retrieve(store, [r for _, r in todo])
         except (OSError, RuntimeError, ValueError) as exc:
@@ -469,6 +472,8 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
                 continue
             contexts.append((key, group, batch))
     for index, (key, group, batch) in enumerate(contexts[:limit]):
+        title = store.target(group["target"])["name"]
+        api.notify(f"分组 {index+1} / {min(len(contexts), limit)}　{title}　{group['section']}　{len(batch)} 张")
         folder = path / f"group-{index+1}"
         item = None
         try:
@@ -485,6 +490,14 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
         if all((folder / f"{name}.png").is_file() for name in ("before", "after", "delta")):
             result["preview"] = folder.name
         report["decisions"].append(result)
+        latest = result.get("review") or result.get("proposal") or result.get("plan") or {}
+        advice = (result.get("plan") or {}).get("needed", "")
+        stages = {"qualified": "已通过局部检查", "budget": "本轮预算用完", "hold": "暂缓", "reject": "退回",
+                  "accumulate": "继续积累", "error": "执行异常", "unchanged": "无需修改"}
+        api.notify("  " + stages.get(result["status"], result["status"]) + "　" +
+                   (result.get("reason") or latest.get("reason", ""))[:160])
+        if advice and advice != "无":
+            api.notify("  补拍建议　" + advice[:160])
         if item is not None:
             entry, scene = item
             pending.append((entry, folder, key, result))
@@ -495,6 +508,7 @@ def run(store, *, provider="local", share=False, calls=12, limit=6, target=None,
             break
     report["queued"] = len(contexts) - sum("key" in x for x in report["decisions"])
     if pending:
+        api.notify(f"合并 {len(pending)} 项，正在回读检查整校模型")
         try:
             rev = versions.stage(store, head, scene, [(entry, folder) for entry, folder, _, _ in pending],
                                  provider=api.provider, model=api.model, reviewer=api.reviewer)

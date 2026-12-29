@@ -195,12 +195,13 @@ def local_request(body, log):
 
 class Client:
     def __init__(self, store, provider="local", *, share=False, calls=12, refresh=False,
-                 model=None, url=None, reviewer=None, timeout=120):
+                 model=None, url=None, reviewer=None, timeout=120, progress=None):
         if provider not in ("local", "responses", "chat") or not 1 <= calls <= 300 or not 5 <= timeout <= 600:
             raise ValueError("模型类型、调用预算或超时不合法")
         self.store, self.provider, self.remaining = store, provider, calls
         self.refresh, self.timeout = refresh, timeout
         self.used = 0
+        self.progress = progress
         self.external = provider != "local"
         if self.external:
             if not share:
@@ -225,6 +226,10 @@ class Client:
         self.store.db.execute("""CREATE TABLE IF NOT EXISTS responses(
             id TEXT PRIMARY KEY, role TEXT, version TEXT, time TEXT, payload TEXT, usage TEXT)""")
 
+    def notify(self, message):
+        if self.progress:
+            self.progress(message)
+
     def ask(self, role, schema, prompt, images=(), *, tokens=1500):
         if len(images) > 12 or not 128 <= tokens <= 4500:
             raise ValueError("单次输入或输出预算超限")
@@ -240,6 +245,8 @@ class Client:
                 raise Budget("本次模型调用预算已用完，重新运行可复用已完成的步骤")
             self.remaining -= 1
             self.used += 1
+            label = {"identify": "地点识别", "plan": "证据和工具判断", "propose": "建模提案", "review": "独立视觉复核"}
+            self.notify(f"  模型请求 {self.used} / {self.used+self.remaining}　{label.get(role, role)}　{len(images)} 张图")
             body = dump(data).encode("utf-8")
             with self.store.transaction():
                 self.store.log("call", key, dict(role=role, provider=self.provider, model=model, images=len(images)))

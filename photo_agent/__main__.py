@@ -75,6 +75,8 @@ def parser():
     a.add_argument("revision", nargs="?")
     a.add_argument("--out", type=Path)
     a.add_argument("--html", action="store_true", help="同时生成离线三维漫游页")
+    a.add_argument("--blend", action="store_true", help="在原生工程副本上生成可编辑 Blender 模型")
+    a.add_argument("--blend-source", type=Path, help="原生工程和 verification.json 所在目录")
     return p
 
 
@@ -134,7 +136,7 @@ def execute(s, a):
     if a.cmd == "switch":
         return versions.switch(s, a.revision)
     if a.cmd == "export":
-        return versions.export(s, a.revision, a.out, a.html)
+        return versions.export(s, a.revision, a.out, a.html, a.blend, a.blend_source)
     raise ValueError(a.cmd)
 
 

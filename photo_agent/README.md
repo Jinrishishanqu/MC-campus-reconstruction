@@ -6,7 +6,7 @@
 .venv/Scripts/python.exe -B -X utf8 -m photo_agent run local/photo-agent/inbox
 ```
 
-运行后刷新页面。对象地图可按校区、类型、名字、编号检索，也可直接点选地图。照片与待补页显示授权、归属、冲突和画质；对象档案有补拍建议和楼层。版本对照页显示程序检查通过的候选、前后图和当前版本。页面与本地工作库包含私有信息，勿对外发布。单独更新页面用 `report`。
+运行后刷新页面。对象地图可按校区、类型、名字、编号检索，也可直接点选地图。照片与待补页显示授权、归属、冲突和画质。对象档案有补拍建议和楼层。版本对照页显示程序检查通过的候选、前后图和当前版本。页面与本地工作库包含私有信息，勿对外发布。单独更新页面用 `report`。
 
 [调研与取舍](调研.md) · [采集约定](../采集/填写说明.md) · [实拍工具环境](../campus/research/README.md)
 
@@ -41,6 +41,8 @@ $py = '.venv/Scripts/python.exe'
 - 原件请自己保留。工作库仅保存纠正方向、去除 EXIF 的 JPEG 副本、原文件哈希、局部定位信息与处理记录。副本不会自动遮挡人脸、车牌或房间里的私人信息。默认只在本机处理。只对已经脱敏、授权给指定模型服务的批次使用 `--cleared`。清单中的 allow_api 或 redacted 为 false 会阻止该项授权。可单张 `assign ... --cleared` 或 `--no-cleared`。
 - 内容相同的照片只计一次，跨批近似图也会降重。若误判可另补不同角度。错误、弱画质、对象冲突与未定位分开存放。队列 ready 只说明可进入下一阶段。地形和路段缺实测点时保留待补，单图或缺楼层同理。
 
+手机照片可用 HEIC 或 HEIF。本机已装解码器，其他环境按需执行 `uv pip install --python .venv/Scripts/python.exe pillow-heif==1.9.0`。`doctor` 可查工具状态。
+
 用 `& $py -B -X utf8 -m unittest discover -s photo_agent/tests -v` 运行离线测试。不要把私有库或照片清单放进 Git。
 
 
@@ -68,6 +70,22 @@ $py = '.venv/Scripts/python.exe'
 单图可选字段 `anchors` 和 `survey` 都是点列表。点用 `{"id":"P1","xyz":[东,北,高]}`，坐标为项目局部米制，海拔减 35 米才是此处的高。不要混用 GCJ-02、手机高度或纬经度。立面 anchors 还需 `"uv":[u,v]`，为纠正 EXIF 后从左上角向右下、范围 0 到 1 的归一化像素坐标。至少 4 个同平面分布的拟合点，另留一个或多个 `"check":true` 的独立点。内点和检查点最大误差分别暂限 8、15 厘米。边缘峰值只提示重复构件位置。不能用外推或一个点的重复标记充当新证据。
 
 
+### 跨视角尺度与独立检查
+
+同一实测点在每张能看到它的照片上填写同一 id、xyz 和 check，分别量取 uv。下面展示同一检查点的两条示例记录，分别放入两张照片的 anchors 数组。这里的坐标仅用于说明格式。
+
+```json
+[
+  {"id":"P5","xyz":[100.62,180.52,8.12],"uv":[0.371,0.381],"check":true},
+  {"id":"P5","xyz":[100.62,180.52,8.12],"uv":[0.512,0.442],"check":true}
+]
+```
+
+- 只测平直墙面时用 plane，每张图至少 4 个拟合点和 1 个独立检查点。跨视角三维校准可用 sfm 或 hybrid。不能让检查点参与拟合。
+- 稀疏重建先要求至少 3 张且不低于 60% 的视角配准、30 条三视角以上轨迹、三角化中位角至少 6°、平均重投影误差不超过 2 像素，焦距比在 0.35 到 2.8 之间。
+- 跨视角标记至少有 4 个拟合点和 1 个检查点。每个点至少被两台已配准相机观测，同名点各轴坐标差不超过 3.5 厘米。点间至少 0.3 米，拟合范围跨度至少 2 米。每个点的最大视差角在 5° 到 145°，各视图误差不超过 3 像素。
+- 用正旋转、单一正尺度和平移对齐，拟合和检查的最大残差分别限 12、18 厘米。通过后任务目录才会产生 `cloud-enu.npy`，`tool.json` 中有转换矩阵、相机和误差。仍要检查构件是否落在控制范围内，并通过多个视角复核。请按测量条件评估阈值是否足够。
+
 ## 跑一轮 Agent
 
 在本机，照片可以直接放进 `local/photo-agent/inbox/日期或批名`。一个命令完成入库、识别、工具选择、提出修改、程序验收、视觉复核和本地候选版本。处理完退出，不监听目录。也可以单独 ingest 多批，最后不带目录运行一次 run。先用小组试运行。
@@ -78,8 +96,8 @@ $py = '.venv/Scripts/python.exe'
 & $py -B -X utf8 -m photo_agent history
 ```
 
-- `--calls` 限定本轮请求尝试次数，含失败和重试。没有价格预算承诺。每次回复有输出长度上限，单组最多 8 张实拍。满 4 张起单独留出最后一张供复核，建模者不看这张。模型最多选择两次工具、提出两版几何，每次独立复核都看实拍、同机位改前、改后和变化图。条件不足可给出待补或无需修改。
-- `--limit` 控制本轮处理组数，`--identify-limit` 控制未定位识别数，`--no-depth` 禁用 DA3。预算耗尽、接口失败后重跑相同命令，可复用已完成的结果。已处理或暂缓的同一批默认跳过。新照片、位置、量测或父版本有变化才重算；可用 `--refresh` 重新评估。收到照片只做入库时用 ingest。
+- `--calls` 限定本轮请求尝试次数，含失败和重试。没有价格预算承诺。每次回复有输出长度上限，单组最多 8 张实拍。满 4 张起单独留出一张供复核，优先留出控制点较少的视角，建模者不看这张。模型最多选择两次工具、提出两版几何，每次独立复核都看实拍、同机位改前、改后和变化图。条件不足可给出待补或无需修改。
+- `--limit` 控制本轮处理组数，`--identify-limit` 控制未定位识别数，`--no-depth` 禁用 DA3。预算耗尽、接口失败后重跑相同命令，可复用已完成的结果。已处理或暂缓的同一批默认跳过。新照片、位置、量测或父版本有变化才重算。可用 `--refresh` 重新评估。收到照片只做入库时用 ingest。
 - 可选 `references` 命令会从已在本机的、摘要正确且引用唯一的旧参考照片和人工归属的实拍建立本地特征索引，不下载图片。新增可靠标注后可重新构建。未定位照片先检索再验证匹配。识别出唯一楼名时要求附近站位或几何匹配支持，无可读标志时需要两张同一建筑的可靠匹配且模型也同意。高置信匹配冲突时不自动归属。旧图本身不算独立交叉证据。
 - 楼内未知层、缺尺度的山坡、无连接依据的道路、来源冲突保留待核。不同楼层、不同年代或建筑修缮前后用 section 与 series 主动拆分。一次推理不会把独立报告厅放到校园实坐标中。
 - 每轮 `runs/编号/report.json` 记录判断、补拍建议、调用数与错误。每项通过的修改可在 `versions/版本号/review-序号` 找到 before、after 和 delta。正交简化材质图只检几何，橙色标像素差异，坡路俯视图橙蓝分别标抬高和降低，黄线放大平移量。
@@ -90,9 +108,7 @@ $py = '.venv/Scripts/python.exe'
 
 ```powershell
 uv pip install --python local/tri/vision/Scripts/python.exe --target local/tri/vlm-packages --only-binary :all: --no-deps transformers==4.57.3 huggingface-hub==0.36.0 tokenizers==0.22.1 packaging regex tqdm colorama
-$env:PYTHONPATH = (Resolve-Path local/tri/vlm-packages).Path
-& local/tri/vision/Scripts/python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-VL-4B-Instruct', revision='ebb281ec70b05090aa6165b016eac8ec08e71b17', local_dir='local/tri/qwen3-vl-4b', allow_patterns=['*.json','*.txt','*.safetensors'])"
-Remove-Item Env:PYTHONPATH
+& local/tri/vision/Scripts/python.exe -I -c "import sys; sys.path.insert(0, 'local/tri/vlm-packages'); from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-VL-4B-Instruct', revision='ebb281ec70b05090aa6165b016eac8ec08e71b17', local_dir='local/tri/qwen3-vl-4b', allow_patterns=['*.json','*.txt','*.safetensors'])"
 ```
 
 ### 外部多模态 API
@@ -135,4 +151,6 @@ Responses 默认 `https://api.openai.com/v1/responses`，使用严格 JSON Schem
 
 默认只生成候选。选择 `run --advance` 时，整批还须有独立留出图、人工或结构化归属，建模与复核置信度都不低于 0.94，仅允许有校准的窗格、面板和小幅高程调整。通过只前移本机数据库的版本指针。该选项不会推送、覆盖 Blender 工程、改动已发布网页或写 Minecraft。导出支持完整 GLB 和可选离线漫游页面，目标目录必须是新目录。升级发布基线时用另一个 --home，旧库固定关联原版。
 
-整模联调用 `& $py -B -X utf8 -m unittest photo_agent.tests.campus_flow -v`。使用 v40、测试图案和模拟 HTTP 回答，验证批量合并、独立拒绝、回读、过期和回退。离线测试通过不等同实际建筑精度验收。
+需要可编辑的 Blender 副本时使用 `export 版本号 --html --blend --out build/候选工程`。依赖匹配基线的 `output/campus/CSU.blend`、`verification.json` 与建模环境的 bpy。若原生工程保存在别处，用 `--blend-source 目录` 指向含这两个文件的目录。只克隆仓库时通常没有原生工程，可以先做 GLB 复核。导出会检查源文件摘要、修改的对象位置，重新打开工程，复核各场景相机数量并写入 `blend-check.json`。
+
+整模联调用 `& $py -B -X utf8 -m unittest photo_agent.tests.campus_flow -v`。设置环境变量 CAMPUS_TEST_BLEND=1 可连同原生导出一起检查。使用 v40、测试图案和模拟 HTTP 回答，验证批量合并、独立拒绝、回读、过期和回退。离线测试通过不等同实际建筑精度验收。

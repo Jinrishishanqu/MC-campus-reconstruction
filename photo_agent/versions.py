@@ -285,7 +285,31 @@ def switch(store, rev=None):
     return dict(head=rev, previous=old)
 
 
-def export(store, rev, dest=None, html=False):
+def native(store, rev, out, source):
+    from .store import ROOT
+    from .tools import clean_env
+    import subprocess
+    import sys
+    source = Path(source or ROOT/"output/campus").resolve()
+    if not (source/"verification.json").is_file() or not (source/"CSU.blend").is_file():
+        raise ValueError("缺匹配的 Blender 原工程和 verification.json，请提供 --blend-source 目录")
+    if rev == "base":
+        verification = json.loads((source/"verification.json").read_bytes())
+        if (verification["sha256"] != store.get("base")["sha256"] or
+                sha(source/"CSU.blend") != verification["blend_sha256"]):
+            raise ValueError("Blender 基线与发布模型不符")
+        shutil.copyfile(source/"CSU.blend", out/"CSU.blend")
+        return
+    with (store.home/"blend.log").open("wb") as log:
+        try:
+            subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).with_name("blend_worker.py")),
+                            str(out), str(source), str(folder(store, rev))], env=clean_env(), stdout=log,
+                           stderr=subprocess.STDOUT, timeout=900, check=True)
+        except subprocess.SubprocessError as exc:
+            raise RuntimeError("Blender 导出或重读失败，见工作库 blend.log") from exc
+
+
+def export(store, rev, dest=None, html=False, blend=False, source=None):
     rev = rev or store.get("head")
     if rev == "base":
         expected = store.get("base")["sha256"]
@@ -306,6 +330,8 @@ def export(store, rev, dest=None, html=False):
             restore(store, rev).save(path)
         if sha(path) != expected:
             raise ValueError("重建的 GLB 摘要不同，停止交付")
+        if blend:
+            native(store, rev, out, source)
         views = store.home / "base/views.json"
         if sha(views) != store.get("base")["views"]:
             raise ValueError("视图档案已损坏")

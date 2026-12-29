@@ -129,6 +129,20 @@ class Intake(PrivateCase):
         self.assertEqual([g["ready"] for g, _ in groups_], [True, False])
         self.assertEqual([g["area"] for g, _ in groups_], ["interior", "interior"])
 
+    def test_phone_heic(self):
+        try:
+            import pillow_heif
+        except ImportError:
+            self.skipTest("optional HEIF decoder unavailable")
+        pillow_heif.register_heif_opener()
+        p = self.folder / "mobile.heic"
+        Image.fromarray(np.random.default_rng(5).integers(0, 255, (400, 600, 3), dtype="u1")).save(p, "HEIF")
+        self.assertEqual(ingest(self.s, p)["added"], 1)
+        row = self.s.db.execute("SELECT * FROM photos").fetchone()
+        with Image.open(io.BytesIO(checked_jpeg(self.s, row))) as decoded:
+            self.assertEqual(decoded.format, "JPEG")
+            self.assertFalse(decoded.getexif())
+
     def test_gps_is_not_an_assignment(self):
         i = Index(self.s)
         m = dict(lon=112.9355, lat=28.1575)

@@ -1,5 +1,6 @@
 """Optional full v40 integration. Synthetic images and a loopback API, never publishes."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -113,6 +114,7 @@ class Campus(unittest.TestCase):
             if "operations" in rule:
                 op = (grade() if "controls" in prompt else part(kind="desk", along=29.8, width=1.2,
                       height=.76, up=0., inset=3.) if "floor_z" in prompt else part())
+                op.pop("measurements", None)
                 return response(dict(action="propose", reason="synthetic test", confidence=.96,
                                      operations=[op], evidence=[0, 1]))
             reject = '"area":"road"' in prompt
@@ -143,7 +145,12 @@ class Campus(unittest.TestCase):
             info = manifest(s, rev)
             self.assertIn("Hillside", info["affected_routes"])
             self.assertEqual(len(info["changes"]), 3)
-            result = export(s, rev)
+            check_blend = os.environ.get("CAMPUS_TEST_BLEND") == "1"
+            result = export(s, rev, blend=check_blend)
+            if check_blend:
+                report = json.loads((Path(result["folder"])/"blend-check.json").read_bytes())
+                self.assertGreaterEqual(report["changed_objects"], 3)
+                self.assertEqual(len(report["cameras"]), 3)
             self.assertEqual(result["sha256"], info["stats"]["sha256"])
             self.assertEqual(switch(s)["head"], "base")
             self.assertEqual(history(s)["head"], "base")

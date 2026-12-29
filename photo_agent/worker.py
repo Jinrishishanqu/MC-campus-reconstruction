@@ -72,6 +72,26 @@ def run(root, tool):
     prior = root / "depth" if tool == "hybrid" else None
     result = sparse.run(folder, root / "sfm", "set", prior is not None, prior, files=files)
     result["pycolmap"] = sparse.pc.__version__
+    # The research routine uses a per-frame SIMPLE_PINHOLE. Its undistorted
+    # image convention coincides with the normalized, upright working JPEGs.
+    registered = []
+    for path in sorted((root / "sfm/set").glob("*/images.bin")):
+        rec = sparse.pc.Reconstruction(path.parent)
+        summary = sparse.summarize(rec, files)
+        cameras = []
+        for im in rec.images.values():
+            if not im.has_pose:
+                continue
+            width, height = im.camera.width, im.camera.height
+            p = im.camera.calibration_matrix() @ im.cam_from_world().matrix()
+            p[:2] /= np.array([[width], [height]])
+            cameras.append(dict(index=files.index(im.name), size=[width, height],
+                                projection=p.tolist(), center=im.projection_center().tolist()))
+        summary["cameras"] = sorted(cameras, key=lambda c: c["index"])
+        pts = [p.xyz for p in rec.points3D.values() if p.track.length() >= 3 and p.error < 2]
+        np.save(root / f"cloud-{len(registered)}.npy", np.asarray(pts, dtype=float).reshape(-1, 3))
+        registered.append(summary)
+    result["models"] = registered
     if prior:
         result["depth"] = stats
     return result

@@ -19,7 +19,7 @@ from .review import compare, project
 from .store import digest, dump, now, json_file
 from .tools import chunks, run_tool, LIMITS, describe
 
-VERSION = 1
+VERSION = 3
 IDENTIFY = obj(label=STR, campus=enum("XX", "YL", "LN", "unknown"),
                area=enum("exterior", "interior", "road", "terrain", "unknown"),
                readable=STR, confidence=NUM, reason=STR)
@@ -121,7 +121,7 @@ def tool_summary(result):
         return dict(result["qc"], pairs=data["pairs"][:14])
     if name == "depth":
         return dict(result["qc"], depth=data["relative_depth_p10_50_90"], focal=data["scenes"][0]["focal_ratios"])
-    return dict(result["qc"], models=[{k: v for k, v in model.items() if k != "views"}
+    return dict(result["qc"], models=[{k: v for k, v in model.items() if k not in ("views", "cameras")}
                                       for model in data["models"]])
 
 
@@ -180,23 +180,44 @@ def model_context(scene, target, group, controls):
 
 BUILD = """立面按 faces 的 face 编号选定，start 到 end 为沿墙正向。坐标为东、北、相对高度，单位米。
 along 为首个构件中心离 start 的米数，inset 外墙为 0，室内为向楼内的距离。up 是下沿相对楼层地面或 base 的高度，室内只放落地构件，up 为 0。
-width 沿墙、depth 垂直墙、height 竖直，copies 为重复数，pitch 为中心距，单个填 0。材料只能用给定名称。
-window 是有窗框与横档的窗格；awning 为带支撑的雨棚；rail 栏杆；column 柱；panel 面板。desk 桌；bench 长凳；shelf 架子；partition 隔墙。
-resize 仅调整 windows 列表中已有窗实例，face 改填节点号，width 和 height 分别为宽高倍率 0.82 至 1.18。
-有已通过 plane 的同一构件时优先用位置量测。measurements 按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两图，只支持单个 window 或 panel。无可靠控制点时用空数组，严禁假装精确量测。"""
+width 沿墙，depth 垂直墙。height 仅填构件自身的竖直尺寸，up 单独填下沿距地高度。对于雨棚，height 专指含支撑的总厚度，范围 0.05 至 1.2 米。copies 为重复数，pitch 为中心距，单个填 0。材料只能用给定名称。
+window 是有窗框与横档的窗格，awning 为带支撑的雨棚，rail 栏杆，column 柱，panel 面板。desk 桌，bench 长凳，shelf 架子，partition 隔墙。
+resize 仅调整 windows 列表中已有窗实例，face 改填节点号，width 和 height 分别为宽高倍率 0.82 至 1.18。"""
+MEASURE = """
+位置量测 measurements 仅允许用于单个 window 或 panel。其他情况必须填空数组。按实拍 index 给出左上、右上、右下、左下四角的 [u,v] 数组，左上为原点，范围 0 到 1。至少两张已标定的不同实拍，且四角清晰可见。可用图号 """
 LAND = """grade 用全部实测点校正高程，align 同步校正道路平面位置，radius 是 6 到 24 米影响半径，width 为 0，points 为空。
 walkway 仅用于已有路径附近确有新连接的步道，points 是按行走顺序排列的所有实测点 ID，width 为有证据的路宽，radius 为 0。
 不得从照片或相机高度编造控制点。缺独立检查点的坡路不做变形。"""
 
 
-def propose(api, group, context, view, data, tools, images, feedback=""):
+def proposal_spec(group, frames):
+    operation = schema(group)
+    if group["area"] in ("road", "terrain"):
+        return operation, LAND
+    meanings = {"along": "首个构件中心到所选立面起点的水平距离，米",
+                "depth": "垂直于墙的进深，米", "up": "构件下沿离地高度，米，落地构件填 0",
+                "height": "构件自身的竖向尺寸，雨棚填含支撑的厚度，米，resize 时才是倍率"}
+    for k, meaning in meanings.items():
+        operation["properties"][k] = dict(NUM, description=meaning)
+    calibrated = ([c["index"] for c in frames["cameras"]] if isinstance(frames, dict) else
+                  [i for i, f in enumerate(frames) if f.get("valid")])
+    if group["area"] == "exterior" and len(calibrated) >= 2:
+        return operation, BUILD + MEASURE + dump(calibrated)
+    # Do not ask a small VLM to emit corner data for uncalibrated images.
+    operation["properties"].pop("measurements")
+    operation["required"].remove("measurements")
+    return operation, BUILD
+
+
+def propose(api, group, context, view, data, tools, images, frames, feedback=""):
+    operation, guide = proposal_spec(group, frames)
     rule = obj(action=enum("hold", "unchanged", "propose"), evidence=array(INT),
-               confidence=NUM, reason=STR, operations=array(schema(group)))
+               confidence=NUM, reason=STR, operations=array(operation))
     prompt = ("你负责增量建模。比较现有模型和实拍，在给定对象内提出最有依据的一项几何操作。"
               "不可宣称实测没有标定的厚度、坡度或不可见区域。没有明确缺失、不能定位或原模型已有时，"
               "选 hold 或 unchanged 并返回空 operations。propose 只能给一项，evidence 至少两个图号，从 0 起。"
               "confidence 在 0 到 1。证据必须指向同一构件，不得为通过检查任意移动对象。"
-              "\n" + (LAND if group["area"] in ("road", "terrain") else BUILD) +
+              "\n" + guide +
               "\n对象与证据 " + dump(context) + "\n现有几何 " + dump(data) +
               "\n工具结果 " + dump({k: tool_summary(v) for k, v in tools.items()}) +
               ("\n上次候选未通过，仅在照片能明确修正时重试。反馈 " + feedback if feedback else ""))
@@ -230,6 +251,14 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
             target = dict(target)
             target["shape"] = updated[target["id"]].wkb
     holdout = len(rows) >= 4
+    if holdout:
+        # Reserve a view for independent visual review without discarding the
+        # only image that recorded an independent check or a measurement.
+        def control_count(r):
+            meta = json.loads(r["meta"])
+            return len(meta.get("anchors", [])) + len(meta.get("survey", []))
+        pos = min(range(len(rows)-1, -1, -1), key=lambda k: control_count(rows[k]))
+        rows = [*rows[:pos], *rows[pos+1:], rows[pos]]
     train = rows[:-1] if holdout else rows
     imgs = pictures(store, train, api)
     ctx = dict(name=target["name"], campus=target["campus"], area=group["area"],
@@ -243,9 +272,13 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
     scene = get_scene()
     data, view = model_context(scene, target, group, points)
     frames = tools.get("plane", {}).get("data", {}).get("frames", [])
+    for job in tools.values():
+        if "registration" in job["data"]:
+            frames = job["data"]["registration"]
+            break
     feedback = ""
     for attempt in range(2):
-        choice = propose(api, group, ctx, view, data, tools, imgs, feedback)
+        choice = propose(api, group, ctx, view, data, tools, imgs, frames, feedback)
         summary["proposal"] = choice
         if choice["action"] != "propose":
             return dict(summary, status=choice["action"]), None
@@ -253,6 +286,8 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
         if choice["confidence"] < .75 or len(choice["operations"]) != 1:
             return dict(summary, status="hold", reason="置信度不足或操作数不符"), None
         op = choice["operations"][0]
+        if not is_land:
+            op.setdefault("measurements", [])
         validate(schema(group), op)
         prospective = scene.fork()
         try:
@@ -264,11 +299,11 @@ def evaluate(store, api, group, rows, get_scene, folder, allow_gpu):
                 change = building.build(prospective, target, group["area"], group["section"], op, frames)
             comparison = compare(scene, prospective, group, change, folder)
         except ValueError as exc:
-            feedback = str(exc)
-            summary.setdefault("rejected_geometry", []).append(feedback)
+            feedback = dump(dict(error=str(exc), operation=op))
+            summary.setdefault("rejected_geometry", []).append(str(exc))
             if attempt == 0:
                 continue
-            return dict(summary, status="reject", reason=feedback), None
+            return dict(summary, status="reject", reason=str(exc)), None
         # The reviewer sees the evidence and the two actual renders, never the planner's justification.
         checked = review(api, {k: v for k, v in ctx.items() if k != "photos"},
                          pictures(store, rows, api), change, folder, holdout, op)

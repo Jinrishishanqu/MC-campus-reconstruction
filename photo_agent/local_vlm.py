@@ -11,6 +11,33 @@ MODEL = TRI / "qwen3-vl-4b"
 sys.path.insert(0, str(TRI / "vlm-packages"))
 
 
+def attention_backend():
+    """Avoid the quadratic GQA math fallback on CUDA builds without Flash Attention."""
+    import torch
+    if torch.backends.cuda.is_flash_attention_available():
+        return "sdpa"
+    from transformers import AttentionInterface
+    from transformers.masking_utils import AttentionMaskInterface, sdpa_mask
+    from transformers.integrations.sdpa_attention import repeat_kv, sdpa_attention_forward
+
+    def prefill(module, query, key, value, attention_mask=None, dropout=0., scaling=None,
+                is_causal=None, **kwargs):
+        groups = getattr(module, "num_key_value_groups", 1)
+        if groups > 1 and query.size(2) > 1 and attention_mask is None:
+            # Duplicate KV only for the current prefill layer, never the decode cache.
+            out = torch.nn.functional.scaled_dot_product_attention(
+                query, repeat_kv(key, groups), repeat_kv(value, groups), dropout_p=dropout,
+                is_causal=module.is_causal if is_causal is None else is_causal, scale=scaling)
+            return out.transpose(1, 2).contiguous(), None
+        return sdpa_attention_forward(module, query, key, value, attention_mask, dropout=dropout,
+                                      scaling=scaling, is_causal=is_causal, **kwargs)
+
+    name = "campus_sdpa"
+    AttentionInterface.register(name, prefill)
+    AttentionMaskInterface.register(name, sdpa_mask)
+    return name
+
+
 def complete(request):
     import torch
     from PIL import Image
@@ -41,9 +68,10 @@ def complete(request):
     count = inputs.input_ids.shape[1]
     if count > 16000:
         raise ValueError("local input exceeds 16000 tokens")
+    attention = attention_backend()
     model = Qwen3VLForConditionalGeneration.from_pretrained(
         MODEL, local_files_only=True, trust_remote_code=False, use_safetensors=True,
-        dtype=torch.bfloat16, attn_implementation="sdpa").eval().to("cuda")
+        dtype=torch.bfloat16, attn_implementation=attention).eval().to("cuda")
     with torch.inference_mode():
         output = model.generate(**inputs, max_new_tokens=request["max_tokens"], do_sample=False)
     tokens = output[0, count:]

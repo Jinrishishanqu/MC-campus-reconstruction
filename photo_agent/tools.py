@@ -16,8 +16,16 @@ LIMITS = {"match": (2, 12, 120), "sfm": (3, 12, 270), "depth": (1, 8, 200),
 
 
 def describe():
-    return dict(python=VISION.exists(), depth=(ROOT / "local/tri/da3-small/model.safetensors").exists(),
-                local_vlm=(ROOT / "local/tri/qwen3-vl-4b/model-00002-of-00002.safetensors").exists(),
+    import importlib.util
+    root = ROOT / "local/tri"
+    vlm = root / "qwen3-vl-4b"
+    sizes = {"model-00001-of-00002.safetensors": 4967229296, "model-00002-of-00002.safetensors": 3908490048}
+    weights = all((vlm/f).is_file() and (vlm/f).stat().st_size == size for f, size in sizes.items())
+    config = all((vlm/f).is_file() for f in ("tokenizer.json", "model.safetensors.index.json",
+                                            "config.json", "preprocessor_config.json", "chat_template.json"))
+    return dict(python=VISION.exists(), depth=VISION.exists() and (root / "da3-small/model.safetensors").exists(),
+                local_vlm=bool(weights and config and VISION.exists() and (root/"vlm-packages/transformers").is_dir()),
+                heic=bool(importlib.util.find_spec("pillow_heif")),
                 service_configured=bool(os.getenv("CAMPUS_MODEL")))
 
 
@@ -74,8 +82,10 @@ def run_tool(store, tool, rows, *, refresh=False):
     sources = [Path(__file__), WORKER, ROOT/"campus/research/sparse.py", ROOT/"campus/research/multiview.py"]
     if tool == "plane":
         sources.append(Path(__file__).with_name("plane.py"))
+    if tool in ("sfm", "hybrid"):
+        sources.append(Path(__file__).with_name("control3d.py"))
     sig = digest([tool, keys, [sha(p) for p in sources], [r["quality"] for r in rows],
-                  [r["meta"] for r in rows] if tool == "plane" else []])
+                  [r["meta"] for r in rows] if tool in ("plane", "sfm", "hybrid") else []])
     root = store.home / "tools"
     root.mkdir(parents=True, exist_ok=True)
     out = root / sig
@@ -107,7 +117,27 @@ def run_tool(store, tool, rows, *, refresh=False):
                 raise RuntimeError(f"{tool} 未完成，进程已退出，见 tools/{sig}.log") from exc
             finally:
                 shutil.rmtree(tmp / "images", ignore_errors=True)
-        result = dict(id=sig, tool=tool, created=now(), photos=keys, data=data, qc=grade(tool, data))
+        qc = grade(tool, data)
+        if tool in ("sfm", "hybrid") and qc["usable"]:
+            from .control3d import register
+            import numpy as np
+            frames = [json.loads(r["meta"]).get("anchors", []) for r in rows]
+            for i in qc["stable"]:
+                try:
+                    fit = register(data["models"][i]["cameras"], frames)
+                except (ValueError, np.linalg.LinAlgError) as exc:
+                    qc["control_failure"] = str(exc)
+                    continue
+                t = np.array(fit["matrix"])
+                xyz = np.load(tmp / f"cloud-{i}.npy", allow_pickle=False)
+                enu = xyz @ t[:3, :3].T + t[:3, 3]
+                np.save(tmp / "cloud-enu.npy", enu)
+                data["registration"] = fit
+                qc.pop("control_failure", None)
+                qc.update(metric=True, model_index=i, points_enu=len(enu), reason="通过实测控制点和独立检查点",
+                          fit_max_m=fit["fit_max_m"], check_max_m=fit["check_max_m"])
+                break
+        result = dict(id=sig, tool=tool, created=now(), photos=keys, data=data, qc=qc)
         json_file(tmp / "tool.json", result)
         if out.exists():
             # Never replace evidence which may be referenced by an existing version.

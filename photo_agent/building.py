@@ -221,7 +221,11 @@ def build(scene, target, area, section, op, frames=()):
     if calibrated:
         if kind not in ("window", "panel") or count != 1:
             raise ValueError("立面量测只用于单个窗格或面板")
-        east, north, z, w, h = consensus(frames, op["measurements"])
+        if isinstance(frames, dict):
+            from .control3d import metric_box
+            east, north, z, w, h = metric_box(frames, op["measurements"])
+        else:
+            east, north, z, w, h = consensus(frames, op["measurements"])
         offset = np.array([east, north])-start
         along, up = offset @ tangent, z-h*.5-level
         if abs(offset @ inward) > .8:
@@ -229,8 +233,10 @@ def build(scene, target, area, section, op, frames=()):
     if (not .12 <= w <= 14 or not .035 <= d <= 3.0 or not .05 <= h <= 5.0 or
             count > 1 and not w+.02 <= pitch <= 18 or min(along-w/2, length-along-(count-1)*pitch-w/2) < -.03):
         raise ValueError("构件比例、间距或立面覆盖不合理")
+    if kind == "awning" and h > 1.2:
+        raise ValueError("雨棚 height 是自身厚度，上限 1.2 米，下沿的离地高度应填入 up")
     if (not 0 <= up <= max(i["height_m"] for i in info["parts"])+.25 or
-            kind == "window" and (min(w, h) < .3 or d > .4) or kind == "awning" and h > 1.2 or
+            kind == "window" and (min(w, h) < .3 or d > .4) or
             kind == "rail" and not .45 <= h <= 1.65 or
             kind in ("desk", "bench", "shelf") and (w < .3 or d < .22 or h < .3)):
         raise ValueError("构件高度或厚度异常")

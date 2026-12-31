@@ -2,9 +2,10 @@ import * as T from './assets/three.js';
 import {OrbitControls} from './assets/orbit.js';
 import {loadScene,unitKey,vec} from './scene.js';
 
+import {guide} from './classrooms.js';
 import {walking,starts as allStarts} from './walking.js';
 let starts={};
-let walker,previous='a/Trio',sampled=0;
+let classes,walker,previous='a/Trio',sampled=0;
 const $=id=>document.getElementById(id);
 const names={XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'跨校区'};
 const campus={Trio:'全景',Campus:'潇湘',Lunan:'麓南',Yuelu:'岳麓山'};
@@ -57,7 +58,7 @@ const label=({storey:n,parent})=>typeof n==='string'?n:
   n<0?'B'+(-n):n+'F';
 const floorKey=unit=>'f/'+unit.parent.replace(/^way\//,'')+'/'+unit.storey;
 const floorFor=(id,n)=>levels.get(unitKey(id,n));
-const aliasFor=key=>key.startsWith('s/')?'Walk'+key.slice(2):key.slice(2);
+const aliasFor=key=>(key.startsWith('s/')||key.startsWith('c/'))?'Walk'+key.slice(2):key.slice(2);
 function roomFor(key){
   const pair=cfg.rooms[aliasFor(key)];
   return pair?floorFor('way/'+pair[0],pair[1]):null;
@@ -117,12 +118,14 @@ function displayRoom(unit,key){
   for(const a of anchors.filter(v=>v.room===unit&&(v.key.startsWith('s/')||cfg.sports?.[aliasFor(v.key)]))){
     select.add(new Option(a.caption,a.key));
   }
-  select.value=(key.startsWith('s/')||state.sport)?key:floorKey(unit);
+  const bay=classes.at(key.slice(2));
+  if(bay)select.add(new Option(bay.title,key));
+  select.value=(key.startsWith('s/')||state.sport||bay)?key:floorKey(unit);
   $('parts').textContent=[...new Set(parts.filter(p=>!p.includes('推定')))].join('、');
-  $('floorOnly').disabled=!!state.cut;
+  $('floorOnly').disabled=!!state.cut&&!bay;
   $('floorOnly').onclick=()=>openView(floorKey(unit));
   $('outside').onclick=()=>openView('b/'+targets.get(parent));
-  const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(unit)):cfg.street[key.slice(2)][0];
+  const title=bay?bay.title:state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(unit)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
   if([382786880,382796822,382796818,381902395].some(id=>parent==='way/'+id)){
@@ -163,6 +166,9 @@ function displayRoom(unit,key){
   if(parent==='way/983556518'&&cfg.sports){
     text=state.sport?'红、蓝活动看台已收起。练习场和移动器材位置按可用空间拟合。':'采用开馆时的看台总数，分区排布为推定。切换到训练视角可收起红、蓝看台。';
   }
+  if(bay){
+    text='开间按模型编号，位置和席位为推定。'+(bay.hall?'每排沿中心过道逐级升高。':'前后门分列在过道两端。');
+  }
   if(state.cut)text+=typeof storey==='string'?'已移开顶棚。':'已移开屋顶和其余楼层。';
   else text+='移动为自由观察，不含碰撞限制。';
   note(title,text,cfg.inventory?.[key.slice(2)]?['GSAM / GRESULT / GSTART',...unit.refs]:unit.refs);
@@ -197,6 +203,7 @@ function search(){
     const score=clean(text)===q?-10:clean(text).includes(q)?bias:bias+2;
     candidates.push([score,key,text]);
   }
+  classes.find(q,add);
   for(const a of anchors){
     const u=a.room;
     const extra=u?shortName(u)+' '+a.caption+(u.parent==='way/1029393709'?' 127报告厅 地科楼127':''):'';
@@ -253,6 +260,7 @@ function populate(){
     const el=$(id);
     el.add(new Option('选择视角…',''));
     for(const [name,[caption]] of Object.entries(items)){
+      if(classes.at(name))continue;
       const key=mode+'/'+name;
       const room=roomFor(key);
       anchors.push({key,caption,room});
@@ -361,6 +369,7 @@ function draw(){
         works:$('works').checked,ridge:$('ridge').checked,eye:eyeMode?camera.position:controls.target,span});
       }
       renderer.render(scene,camera);
+      classes.project(camera);
       const names=$('places');
       names.hidden=!['a/Trio','a/Atlas'].includes(state.current);
       if(!names.hidden){
@@ -446,7 +455,7 @@ function panelWidth(){
 function openView(key,collapse=true){
   if(typeof key!=='string')key='';
   const spawn=key.startsWith('p/')?key.slice(2):null;
-  if(spawn&&Object.hasOwn(starts,spawn)){
+  if(spawn&&(Object.hasOwn(starts,spawn)||classes.at(spawn))){
     if(!walker.active)previous=state.current||'a/Trio';
     openView('s/'+spawn);
     menu(false);
@@ -454,6 +463,11 @@ function openView(key,collapse=true){
     state.indoor=null;
     document.body.dataset.view=key;
     history.replaceState(null,'','#'+key);
+    $('spawn').querySelector('[data-room]')?.remove();
+    const room=classes.at(spawn);
+    if(room){
+      const option=new Option(room.title,spawn);option.dataset.room=spawn;$('spawn').add(option);
+    }
     walker.start(camera,spawn);
     sampled=0;
     resize();
@@ -468,7 +482,9 @@ function openView(key,collapse=true){
   const isA=mode==='a'&&Object.hasOwn(cfg.aerial,id);
   const isS=mode==='s'&&Object.hasOwn(cfg.street,id);
   const isRoute=mode==='r'&&cfg.routes.some(o=>o.key===id);
-  if(!isA&&!isS&&!isRoute&&!selected&&!(mode==='f'&&unit))return openView('a/Trio');
+  const bay=mode==='c'&&unit&&classes.at(id);
+  if(!isA&&!isS&&!isRoute&&!selected&&!bay&&!(mode==='f'&&unit))return openView('a/Trio');
+  renderer.clippingPlanes=[];
   disposeFocus();
   clearProfile();
   const category=isRoute?'route':unit?'room':'scene';
@@ -482,7 +498,12 @@ function openView(key,collapse=true){
     lastRoom=unit;
     displayRoom(unit,key);
   }
-  if(isS){
+  classes.present(unit,key);
+  if(bay){
+    const slice=classes.section(id);
+    renderer.clippingPlanes=slice.planes;
+    ({center,az,tilt,span,ratio}=slice);
+  }else if(isS){
     let xyz,at;
     [title,xyz,at,lens]=cfg.street[id];
     center=vec(at);position=vec(xyz);
@@ -524,7 +545,7 @@ function openView(key,collapse=true){
   }
   showStop(isS?id:null);
   panel(category);
-  if(collapse&&(mobile.matches||!$('lesson').hidden&&innerWidth<=920))menu(false);
+  if(collapse&&(mobile.matches||(!$('lesson').hidden||!$('classBar').hidden)&&innerWidth<=920))menu(false);
   setCamera(center,span,az,tilt,ratio,position,lens);
   if(location.hash.slice(1)!==key)history.replaceState(null,'','#'+key);
   document.body.dataset.view=key;
@@ -703,6 +724,7 @@ async function start(){
   model=await loadScene(scene,()=>{renderer.shadowMap.needsUpdate=true;sampled=0;walker?.refresh();draw()});
   walker=walking(scene,model,draw,()=>openView(previous));
   cfg=model.config;
+  classes=guide(cfg,openView);
   starts=Object.fromEntries(Object.entries(allStarts).filter(([id])=>cfg.street[id]));
   for(const id of lessonKeys)if(cfg.street[id])starts[id]=cfg.street[id][0];
   $('ver').title='模型版本 '+cfg.version;

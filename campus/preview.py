@@ -58,7 +58,7 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
     titles.update(EXTRA)
     indoor=dict(cfg['INTERIOR'])
     streets=dict(cfg['STREETS'])
-    from interiors import geo_inventory
+    from interiors import geo_inventory, teaching_index
     inventory={}
     for tag,(level,title,eye,aim,lens,note) in geo_inventory.index(g['nodes']).items():
         assert tag not in streets
@@ -79,10 +79,24 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
     packed=gzip.compress(glb,compresslevel=6,mtime=0)
     data=dict(version=version or folder.name,sha256=sha,size=len(packed),rawBytes=len(glb),
               buildings=report['roles']['building'],aerial=angles,street=streets,inventory=inventory,
-              rooms=indoor,levels=floors,routes=trips['profiles'],links=refs,stats=stats,
+              rooms=indoor,teaching=teaching_index.index(g['nodes']),levels=floors,routes=trips['profiles'],links=refs,stats=stats,
               sports=cfg['SPORT_LAYOUTS'],
               datum=take('metrics')['terrain_datum_m'])
     return packed,data
+
+
+def link_game(data,path):
+    """Include landings only for the world checked against this exact GLB."""
+    game=json.loads(path.read_bytes())
+    if game['source']!=data['sha256'] or game['commands'].keys()!=data['teaching'].keys():
+        raise ValueError('Game and teaching model must have matching source and rooms')
+    for key,command in game['commands'].items():
+        prefix,target,x,y,z,yaw,pitch=command.split()
+        a,b,h=data['teaching'][key]['eye']
+        if (prefix!='/tp' or target!='@s' or abs(float(x)-2*a)>1.55 or abs(float(z)+2*b)>1.55
+            or abs(float(y)-16-2*(h-1.62))>1 or abs(int(yaw))>180 or int(pitch)!=2):
+            raise ValueError('Unexpected classroom landing '+key)
+    data['game']=game
 
 
 def b64(b):return base64.b64encode(b).decode('ascii')
@@ -94,10 +108,11 @@ def offline(folder,data,packed,engine):
     def module(src):
         src=src.replace("'./assets/three.js'","'three'").replace("'./three.js'","'three'")
         src=src.replace("'./assets/orbit.js'","'orbit'").replace("'./scene.js'","'scene'")
-        src=src.replace("'./walking.js'","'walking'")
+        src=src.replace("'./walking.js'","'walking'").replace("'./classrooms.js'","'classrooms'")
         return 'data:text/javascript;base64,'+b64(src.encode('utf8'))
     imports={'three':module(engine['three.js'].decode()),'orbit':module(engine['orbit.js'].decode()),
-             'scene':module(read('scene.js')),'walking':module(read('walking.js')),'app':module(read('viewer.js'))}
+             'scene':module(read('scene.js')),'classrooms':module(read('classrooms.js')),
+             'walking':module(read('walking.js')),'app':module(read('viewer.js'))}
     html=read('index.html')
     tag='<link rel="stylesheet" href="./style.css">'
     assert html.count(tag)==1
@@ -128,7 +143,7 @@ def publish(folder,dest,data,packed,engine,poster):
     for name,src in engine.items():
         (assets/name).write_bytes(src)
     if dest.resolve()!=DOCS.resolve():
-        for key in ('viewer.js','scene.js','walking.js','style.css','index.html'):
+        for key in ('viewer.js','scene.js','walking.js','classrooms.js','style.css','index.html'):
             shutil.copyfile(DOCS/key,dest/key)
     shutil.copyfile(folder/poster,assets/'cover.png')
     shutil.copyfile(folder/'Sources.html',dest/'Sources.html')
@@ -146,11 +161,13 @@ def main(online=False):
     p.add_argument('--engine',type=Path,help='Optional local three-0.170.0.tgz')
     p.add_argument('--frames',type=Path,default=HERE/'frames.py')
     p.add_argument('--version')
+    p.add_argument('--game',type=Path,help='Optional 教室定位.json from a verified 26.3 export')
     p.add_argument('--poster',default='WalkFan.png')
     p.add_argument('--web',type=Path,default=DOCS if online else None)
     a=p.parse_args()
     engine=engine_files(a.engine)
     packed,data=snapshot(a.folder,a.frames,a.version)
+    if a.game:link_game(data,a.game)
     if not online:offline(a.folder,data,packed,engine)
     if a.web:publish(a.folder,a.web,data,packed,engine,a.poster)
 

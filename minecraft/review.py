@@ -274,6 +274,12 @@ def publish(base, renders=None):
     from class_atlas import build
     atlas, report['classrooms'] = build(base,spots,table)
     report['signs']=len(table(base,'signs'))
+    # A small optional data set for the GLB viewer, keyed by model bay.
+    # Coordinates come from tested world paths and are never extrapolated.
+    game=dict(source=report['source'],world=report['world'],archive=report['archive']['sha256'],
+              commands={f"Teach{p['layer']}-{p['bay']:02}":p['command'] for p in atlas['rooms']})
+    require(len(game['commands'])==len(atlas['rooms']), 'Duplicate classroom')
+    (base/'教室定位.json').write_text(json.dumps(game,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     if renders is not None:
         require(json.loads((renders.parent/'verification.json').read_bytes())['sha256'] == report['source'],
                 'Blender renders and world differ')

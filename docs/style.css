@@ -111,3 +111,29 @@ body:has(#roam:not([hidden])) :is(header,#caption,#panel,#places){display:none}
 #stick{position:fixed;bottom:max(62px,env(safe-area-inset-bottom));left:26px;width:112px;height:112px;border-radius:50%;background:#17484470;border:2px solid #ffffffae;box-shadow:0 4px 20px #14343224;display:grid;place-items:center;touch-action:none;user-select:none;cursor:grab}
 #stick i{display:block;width:44px;height:44px;background:#fffff5e8;border-radius:50%;box-shadow:0 2px 8px #1434326e;pointer-events:none}
 @media(max-width:650px){#walkBar{grid-template-columns:1fr 1fr}#walkBar select{grid-column:1/-1}#walkBar small{font-size:0}#walkBar small:after{content:"摇杆移动 · 拖动转向";font-size:12px}#stick{left:15px;bottom:54px}}
+
+#classrooms{display:block;width:100%;margin:7px 0;color:var(--pine);background:#ecf3ec}
+#classrooms:hover{background:#d8e8dc}
+#classBar{right:var(--g);bottom:48px;padding:10px 12px;border-radius:14px;max-width:calc(100vw - var(--side) - 4 * var(--g))}
+.classline{display:flex;gap:6px;align-items:center}
+#classViews{margin-top:7px}#classViews button{flex:1 0 auto}
+#classPicker{flex:1;margin:0;min-width:116px;font-weight:600}#classFloor{white-space:nowrap}
+#classSize{font-size:13px;color:var(--soft);white-space:nowrap}
+#classWalk{color:white;background:var(--pine)}
+#bayPins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#bayPins button{position:absolute;transform:translate(-50%,-50%);border-radius:14px;pointer-events:auto;
+  color:white;background:#10493fdf;box-shadow:0 2px 6px #192f2530;line-height:1;
+  font:600 12px/1.1 Consolas,monospace;padding:5px 6px;border:1px solid #ffffffd6}
+#bayPins button:is(:hover,:focus){background:#b6492d;z-index:1}
+body:has(#classBar:not([hidden])) #caption,body:has(#roam:not([hidden])) :is(#classBar,#bayPins){display:none}
+@media(max-width:920px){
+  #classBar{left:var(--g);bottom:42px;max-width:none;gap:3px}
+  body:has(#panel:not([hidden])) :is(#classBar,#bayPins){display:none}
+}
+@media(max-width:540px){
+  #classBar{padding:7px}#classBar button,#classPicker{padding:8px 5px;font-size:12px}
+  #classSize{font-size:11px}#classPicker{min-width:0}
+  .classline{gap:3px}#classViews{margin-top:4px}
+  #bayPins button{font-size:10px;padding:4px 3px}
+}
+@media(max-width:365px){#classBar button{font-size:11px;padding:8px 3px}}

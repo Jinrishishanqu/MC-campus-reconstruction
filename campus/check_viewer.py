@@ -46,7 +46,68 @@ def preview_server(folder):
             thread.join()
 
 
-def check(folder,save,channel='msedge',web=None,quick=False):
+def check_classrooms(page,view,shot,quick):
+    """Verify floor selection, cutaway, interior eye, game link and walking."""
+    loc=page.locator
+    view('a/Teaching')
+    loc('#classrooms').click()
+    assert loc('#bayPins button').count()==19
+    shot('hallPlan')
+    loc('#bayPins [data-room="TeachD1-10"]').click()
+    assert loc('#classPicker').input_value()=='TeachD1-10'
+    assert '236' in loc('#classSize').inner_text()
+    shot('hallSlice')
+    if loc('#classGame').is_visible():
+        loc('#classGame').click()
+        assert page.evaluate('window.testRoomCommand')=='/tp @s 333.5 19 1249.5 124 2'
+    loc('#classEye').click()
+    assert page.url.endswith('#s/TeachD1-10')
+    shot('hallRear')
+    loc('#classWalk').click()
+    assert loc('#spawn').input_value()=='TeachD1-10'
+    assert loc('#pov').inner_text()=='第三人称'
+    def pos():
+        return list(map(float,loc('#roam').get_attribute('data-position').split(',')))
+    x,y,z=pos()
+    assert abs(y-1.715)<.025,(x,y,z)
+    page.keyboard.down('w')
+    try:
+        page.wait_for_function('x=>Number(document.querySelector("#roam").dataset.position.split(",")[0])<x-1.45',arg=x)
+    finally:
+        page.keyboard.up('w')
+    assert pos()[1]<y
+    loc('#quit').click()
+    assert page.url.endswith('#s/TeachD1-10')
+    loc('#classCut').click()
+    loc('#classFloor').click()
+    assert loc('#classPicker option').count()==20
+    for k in ('TeachD1-18','TeachA3-07','TeachB6-09','TeachC2-08'):
+        view('c/'+k)
+        assert loc('#classPicker').input_value()==k
+        if not quick or k in ('TeachC2-08','TeachD1-18'):shot(k+'Slice')
+        loc('#classEye').click()
+        if not quick or k=='TeachC2-08':shot(k+'Rear')
+    page.fill('#search','A 座 3 层 开间 07')
+    loc('#hits button').first.click()
+    assert page.url.endswith('#c/TeachA3-07')
+    loc('#classFloor').click()
+    assert loc('#bayPins button').count()==19
+    shot('regularPlan')
+    page.set_viewport_size({'width':393,'height':852})
+    view('c/TeachB6-04')
+    assert loc('#classBar').is_visible()
+    assert loc('#classBar').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    shot('phoneSlice')
+    loc('#classEye').click()
+    assert page.url.endswith('#s/TeachB6-04')
+    shot('phoneRear')
+    page.set_viewport_size({'width':1430,'height':902})
+    loc('#menu').click()
+    view('a/Trio')
+    assert loc('#classBar').is_hidden() and loc('#bayPins').is_hidden()
+
+
+def check(folder,save,channel='msedge',web=None,quick=False,bays_only=False):
     save.mkdir(exist_ok=True,parents=True)
     with preview_server(web) as origin,sync_playwright() as api:
         browser=api.chromium.launch(channel=channel,headless=True,chromium_sandbox=True,
@@ -62,6 +123,9 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                         external.append(urlsplit(route.request.url).hostname)
                         route.abort()
                 context.route('**/*',offline)
+            context.add_init_script("""Object.defineProperty(navigator,'clipboard',{value:{
+                writeText:async text=>{window.testRoomCommand=text}
+            }});""")
             page=context.new_page()
             page.set_default_timeout(90000)
             page.on('pageerror',lambda err:failures.append(str(err)[:350]))
@@ -93,6 +157,11 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             def view(key):
                 page.evaluate('key=>{location.hash=key}',key)
                 page.wait_for_function('key=>document.body.dataset.view===key',arg=key)
+            check_classrooms(page,view,shot,quick)
+            assert not failures and not external,(failures,external)
+            if bays_only:
+                print('Teaching room checks passed.',flush=True)
+                return
             shot('atlas')
             for name in ['新校区','南校区三教','校本部图书馆','麓南一教','文法楼234','三教407','南校八食堂','桃花C栋','桃C六人间',
                          '校史馆','校友之家','素教B栋','学生素质教育中心B座',
@@ -306,5 +375,6 @@ if __name__=='__main__':
     p.add_argument('--web',type=Path)
     p.add_argument('--quick',action='store_true')
     p.add_argument('--channel',default='msedge')
+    p.add_argument('--bays-only',action='store_true')
     a=p.parse_args()
-    check(a.out,a.save,a.channel,a.web,a.quick)
+    check(a.out,a.save,a.channel,a.web,a.quick,a.bays_only)

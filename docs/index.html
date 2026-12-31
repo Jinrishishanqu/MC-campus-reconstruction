@@ -9,6 +9,7 @@
 </head>
 <body>
 <main id="stage" aria-label="校园三维模型"></main>
+<nav id="bayPins" aria-label="本层模型开间" hidden></nav>
 <nav id="places" aria-label="校区位置" hidden></nav>
 <header class="card">
   <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
@@ -30,6 +31,7 @@
   <section id="scenePanel">
     <button id="play">进入步行漫游</button>
     <button id="teaching" hidden>教学楼导览　A 座北门 → 致知桥</button>
+    <button id="classrooms" hidden>查找教室　·　分层剖面与后排</button>
     <label>鸟瞰与建筑<select id="sky"></select></label>
     <label>近景与街道<select id="walk"></select></label>
     <button id="stepIn" hidden>查看室内</button>
@@ -71,6 +73,19 @@
   <button id="nextStop" aria-label="下一站">→</button>
   <button id="walkHere">从这里步行</button>
   <button id="leaveTour" aria-label="收起导览">×</button>
+</nav>
+<nav class="card" id="classBar" aria-label="综合教学楼教室" hidden>
+  <div class="classline">
+    <button id="classFloor">整层</button>
+    <select id="classPicker" aria-label="选择模型开间"></select>
+    <span id="classSize"></span>
+  </div>
+  <div class="classline" id="classViews">
+    <button id="classCut">单间剖面</button>
+    <button id="classEye">后排视角</button>
+    <button id="classWalk">进教室步行</button>
+    <button id="classGame" title="复制教学楼版存档的后排传送命令">复制 MC 命令</button>
+  </div>
 </nav>
 <div id="roam" hidden>
   <div class="card" id="walkBar">

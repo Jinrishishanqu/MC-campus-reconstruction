@@ -2,6 +2,7 @@
 from math import floor,pi
 import json
 from interiors import teaching_plan as plan,fan_plan as fan
+from interiors.teaching_index import classrooms
 
 
 # Keep the pale timber in the original venues. The teaching-room floor
@@ -86,20 +87,9 @@ def flights():
 
 
 def aisles():
-    """Front and rear of each usable aisle, in model coordinates.
-
-    The index is a bay in the drawing, independent of any room number.
-    """
-    for kind in 'ABC':
-        for n,z in enumerate(plan.FLOORS[kind][:-1],1):
-            for j,bay in enumerate(plan.bays(kind),1):
-                middle=.67 if len(bay.desk_axes())==3 else 0.
-                y=bay.edge+bay.face*(bay.depth/2+middle)
-                yield kind,n,j,(bay.front+bay.face*2.45,y,z),(bay.x,y,z),(
-                    bay.front+bay.face*(bay.width-1.34),y,z)
-    for j,hall in enumerate(fan.HALLS,1):
-        yield 'D',1,j,hall.xyz(0,2.99,fan.Z),hall.xyz(0,*hall.row(hall.count//2)),(
-            hall.xyz(0,*hall.row(hall.count-1)))
+    """Project the same aisle and bay identifiers used by the viewer."""
+    for r in classrooms():
+        yield r.wing,r.floor,r.number,r.front,r.middle,r.back
 
 
 def stair(t,lower,upper,top):

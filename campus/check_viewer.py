@@ -199,6 +199,7 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     shot(tag)
                 for tag,key,owner,level in [
                         ('minefloor','a/MineFloor2',218454589,'2F'),
+                        ('mine223','s/Mine223',218454589,'2F'),
                         ('mine301','a/MineT301',218454589,'T301'),
                         ('mine302','s/MineT302',218454589,'T302'),
                         ('fiveclub','s/FiveClub',382863608,'2F'),
@@ -210,6 +211,9 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
+            view('s/MineFront')
+            assert '北前坪' in page.locator('#note strong').inner_text()
+            shot('minefront')
             page.locator('#modes [data-mode=route]').click()
             if not quick:
                 for key in ['PeachGrade','PeachSteps','CentreSteps','CentreRamp','WestRoad','WestReturn','Pocket','EarthSlope','EarthCourt','EightRoad','EightParking','MineYard','MineGate','Cycle']:

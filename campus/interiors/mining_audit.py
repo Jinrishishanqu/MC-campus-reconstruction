@@ -7,12 +7,40 @@ from .audit import Faces
 from . import mining_plan as p
 
 
+def north_front(g,props,ids):
+    """Guard against a correct floor plan on the wrong side of the street.
+
+    These are independent ENU tests on the exported meshes. Applying the
+    same local transform to the expected answer would hide a 180° error.
+    """
+    from frames import STREETS
+    def by_flag(flag):
+        i,=[i for i in ids if props[i].get(flag)]
+        return i
+    portico=g.bounds_enu(by_flag('mine_portico'))
+    sculpture=by_flag('mine_sculpture')
+    orb,=[part for part in g.parts(sculpture) if part.material=='spheremetal']
+    pts=enu(g.world(sculpture,orb))
+    ball=(pts.min(axis=0)+pts.max(axis=0))/2
+    base=g.bounds_enu(sculpture)
+    assert np.linalg.norm(base.mean(axis=0)[:2]-ball[:2])<.04
+    title,eye,target,_=STREETS['MineFront']
+    assert eye[1]>ball[1]>portico[1,1]>portico[0,1]>1415.,(eye,ball,portico)
+    assert target[1]<ball[1] and 1426.<ball[1]<1429.
+    assert abs(ball[0]+1089.8)<.5 and 1.95<np.ptp(pts[:,2])<2.12
+    assert STREETS['MineEntry'][1][1]>STREETS['MineHall'][1][1]>STREETS['MineStair'][1][1]
+    assert STREETS['MineLab'][1][0]<-1120.
+    assert sum(part.material=='spheremetal' for i in ids for part in g.parts(i))==1
+    return dict(entrance='north',sculpture_enu_m=ball.round(3).tolist(),
+                portico_north_m=portico[:,1].round(3).tolist(),approach=title)
+
+
 def treads():
-    # The west stair has one extra half-flight to its low door. The
-    # retained east stair instead reaches the teaching level.
+    # The east stair has one extra half-flight to its low door. The
+    # retained west stair instead reaches the teaching level.
     for j in range(12):
-        yield p.at(-45.2,-4.2+(j+.5)*.26,p.WEST+(j+1)*.16)
-    for n,z,t in zip((-1,1,2,3,4),(p.EAST,*p.LEVELS),p.LEVELS):
+        yield p.at(-45.2,-4.2+(j+.5)*.26,p.SIDE_DOOR+(j+1)*.16)
+    for n,z,t in zip((-1,1,2,3,4),(p.LAB,*p.LEVELS),p.LEVELS):
         count=10 if n==-1 else 12 if n==1 else 11
         rise=(t-z)/(count*2)
         mid=(z+t)/2
@@ -62,12 +90,12 @@ def inspect(g,props):
     points=list(treads())
     worst=scene.inspect(points,1.94)
     lanes=[]
-    for n,z in [(-1,p.EAST),(1,0.),(2,3.9),(3,7.5),(4,11.1),(5,14.7)]:
+    for n,z in [(-1,p.LAB),(1,0.),(2,3.9),(3,7.5),(4,11.1),(5,14.7)]:
         a,b=(29.51,46.139) if n<0 else (-8.1,8.1) if n==5 else (-46.,46.)
         for y in (-.653,.017,.653):
             lanes.extend(p.at(x,y,z) for x in np.arange(a,b,.227))
     worst=max(worst,scene.inspect(lanes,2.016))
-    doors=[p.at(x,side*1.2,z) for n,z in [(-1,p.EAST),(1,0),(2,3.9),(3,7.5),(4,11.1)]
+    doors=[p.at(x,side*1.2,z) for n,z in [(-1,p.LAB),(1,0),(2,3.9),(3,7.5),(4,11.1)]
            for side in (-1,1) for x,w in p.passage(n,side)[0] if .893<=w<1.51]
     worst=max(worst,scene.inspect(doors,1.928))
     entry=[p.at(x,y,0) for x in (-.386,.382) for y in np.arange(-12.648,-3.43,.097)]
@@ -89,12 +117,20 @@ def inspect(g,props):
         mid=[[0,y,(len(aisles)-1-j)*.175] for j,y in enumerate(aisles)]
         worst=max(worst,parts.inspect(mid,2.014))
         models[name]=dict(rows=len(aisles),audience=cap,stage=5)
-    return dict(wing_windows=count,frames=len(frames),low_floors=[p.WEST,p.EAST],tread_checks=len(points),
+    return dict(front=north_front(g,props,ids),
+                wing_windows=count,frames=len(frames),low_floors=[p.SIDE_DOOR,p.LAB],tread_checks=len(points),
                 corridor_samples=len(lanes),doors=len(doors),entry_samples=len(entry),
                 max_support_delta_m=round(worst,6),independent_rooms=models)
 
 
 def site(surface):
+    from layout import GEOM
+    # Keep new paving away from the three adjacent mapped buildings.
+    for owner in (278009935,1024893168,1023783422):
+        assert p.PATHS.union(p.PAVING).intersection(GEOM[owner]).area<.01,owner
+    centre=p.at(*p.MONUMENT)
+    xy=np.asarray([[centre[0],centre[1]]])
+    assert np.isfinite(surface.query(xy,['site'],paved=True)).all()
     foot=[p.at(x,-14.237,p.GROUND) for x in np.linspace(-6.127,6.127,32)]
     foot.extend(p.at(x,y,p.LOW) for x,y in [(49.47,0.),(47.3,-5.815),(41.49,-12.165)])
     v=np.array(foot)

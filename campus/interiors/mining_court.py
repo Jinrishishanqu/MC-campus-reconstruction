@@ -1,4 +1,4 @@
-"""Entrance platform, commemorative sculpture and the sloped east yard."""
+"""North portico, commemorative sculpture and the lower west yard."""
 from math import cos, pi, sin, tau
 from random import Random
 
@@ -133,21 +133,22 @@ def yard(l):
                             (m+p.STEP_MID/2,mid,v,p.LOW)]:
             rail(l,(x0,yy,z0+.055),(x1,yy,z1+.055),.923,'inox','pewter',light=True)
             l.beam((x0,yy,z0-.053),(x1,yy,z1-.053),.204,'mineplinth',.364)
-    # EAST is above the yard. The ramp runs south alongside the landing,
-    # perpendicular to the short forward stair. Avoid the east neighbour.
-    solid(l,p.GATE,p.LOW-.25,p.EAST,'stone')
+    # LAB is above the yard. The ramp runs north alongside the landing,
+    # perpendicular to the short forward stair. Avoid the west neighbour.
+    solid(l,p.GATE,p.LOW-.25,p.LAB,'stone')
     for j in (1,2):
         x=48.445+.185+(j-1)*.369
-        l.block(x,0,.373,2.74,p.LOW-.157,p.EAST-j*.14,'mineplinth')
+        l.block(x,0,.373,2.74,p.LOW-.157,p.LAB-j*.14,'mineplinth')
     for x in (46.749,48.348):
-        rail(l,(x,-5.664,p.LOW),(x,-1.71,p.EAST),.944,'inox','pewter',light=True)
+        rail(l,(x,-5.664,p.LOW),(x,-1.71,p.LAB),.944,'inox','pewter',light=True)
     for i in range(16):
         y0=-5.67+i*.2475
-        z0=p.LOW+(p.EAST-p.LOW)*i/16
+        z0=p.LOW+(p.LAB-p.LOW)*i/16
         l.beam((47.55,y0-.01,z0-.083),(47.55,y0+.257,z0-.065),1.734,'stone',.181)
-    # West threshold to short garden path.
-    l.block(-45.2,-7.964,2.351,1.18,p.WEST-.41,p.WEST,'stone')
-    l.block(-45.2,-8.788,2.521,.51,p.WEST-.38,p.WEST-.095,'mineplinth')
+    # Turn west along the gap in front of the side door. The former step
+    # straight ahead would enter the neighbouring building.
+    l.block(-45.2,-7.964,2.351,1.18,p.SIDE_DOOR-.41,p.SIDE_DOOR,'stone')
+    l.block(-43.56,-7.964,.94,1.18,p.SIDE_DOOR-.38,p.SIDE_DOOR-.095,'mineplinth')
 
 
 def build(m,ground):
@@ -157,17 +158,20 @@ def build(m,ground):
     def z(x,y):
         return float(ground(*xy(x,y)))-p.BASE
 
-    with part(m,'花岗石门廊、挑檐与三道入口踏步') as k:
-        k.m.props.update(mine_steps=True)
+    with part(m,'北门花岗石门廊、挑檐与三道入口踏步') as k:
+        k.m.props.update(mine_steps=True,mine_portico=True)
         entrance(k)
-    with part(m,'南侧下庭院、两跑石阶与夹层坡道') as k:
+    with part(m,'北侧下庭院、两跑石阶与夹层坡道') as k:
         k.m.props.update(mine_steps=True,refs='MINCAD / E6699 / ZMINH-14 / ZMINH-17',
                          notes='下庭院台阶和坡道见图，坡向按实景及场地拟合，位置、高差与级数待核。')
         yard(k)
-    with part(m,'纪念球、雕刻石座与西侧题石') as k:
+    with part(m,'北前坪 · 纪念球雕像与雕刻石座') as k:
+        k.m.props.update(mine_sculpture=True,refs='ZMINH-04 / ZMINH-06 / ZMINH-08',
+                         notes='北门轴线上，金色球体、石座高度及距门距离据实景拟合，背面未核。')
+        monument(shift(k,*p.MONUMENT),z(*p.MONUMENT))
+    with part(m,'北前坪 · 东侧题石与铺面') as k:
         k.m.props.update(refs='ZMINH-04 / ZMINH-08 / PR1214-02',
                          notes='按两期影像并置。纪念球和矿石外轮廓、相互位置、落款与背面不可完全确定。')
-        monument(shift(k,0,-18.945),z(0,-18.945))
         rock(shift(k,-13.184,-17.085,.093),z(-13.184,-17.085),2.116,True)
         for u,v,r in [(-10.9,-18.2,.358),(-16.2,-16.9,.25),(-12.96,-19.37,.51),
                       (-15.43,-19.25,.279),(-10.21,-19.9,.489)]:
@@ -187,8 +191,12 @@ def build(m,ground):
                   (-23.5,-18.57,3.063),(-39.17,-19.25,3.56),(15.38,-18.212,2.623)]:
         plant('YL',*xy(x,y),p.BASE+z(x,y),r,'park')
     for j in range(11):
-        x,y=-44.+j*8.1,12.69+.88*(j%3)
+        x,y=-44.+j*8.1,14.09+.88*(j%3)
+        if abs(x)<3.:continue
         plant('YL',*xy(x,y),p.BASE+z(x,y),3.471+.284*(j%3),'park')
+    for x,y,r in [(-13.,-27.,3.65),(-15.,-34.,3.84),(14.,-28.4,3.34),
+                  (17.,-34.,3.68),(7.6,-35.8,3.15),(-20.2,-28.8,3.86)]:
+        plant('YL',*xy(x,y),p.BASE+z(x,y),r,'park')
     for j in range(12):
         for y,k in ((-9.61,1),(-15.884,2)):
             x=20.73+j*.66

@@ -63,10 +63,10 @@ def main(l,n,z,top):
         l.block(x,8.102,1.717,.137,mid-.01,mid+.138,'mineplinth')
 
 
-def end(l,n,z,top,west):
-    # New #1 on the west, retained #3 on the east. Each begins behind
+def end(l,n,z,top,first_end):
+    # New #1 on the east, retained #3 on the west. Each begins behind
     # a short section of continuous landing along the main passage.
-    cut=p.STAIR_W if west else p.STAIR_E
+    cut=p.STAIR_1 if first_end else p.STAIR_3
     x0,y0,x1,y1=cut.bounds
     k=shift(l,(x0+x1)/2,y1,pi)
     width=(x1-x0)/2-.084
@@ -83,20 +83,20 @@ def end(l,n,z,top,west):
         f=z if s<0 else top
         r=h if s<0 else -h
         pipe(k,[(x,0,f+.917),(x,run,z+h+1.),(x,d-.124,z+h+1.)],.034,'galv')
-    if n==(-1 if not west else 1):
+    if n==(-1 if not first_end else 1):
         rail(k,(0,0,z),(width,0,z),.982,light=True)
 
 
 def low(l):
-    # Start at the bottom landing, go due north to meet +/-0.000.
+    # Start at the bottom landing, go south to meet +/-0.000.
     n=p.D['risers'][0]
     run=(n-1)*p.D['tread']
-    steps(l,-45.2,-1.08-run,p.WEST,2.03,run,-p.WEST,n,sides=(-1,1))
-    l.block(-45.2,-5.61,2.033,2.831,p.WEST-.24,p.WEST,'stone')
+    steps(l,-45.2,-1.08-run,p.SIDE_DOOR,2.03,run,-p.SIDE_DOOR,n,sides=(-1,1))
+    l.block(-45.2,-5.61,2.033,2.831,p.SIDE_DOOR-.24,p.SIDE_DOOR,'stone')
     for x in (-46.395,-44.):
-        l.block(x,-4.227,.37,6.321,p.WEST-.334,0,'mineplinth')
-    panel(l,-46.22,-44.18,-7.20,p.WEST,0,'mineplinth',[(-45.20,1.524,p.WEST,.386)],.37)
-    passage(l,-45.2,-7.184,p.WEST,1.524,2.32,.37,'oak')
+        l.block(x,-4.227,.37,6.321,p.SIDE_DOOR-.334,0,'mineplinth')
+    panel(l,-46.22,-44.18,-7.20,p.SIDE_DOOR,0,'mineplinth',[(-45.20,1.524,p.SIDE_DOOR,.386)],.37)
+    passage(l,-45.2,-7.184,p.SIDE_DOOR,1.524,2.32,.37,'oak')
 
 
 def lift(l,n,z,t):
@@ -137,13 +137,13 @@ def build(l,n,z,t):
         lift(k,n,z,t)
     if n==5:
         return
-    with room(l,n,'一号西梯与三号东梯',refs='MINCAD',
+    with room(l,n,'一号东梯与三号西梯',refs='MINCAD',
               evidence='一号按新增梯段详图，三号踏步拟合') as k:
         if n==1:
             low(k)
-        for west in (True,False):
+        for first_end in (True,False):
             if n<4:
-                end(k,n,z,t,west)
+                end(k,n,z,t,first_end)
             else:
-                a,b,c,d=(p.STAIR_W if west else p.STAIR_E).bounds
+                a,b,c,d=(p.STAIR_1 if first_end else p.STAIR_3).bounds
                 rail(k,((a+c)/2,d,z),(c,d,z),light=True)

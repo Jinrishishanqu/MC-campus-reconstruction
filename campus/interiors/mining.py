@@ -71,7 +71,7 @@ def transverse(k,n,side,z,t):
 
 
 def shell(l,n,z,t):
-    names={-1:'东侧夹层 · 教学实验室及侧门',1:'首层 · 门厅与通廊',2:'二层 · 会议与教学',
+    names={-1:'西侧夹层 · 教学实验室及侧门',1:'首层 · 门厅与通廊',2:'二层 · 会议与教学',
            3:'三层 · 教研室与活动室',4:'四层 · 教研室',5:'中央闷顶 · 山花下方'}
     with room(l,n,names[n]+' · 外墙与楼板',refs='MINCAD / ZMINH-10 / ZMINH-13 / ZMINH-18 / ZMINH-41',
               evidence='结构图墙线与柱截面＋实景门窗',
@@ -117,16 +117,16 @@ def shell(l,n,z,t):
 
 
 def build(l,ground):
-    west=box(-46.215,-7.44,-44.185,-1.08)
-    solid(l,p.MAIN.difference(p.CELLAR).difference(west),-4.111,-.185,'mineplinth')
-    solid(l,p.CELLAR,-4.121,p.EAST-.188,'mineplinth')
-    solid(l,west,-3.02,p.WEST-.185,'mineplinth')
+    first_end=box(-46.215,-7.44,-44.185,-1.08)
+    solid(l,p.MAIN.difference(p.CELLAR).difference(first_end),-4.111,-.185,'mineplinth')
+    solid(l,p.CELLAR,-4.121,p.LAB-.188,'mineplinth')
+    solid(l,first_end,-3.02,p.SIDE_DOOR-.185,'mineplinth')
     # Both roof masses stay in the exterior assembly, independent of the
     # attic cut. The floor slices own their own windows and stair flights.
     mining_roof.build(l)
     skin.outside(l)
     mining_court.build(l,ground)
-    for n,z,t in zip((-1,1,2,3,4,5),(p.EAST,*p.LEVELS),(*p.LEVELS,p.HIGH)):
+    for n,z,t in zip((-1,1,2,3,4,5),(p.LAB,*p.LEVELS),(*p.LEVELS,p.HIGH)):
         shell(l,n,z,t)
         mining_stairs.build(l,n,z,t)
         mining_rooms.arrange(l,n,z,t-.189)

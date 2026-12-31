@@ -64,9 +64,9 @@ def wing(l,n,z,t):
         for s in ((1,) if n<0 else (-1,1)):
             x0,x1=sorted((s*lo,s*p.X))
             cuts=[(x,w,b,h) for x,w in bays if s*x>0]
-            # Keep full headroom at the sunken west door.
-            west=n==1 and s<0 and sign<0
-            openings=cuts+([(-45.2,1.524,z,.304)] if west else [])
+            # Keep full headroom at the sunken east door.
+            first_end=n==1 and s<0 and sign<0
+            openings=cuts+([(-45.2,1.524,z,.304)] if first_end else [])
             panel(l,x0,x1,y,z,t,'minebrick',openings,.37)
             panel(l,x0,x1,sign*7.006,z,t,'roomwall',openings,.022)
             for x,w,_,_ in cuts:
@@ -83,7 +83,7 @@ def wing(l,n,z,t):
                     item(l,'outdoorunit',x,sign*(p.Y+.069),b-.741,
                          pi if sign>0 else 0,1,scale=.919)
             if n==1:
-                u=x0+2.16 if west else x0
+                u=x0+2.16 if first_end else x0
                 l.block((u+x1)/2,sign*(p.Y+.018),x1-u,.052,z-.019,z+.52,'mineplinth')
                 l.block((x0+x1)/2,sign*(p.Y+.049),x1-x0,.107,z+.48,z+.55,'minegranite')
             if n==2:
@@ -118,7 +118,7 @@ def portal(l,x,y,z,w,h,*,outward=False):
         if w-slot>.23:
             l.block(x+s*(w+slot)/4,y,(w-slot)/2,.021,z+.037,z+h,'earthpane')
             l.block(x+s*(w/2-.032),y,.062,.14,z,z+h,'inox')
-        # The narrower east door swings onto its exterior landing, leaving
+        # The narrower west door swings onto its exterior landing, leaving
         # both sides of the end of the corridor clear of door leaves.
         turn=-1 if outward else 1
         k=shift(l,u,y+turn*.078,-s*turn*1.537)

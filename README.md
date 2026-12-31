@@ -1,5 +1,7 @@
 # 中南大学校园复原 · Minecraft Java 版
 
+[复原 TODO](TODO.md) · [采矿楼北门与雕像](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/MineFront) · [前坪进楼路线](https://jinrishishanqu.github.io/MC-campus-reconstruction/#r/MineGate)
+
 **[实拍照片增量建模](photo_agent/README.md)**　[大场景重建调研](photo_agent/调研.md)　按建筑、室内、道路和地形积累证据，保留三校区基线。
 
 在已配置的 Windows 工作区，把新照片放进 `local/photo-agent/inbox/`，双击 [处理新照片.cmd](photo_agent/处理新照片.cmd)。在 `local/photo-agent/index.html` 查看建筑档案、补拍要求和版本对照。照片默认只在本机处理。
@@ -8,7 +10,7 @@
 
 [建筑转换调研与采矿楼四组窗样](minecraft/research/README.md) · [自然色版选色与机位对照](minecraft/转换调研.md)
 
-**[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三个校区的六个起点间切换。
+**[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三个校区的七个起点间切换。
 
 **[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)
 

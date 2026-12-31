@@ -5,16 +5,16 @@ from . import mining_plan as p
 def register(building,interior):
     cut,eye=building(p.OWNER,*p.ORIGIN,p.ANGLE,p.BASE)
     for name,title,a,b,lens in [
-        ('MineFront','采矿楼 · 前坪看三拱窗',(-7.54,-25.832,1.034),(0,-8.08,8.342),16),
-        ('MineApproach','采矿楼 · 西侧题石与门廊',(-20.11,-21.975,1.091),(-2.573,-9.481,5.373),22),
-        ('MineCourt','采矿楼 · 南侧下庭院与夹层入口',(41.925,-15.668,-1.777),(20.24,-9.623,2.018),21),
+        ('MineFront','采矿楼 · 北前坪看雕像与三拱窗',(-7.54,-25.832,1.034),(0,-8.08,8.342),16),
+        ('MineApproach','采矿楼 · 东侧题石与门廊',(-20.11,-21.975,1.091),(-2.573,-9.481,5.373),22),
+        ('MineCourt','采矿楼 · 北侧下庭院与夹层入口',(41.925,-15.668,-1.777),(20.24,-9.623,2.018),21),
         ('MineRoof','采矿楼 · 瓦顶与山花',(-54.64,-46.15,30.412),(-7.39,0,10.13),25),
         ('MineSteps','采矿楼 · 夹层至上坪',(29.848,-13.593,-1.865),(18.939,-12.21,.092),22)
     ]:
         eye(name,1,title,a,b,lens)
         interior.pop('Walk'+name)
-    for n,z in zip((-1,1,2,3,4,5),(p.EAST,*p.LEVELS)):
-        title='东侧夹层' if n<0 else '中央闷顶' if n==5 else str(n)+' 层'
+    for n,z in zip((-1,1,2,3,4,5),(p.LAB,*p.LEVELS)):
+        title='西侧夹层' if n<0 else '中央闷顶' if n==5 else str(n)+' 层'
         x=37.851 if n<0 else 0
         cut('MineLower' if n<0 else 'MineFloor'+str(n),n,'采矿楼 · '+title,(x,0,z+1.031),
             32 if n in (-1,5) else 113,7,62,.72 if n in (-1,5) else .49)

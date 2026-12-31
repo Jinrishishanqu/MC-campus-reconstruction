@@ -323,7 +323,14 @@ def sections(folder,g):
     assert .566<actual['EarthCourt']['change_m']<.621
     assert .36<actual['EarthSlope']['high_m']-actual['EarthSlope']['low_m']<.431
     assert -3.038<actual['MineYard']['change_m']<-2.984 and actual['MineYard']['max_jump_m']<.18
-    assert .51<actual['MineGate']['change_m']<1.032 and actual['MineGate']['max_jump_m']<.18
+    # From the north plaza the walk descends slightly before climbing the
+    # three granite treads. Net gain alone would miss an omitted tread.
+    gate=np.asarray(actual['MineGate']['points'])
+    dz=np.diff(gate[:,3])
+    assert 1427.<gate[0,2]<1430. and 1416.<gate[-1,2]<1418.
+    assert np.all(np.diff(gate[:,2])<=.001) and np.min(dz)>-.02
+    assert .36<actual['MineGate']['change_m']<.43
+    assert len(dz[dz>.05])==3 and np.allclose(dz[dz>.05],.17,atol=.004)
     from interiors import library_audit,taohua_audit,alumni_audit,earth_audit,mining_audit
     from batch_audit import inspect as batch_inspect
     return dict(closed_batch=batch_inspect(sampler),west_walks=west_walks(sampler,actual,g),earth_site=earth_audit.campus_paths(sampler),

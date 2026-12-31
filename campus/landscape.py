@@ -291,7 +291,7 @@ def grounds(ground):
     residence.furniture(ground)
     excludes=[e.shape.buffer(3.7) for e in ENTRIES]
     excludes.append(WEST.fine.buffer(1.6))
-    excludes.append(mine.world(box(-49,-22.7,51,15)))
+    excludes.append(mine.world(box(-49,-35.5,51,17)))
     excludes.append(ylib.world(box(-42.15,-43,42.15,32.34)))
     excludes.append(ylib.world(box(-11.,31.,11.,57.72)))
     excludes.extend([forecourt.limit(),approach.verge(),wet.buffer(2),walk.buffer(2.44),plaza,lawn,box(-969,1493,-853,1553)])

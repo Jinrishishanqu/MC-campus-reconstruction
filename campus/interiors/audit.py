@@ -223,7 +223,7 @@ def verify(folder,g):
             expected={1:(38,12,0),3:(8,0,8)}
             assert tuple(families[k] for k in ('shelf','singleshelf','periodical'))==expected.get(level,(0,0,0))
         contact=[i for i in nodes if props[i].get('family') in
-                 ('meal','audience','tables','shelf','singleshelf','periodical','deskbank','council','vrchairs',
+                 ('meal','audience','tables','shelf','singleshelf','periodical','deskbank','tierpair','council','vrchairs',
                   'studycarrel','seat407','seat403','bowchair','librow','libdesk','liblow','libcheck')]
         if contact:
             surface=Faces(g,parts)

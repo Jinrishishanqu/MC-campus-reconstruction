@@ -298,7 +298,7 @@ def build(l,kind,p):
 def south_towers(b,h):
     # Cut the bridge heads through the east and west towers. Keep the cheeks
     # and overhangs of the original C elevation, with a real lobby between.
-    for x in (42.4,80.98):
+    for x,_,_ in tp.CD:
         for sign in (-1,1):
             b.block(x+sign*2.29,-556.32,.243,3.49,.0,27.53,'metal')
         for n,(z,t) in enumerate(zip(tp.FLOORS['C'],tp.FLOORS['C'][1:]),1):

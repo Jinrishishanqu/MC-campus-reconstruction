@@ -68,6 +68,81 @@ def aisles(kind,j):
             for x,y,_ in p.CD:yield from along((x,-545.06),(x,y+.36))
 
 
+def stepped(hall):
+    from . import fan_plan as f
+    for x,y,a in hall.doors():
+        for d in np.linspace(-1.28,1.87,19):
+            yield x+np.sin(a)*d,y-np.cos(a)*d,f.Z
+    for u in np.arange(-hall.width/2+1.37,hall.width/2-1.24,.22):
+        yield hall.xyz(u,2.982,f.Z)
+    for u in (-.41,0.,.41):
+        for i in range(hall.count):
+            d,z=hall.row(i)
+            for offset in (-.412,0.,.412):yield hall.xyz(u,d+offset,z)
+
+
+def south_paths():
+    from . import fan_plan as f
+    z=f.Z
+    for x in f.LANES:
+        yield from p.route([(x,-580.,z),(x,-659.66,z),(f.AXIS,-659.66,z)])
+        yield from p.route([(x,-580.,f.UP),(x,-645.79,f.UP)])
+    for y in (-594.53,-617.1,-638.35):
+        for h in (z,f.UP):
+            yield from p.route([(x,y,h) for x in f.LANES])
+    yield from p.route([(f.AXIS,-659.66,z),(f.AXIS,-671.28,z)])
+    yield from stairs('D',0)
+    for (x,y,_),(u,v) in zip(p.CD,p.STAIRS['D']):
+        yield from p.route([(x,y+.22,f.UP),(x,-580.12,f.UP),(u-1.3,-580.12,f.UP),(u-1.3,v,f.UP)],.12)
+        yield from p.route([(u+1.3,v+.12,z),(u+1.3,-580.08,z),(x,-580.08,z)])
+    for w in f.WINGS:
+        for upper,h in enumerate((z,f.UP)):
+            for outer in (False,True):
+                t=f.opening(w,outer,upper)
+                yield from p.route([(f.reach(w),t,h),(w.x,t,h)])
+                r=f.lane(w,outer,upper)
+                end=72.76 if upper and not outer and w.sign>0 else 90.-np.degrees(1.24/r)
+                for theta in np.linspace(.05,end,377):yield *w.xy(theta,r),h
+        for theta in w.crossovers():
+            for r in np.arange(w.middle-2.6,w.outer+2.71,.096):
+                yield *w.xy(theta,r),f.UP
+        theta=sum(w.entrance)/2
+        for d in np.arange(-.34,1.18,.11):
+            yield *w.xy(theta,w.r-f.RECESS-d),f.THRESHOLD
+        for i in range(f.GATE_STEPS):
+            d=1.256+f.GATE_RUN*(1-(i+.5)/f.GATE_STEPS)
+            h=z+(f.THRESHOLD-z)*(i+1)/f.GATE_STEPS
+            yield *w.xy(theta,w.r-f.RECESS-d),h
+
+
+def check_south(g,props):
+    from . import fan_plan as f
+    owner='way/'+str(p.OWNER['D'])
+    nodes=[i for i,e in enumerate(props) if (e.get('parent_osm') or e.get('osm'))==owner]
+    desks=[i for i in nodes if props[i].get('family')=='tierpair']
+    assert len(desks)==sum(1 for h in f.HALLS for j in range(h.count) for _ in h.pairs(j))
+    source=np.asarray([pt[:3] for h in f.HALLS for j in range(h.count) for pt in h.pairs(j)])
+    from model import enu
+    import shapely as sh
+    actual=enu(g.offset[desks])
+    nearest=sh.STRtree(sh.points(actual[:,:2])).nearest(sh.points(source[:,:2]))
+    assert len(set(nearest))==len(desks)
+    assert abs(actual[nearest]-source-(0,0,p.BASE)).max()<.0002
+    nodes.extend(i for i,e in enumerate(props) if (e.get('parent_osm') or e.get('osm'))==
+                 'way/'+str(p.OWNER['C']) and not e.get('family') and e.get('storey') in (None,2))
+    faces=Faces(g,nodes)
+    samples=0
+    error=0.
+    for name,points in [('廊桥',south_paths()),*((h.name,stepped(h)) for h in f.HALLS)]:
+        coords=np.array(list(points))+(0,0,p.BASE)
+        try:error=max(error,faces.inspect(coords,clearance=1.93))
+        except AssertionError as e:raise AssertionError((name,e)) from e
+        samples+=len(coords)
+    return dict(floors=2,classrooms=len(f.HALLS),seats=len(desks)*2,locations=samples,
+                tier_rows=sum(r.count for r in f.HALLS),radial_bridges=sum(len(w.crossovers()) for w in f.WINGS),
+                max_delta_m=round(error,6))
+
+
 def verify(g):
     props=[n['extras'] for n in g.nodes]
     def owner(e):return e.get('parent_osm') or e.get('osm')
@@ -112,7 +187,9 @@ def verify(g):
             sample=list(p.route([(x+dx,north+.86,z),(x+dx,south-.86,z)],.105))
             worst=max(worst,surface.inspect(sample,clearance=1.93))
             total+=len(sample)
-    return dict(buildings=counts,bridge_samples=total,max_delta_m=round(worst,6))
+    del surface
+    counts['D']=check_south(g,props)
+    return dict(buildings=counts,bridge_samples=total,max_delta_m=max(round(worst,6),counts['D']['max_delta_m']))
 
 
 if __name__=='__main__':

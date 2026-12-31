@@ -29,3 +29,29 @@ def install(building):
     eye('TeachSouth',3,'潇湘 C 座 · 北廊与桁架桥头',(112.32,-542.24,10.02),(81.2,-541.54,10.31),23)
     eye('TeachSouthRoom',3,'潇湘 C 座 · 南向公共教室',(124.44,-550.31,10.02),(134.74,-550.61,9.74),19,
         light(((124.75,128.95,132.91),(-548.34,-550.41,-552.86)),11.65))
+    from . import fan_plan as f
+    cut,eye=building(p.OWNER['D'],0,0,0,p.BASE)
+    cut('TeachD1',1,'潇湘 D 座 · 阶梯教室与内院',(69,-627,2.13),244,-4,68,.62)
+    cut('TeachD2',2,'潇湘 D 座 · 上层回廊与放射桥',(68,-625,4.64),243,5,72,.61)
+    eye('TeachCD',2,'潇湘 D 座 · 从 C 座过连廊',(78.89,-559.91,5.84),(78.53,-578.,5.63),23)
+    eye('TeachHall',2,'潇湘 D 座 · 北厅双跑楼梯',(75.12,-579.85,5.83),(64.17,-588.56,4.36),19,
+        light(((51,61,72),(-580,-585,-591)),7.58))
+    eye('TeachArcade',1,'潇湘 D 座 · 东通廊',(76.22,-591.72,1.77),(74.41,-621.12,1.91),21,
+        light(((76.21,),(-594,-599,-606,-612,-617)),3.38))
+    halls={h.name:h for h in f.HALLS}
+    def fill(room):
+        return [(room.xyz(u,d,5.89),222,3.56,(1,.947,.866)) for u in (-3.41,.0,3.41)
+                for d in (2.79,7.52,11.52,16.84) if d<room.depth-1.24]
+    def back(key,name,title):
+        r=halls[name]
+        d,z=r.row(r.count-2)
+        eye('Teach'+key,1,'潇湘 D 座 · '+title,r.xyz(0,d,z+1.635),r.xyz(.07,.9,1.86),23,fill(r))
+    back('Lecture','中轴 2','中轴阶梯教室')
+    back('East','东外弧段 3','东扇阶梯教室')
+    back('West','西外弧段 1','西扇阶梯教室')
+    r=halls['东外弧段 4']
+    eye('TeachStage',1,'潇湘 D 座 · 从讲台看弧形座席',r.xyz(-2.39,1.46,1.95),r.xyz(.22,15.41,2.57),18,fill(r))
+    w=f.WINGS[0]
+    t=w.crossovers()[2]
+    eye('TeachRadial',2,'潇湘 D 座 · 东内院连桥',(*w.xy(t,w.middle+1.76),5.83),
+        (*w.xy(t-6.18,w.outer+1.2),5.1),18)

@@ -40,6 +40,25 @@ class Wing:
         a,b=[self.x+u*self.sign for u in (x0,x1)]
         return box(min(a,b),self.y-d,max(a,b),self.y-r)
 
+    def outline(self,outer):
+        r0,r1=self.band(outer)
+        plan=self.shape(r0,r1).union(self.box(-abs(self.end-self.x),.03,r0,r1))
+        if outer:
+            for a,b in self.cuts:
+                plan=plan.difference(self.shape(self.r-13.04,self.r+3,a,b))
+        elif self.sign>0:
+            plan=plan.difference(self.box(-8.67,.39,r1-10,r1+1))
+            plan=plan.difference(self.shape(r1-11,r1+2,74.6,84.13))
+        return plan.buffer(0)
+
+    def band(self,outer):
+        return (self.outer,self.r) if outer else (self.inner,self.middle)
+
+    def crossovers(self):
+        # Suspended bridges do not enter the two cut-outs in the east wing.
+        step=26 if self.sign==1 else 16
+        return [n*90/step for n in range(0,step+1,5) if self.sign<0 or 0<n*90/step<74]
+
     def out(self,t):
         a,b=self.xy(t,self.r),self.xy(t,self.r+27)
         hit=sh.intersection(LineString([a,b]),GEOM[382816117])
@@ -72,6 +91,7 @@ def bank_point(w,ground,t,f):
 
 def wing(m,w):
     from geometry import ring
+    from interiors import fan_rooms
     from buildings import Local
     import craft as c
     l=Local(m,0,0,0)
@@ -79,26 +99,12 @@ def wing(m,w):
     def pt(t,r,h):
         return (*w.xy(t,r),h)
 
-    def outline(r0,r1,inner=False):
-        reach=abs(w.end-w.x)
-        plan=w.shape(r0,r1).union(w.box(-reach,.03,r0,r1))
-        if not inner:
-            for a,b in w.cuts:
-                notch=w.shape(w.r-13.04,w.r+3,a,b)
-                plan=plan.difference(notch)
-        else:
-            if w.sign>0:
-                plan=plan.difference(w.box(-8.67,.39,r1-10,r1+1))
-                plan=plan.difference(w.shape(r1-11,r1+2,74.6,84.13))
-        return plan.buffer(0)
-
     with c.part(l,w.label+'扇 · 分段屋面与金属板缝') as roof:
         for j,(r0,r1,h) in enumerate(((w.inner,w.middle,11.26),(w.outer,w.r,8.08))):
-            p=outline(r0,r1,not j)
+            p=w.outline(j)
             roof.m.prism(p,h-.52,h,'metal','zinc')
             roof.m.prism(ring(p,.17),h,h+.083,'coping')
-            core=p.buffer(-.81,join_style=2,mitre_limit=1.5)
-            m.prism(core,-.14,h-.68,'shadeglass')
+            fan_rooms.glaze(l,w,p,j,h)
             m.prism(p.buffer(-.2,join_style=2),h-.76,h-.53,'pewter')
             # Cut-outs are open. The radial seams stop at their actual edges.
             for t in np.linspace(.16,89.84,ceil(r1*1.49)):
@@ -116,6 +122,10 @@ def wing(m,w):
                 if not j and w.sign>0 and 75.1<t<83.56:first=r1-11
                 a=radians(t*w.sign)
                 x,y=w.xy(t,first-.64)
+                if not j and min(abs(radians(t-v))*r1 for v in w.crossovers())<1.34:
+                    m.block(x,y,.148,.29,.03,fan_rooms.UP,'pewter',a)
+                    m.block(x,y,.148,.29,fan_rooms.UP+2.798,h-.59,'pewter',a)
+                    continue
                 m.block(x,y,.148,.29,.03,h-.59,'pewter',a)
                 if j and first==r1:
                     m.block(x,y,.17,.5,3.65,h-.54,'ribs',a)
@@ -124,25 +134,16 @@ def wing(m,w):
                     mid=.5*(a+b)
                     if j and s>r0+2 and any(x-1.1<mid<y+1 for x,y in w.cuts):continue
                     if not j and s>r0+2 and w.sign>0 and 74<=mid<=85:continue
-                    for z in (h-1.32,h-3.42):m.beam(pt(a,s,z),pt(b,s,z),.119,'galv')
+                    for z in (h-1.32,h-3.42):
+                        if j and s<r0+1 and z<fan_rooms.UP+2.3 and any(
+                                abs(radians(mid-t))*s<2.47 for t in w.crossovers()):continue
+                        m.beam(pt(a,s,z),pt(b,s,z),.119,'galv')
     with c.part(l,w.label+'扇 · 放射梁、连桥与雨棚') as frame:
         count=26 if w.sign>0 else 16
-        for i,t in enumerate(np.linspace(0,90,count+1)):
+        for t in np.linspace(0,90,count+1):
             high=10.86
             if w.sign>0 and 74<t<85:continue
             frame.beam(pt(t,w.middle-.27,high),pt(t,w.outer+.27,7.67),.33,'pewter',.48)
-            if i%5==0:
-                a=pt(t,w.middle-.42,3.98)
-                b=pt(t,w.outer+.35,3.98)
-                frame.beam(a,b,2.34,'stone',.23)
-                for side in (-1,1):
-                    offset=radians(t*w.sign)
-                    def point(q,z):
-                        return q[0]+side*1.09*cos(offset),q[1]+side*1.09*sin(offset),z
-                    frame.beam(point(a,5.04),point(b,5.04),.066,'metal')
-                    for r in np.linspace(w.middle,w.outer,10):
-                        u=pt(t,r,3.97)
-                        frame.beam(point(u,3.97),point(u,5.04),.048,'metal')
         for x in np.arange(min(w.x,w.end)+.18,max(w.x,w.end),2.91):
             if w.sign>0 and x>w.x-8.8:continue
             frame.beam((x,w.y-w.middle+.3,10.84),(x,w.y-w.outer-.1,7.68),.292,'pewter',.41)
@@ -164,7 +165,7 @@ def wing(m,w):
             for i in range(8):at.block(0,-.41-i*.726,width-.42,.074,7.16,7.26,'metal')
             for i in (-1,0,1):at.block(i*width*.27,-2.79,.073,5.64,7.17,7.28,'metal')
             if (a,b)==w.entrance:
-                c.door(at,0,-.17,1.248,min(width-1.4,4.35),3.12)
+                fan_rooms.open_gate(at)
             else:
                 at.block(0,-5.38,width-.58,10.29,.02,.74,'soil')
                 at.block(0,-5.42,width-.79,10.23,.7,1.54,'hedge')
@@ -333,38 +334,32 @@ def hall(ground):
     from architecture import register,CORE
     from buildings import Local
     import craft as c
+    from interiors import fan_rooms
+    from interiors.fan_plan import BAYS
     m=register(381902395,'综合教学楼 D 座 | 扇形阶梯教室群',CORE,'阶梯教室群',13.6,
                '平面图、航拍与地图拟合',REFS,
                '东、西两翼半径和凹口取图纸与航拍联合拟合。弧带、廊桥、坡脚台阶、金属接缝独立成形，纵向高程推定。')
+    m.props['base_m']=BASE
     l=Local(m,0,0,0)
     for w in WINGS:
         wing(m,w)
         with c.part(l,w.label+'扇 · 临路草坡、挡墙和阶梯') as p:
             planted_skirt(p,w,ground)
     with c.part(l,'中轴 · 锯齿状门厅屋盖与横梁') as p:
-        for j,(y,d,h) in enumerate([(-583.27,16.72,11.7),(-606,17.1,13.6),
-                                   (-628,16.7,11.54),(-649.06,17.6,9.28),(-665.81,12.33,6.8)]):
-            p.block(61.9,y,22.4,d,-.19,h-.72,'shadeglass')
+        for j,(y,d,h) in enumerate(BAYS):
             p.block(61.9,y,23.7,d+.28,h-.7,h,'zinc')
             for u in np.arange(50.36,73.8,.76):
                 p.block(u,y,.065,d+.31,h,h+.074,'coping')
-            if j>0:
-                p.block(62,y+d/2+2,22.75,6.47,.11,h-.64,'glass')
-                for k in range(11):p.block(51.1+2.16*k,y+d/2+2,.081,6.51,h-.66,h-.519,'metal')
-            for s in (-1,1):
-                x=62+15.17*s
-                p.block(x,y,3.9,d,.04,h-2.49,'tile')
-                p.block(x,y,4.21,d+.24,h-2.49,h-2.18,'light')
-                for dy in np.arange(1.25-d/2,d/2,2.62):
-                    p.block(x+s*2.032,y+dy,.212,2.4,1.23,max(3,h-3.22),'glass')
-                    p.block(x+s*2.132,y+dy,.143,.085,1.23,max(3,h-3.22),'metal')
-        for x in (45.43,78.89):
-            p.block(x,-566.5,3.98,24.6,4.54,4.93,'wall')
-            p.block(x,-566.5,3.94,24.5,4.94,8.08,'glass')
-            p.block(x,-566.5,4.32,24.98,8.08,8.45,'zinc')
-            for v in np.arange(-578,-554,2.95):
-                for s in (-1,1):p.block(x+1.99*s,v,.127,.127,4.92,8.14,'metal')
-            for y in (-562,-572):p.block(x,y,.67,.81,.02,4.76,'wall')
+            if j:
+                edge=y+d/2
+                back,depth,high=BAYS[j-1]
+                gap=back-depth/2-edge
+                if gap>.1:
+                    cap=min(h,high)-.38
+                    p.block(61.9,edge+gap/2,22.75,gap+.1,cap-.1,cap,'sheetglass')
+                    for k in range(11):
+                        p.block(51.1+2.16*k,edge+gap/2,.081,gap+.12,cap,cap+.153,'metal')
+            fan_rooms.arcade_roof(p,j,y,d,h)
         for x in (51.1,72.7):
             p.block(x,-668,.63,12.17,-.14,8.03,'tile')
             p.block(x,-668,.701,12.29,8.03,8.17,'coping')
@@ -372,5 +367,6 @@ def hall(ground):
         for x in (55.12,61.8,68.49):
             c.door(p,x,-672.025,.15,4.43,3.26)
             c.sash(p,x,-672.03,3.55,6.55,2.45,4,2,trim='metal')
+    fan_rooms.build(l)
     m.props.update(fan_radius_east_m=WINGS[0].r,fan_radius_west_m=WINGS[1].r)
     m.finish()

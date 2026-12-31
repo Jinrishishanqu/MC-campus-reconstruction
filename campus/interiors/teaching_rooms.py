@@ -1,4 +1,5 @@
 """Regular teaching rooms, gallery edges and stairs of the three teaching bars."""
+import json
 from math import pi
 import numpy as np
 import shapely as sh
@@ -113,18 +114,36 @@ def overhead(l,bay,z,t):
         academic.speaker(a,x,bay.width-.275,z+2.36)
 
 
-def court_edges(l,n,z):
+def gallery_rail(l,p,q,height=1.04,*,pitch=.91,glass=False):
+    """Store both endpoints in the same east/north frame as our walkable decks."""
+    rail(l,p,q,height,pitch=pitch,light=True)
+    spans=json.loads(l.m.props.get('gallery_rails','[]'))
+    spans.append([*l.xyz(*p),*l.xyz(*q),height,pitch,glass])
+    l.m.props['gallery_rails']=json.dumps(spans,separators=(',',':'))
+
+
+def court_edges(l,z):
     # The tree courts have an open perimeter. Terminate the handrails at
     # every landing instead of letting an invisible guard bar cross a bridge.
     for a,b in tp.COURTS:
         for y in (-463.892,-480.108):
             for x in np.arange(a+.2,b-.1,7.83):
                 l.block(x,y,.367,.45,z,z+3.925,'tile')
-            if n==1:continue
+
+
+def court_glass(l,n,z):
+    for a,b in tp.COURTS:
+        for y in (-463.892,-480.108):
             first,last=(a+3.02,b-3.28) if n in tp.COURT_LEVELS else (a,b)
-            rail(l,(first,y,z),(last,y,z),1.105,light=True,pitch=1.55)
-            for x in np.arange(first,last-1.24,1.52):
-                l.block(x+.76,y,1.49,.023,z+.167,z+.952,'sheetglass')
+            gallery_rail(l,(first,y,z),(last,y,z),1.105,pitch=1.55,glass=True)
+            panes=round((last-first)/1.52)
+            pitch=(last-first)/panes
+            for i in range(panes):
+                l.block(first+(i+.5)*pitch,y,pitch-.03,.023,z+.167,z+.952,'sheetglass')
+    corners=list(tp.WELL.exterior.coords)
+    for (x,y),(u,v) in zip(corners,corners[1:]):
+        gallery_rail(l,(x,y,z),(u,v,z),1.1,pitch=1.6,glass=True)
+        l.block((x+u)/2,(y+v)/2,abs(u-x)+.032,abs(v-y)+.032,z+.1,z+.971,'sheetglass')
 
 
 def atrium(l,n,z,top):
@@ -134,12 +153,7 @@ def atrium(l,n,z,top):
         for y in (y0-.29,y1+.29):
             l.block(x,y,.538,.538,z,top-.18,'tile')
             l.block(x,y,.62,.62,z,z+.331,'base')
-    if n>1:
-        corners=list(tp.WELL.exterior.coords)
-        for (x,y),(u,v) in zip(corners,corners[1:]):
-            rail(l,(x,y,z),(u,v,z),1.1,pitch=1.6,light=True)
-            l.block((x+u)/2,(y+v)/2,abs(u-x)+.032,abs(v-y)+.032,z+.1,z+.971,'sheetglass')
-    else:
+    if n==1:
         for x in (x0+.65,x1-.65):
             l.block(x,-473.87,.57,5.21,z,z+.362,'stone')
             for j in range(9):
@@ -249,7 +263,7 @@ def hall(l,kind,n,z,t):
             passage(shift(l,61.25,-406.96,pi),0,0,z,3.46,2.96,leaf='metal')
             for x in (59.222,63.278):l.block(x,-406.96,.594,.164,z,z+2.96,'tile')
     elif kind=='B':
-        court_edges(l,n,z)
+        court_edges(l,z)
         atrium(l,n,z,t)
         if n==1:
             for y,angle in [(-460.28,pi),(-488.9,0)]:
@@ -276,6 +290,9 @@ def build(l,kind,p):
             footprint=p if n==1 else p.difference(sh.union_all(voids))
             floor.m.prism(footprint,z-.245,z,'concrete','creamfloor')
             hall(floor,kind,n,z,t)
+        if kind=='B' and n>1:
+            with room(l,n,'庭院与天井护栏',refs=tp.REFS,notes=tp.NOTE) as edges:
+                court_glass(edges,n,z)
         with room(l,n,'折返梯与半层平台',refs=tp.REFS,notes=tp.NOTE) as stairs:
             for x,y in tp.STAIRS[kind]:
                 if n<len(levels)-1:

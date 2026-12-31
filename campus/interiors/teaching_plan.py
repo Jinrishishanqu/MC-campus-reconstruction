@@ -39,6 +39,32 @@ STAIRS = {'A':((-8.65,-407.5),(50.,-405.95),(71.,-405.95),(143.,-409.3)),
           'D':((53.86,-583.25),(69.94,-583.25))}
 
 
+@dataclass(frozen=True)
+class Link:
+    x:float
+    north:float
+    south:float
+    deck:float
+    width:float
+    height:float
+    outrigger:bool
+
+    @property
+    def bays(self):
+        return round((self.north-self.south)/2.6)
+
+
+def links(which):
+    """Actual bridge ends extend a little inside both landings."""
+    spans,a,b,z,w,h={
+        'AB':(AB,.18,.18,BRIDGE,3.8,3.38),
+        'BC':(BC,.20,.20,BRIDGE,3.97,3.54),
+        'CD':(CD,.28,.18,FLOORS['D'][1],3.98,3.87),
+    }[which]
+    for x,north,south in spans:
+        yield Link(x,north+a,south-b,z,w,h,which=='BC')
+
+
 def stair(x,y):
     return box(x-STAIR_W/2,y-DEPTH,x+STAIR_W/2,y)
 

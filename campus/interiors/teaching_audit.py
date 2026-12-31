@@ -87,7 +87,7 @@ def south_paths():
     for x in f.LANES:
         yield from p.route([(x,-580.,z),(x,-659.66,z),(f.AXIS,-659.66,z)])
         yield from p.route([(x,-580.,f.UP),(x,-645.79,f.UP)])
-    for y in (-594.53,-617.1,-638.35):
+    for y in f.CROSSINGS:
         for h in (z,f.UP):
             yield from p.route([(x,y,h) for x in f.LANES])
     for x,y,h in f.south_doors():

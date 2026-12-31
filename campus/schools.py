@@ -1,5 +1,5 @@
 """The central teaching precinct. Replaces the four early massing models."""
-from math import cos,sin,pi,hypot,radians,atan2
+from math import cos,sin,pi,radians
 import numpy as np
 import shapely as sh
 from shapely.geometry import box,Point
@@ -56,15 +56,15 @@ def railing(l,x,v,z,w,n=None):
     for a,b in ((.092,.15),(1.02,1.11)):l.block(x,v,w,.098,z+a,z+b,'iron')
 
 
-def bridge(m,x,y,x2,y2,z,w,h,outrigger):
+def bridge(m,link):
     """Enclosed bridge with open interior, joint plates, V supports and soffit ribs."""
-    length=hypot(x2-x,y2-y)
-    a=atan2(y2-y,x2-x)
-    l=Local(m,x,y,a)
+    length=link.north-link.south
+    z,w,h=link.deck,link.width,link.height
+    l=Local(m,link.x,link.north,-pi/2)
     l.block(length/2,0,length,w+.06,z-.293,z,'flooring')
     l.block(length/2,0,length,w+.27,z+h,z+h+.14,'metal')
     l.block(length/2,0,length,w+.21,z+h-.118,z+h,'bridgeframe')
-    n=round(length/2.6)
+    n=link.bays
     for i in range(n):
         u=i*length/n
         end=(i+1)*length/n
@@ -94,7 +94,7 @@ def bridge(m,x,y,x2,y2,z,w,h,outrigger):
             l.block(length/2,v-s*.233,length,.06,z+b,z+b+.063,'dark')
         l.block(length/2,v,length,.254,z-.43,z+.104,'bridgeframe')
         l.block(length/2,v,length,.221,z+h-.163,z+h+.17,'bridgeframe')
-    if outrigger:
+    if link.outrigger:
         for u in (5.2,length-5.2):
             for s in (-1,1):
                 v=s*(w*.5-.16)
@@ -109,13 +109,13 @@ def bridge(m,x,y,x2,y2,z,w,h,outrigger):
 
 def walkways():
     m=Mesh(CORE,'A–B | 庭院跨廊',refs='T45–46 / T23 / T27',basis='图纸、影像拟合')
-    for x,north,south in tp.AB:bridge(m,x,north+.18,x,south-.18,tp.BRIDGE,3.8,3.38,False)
+    for link in tp.links('AB'):bridge(m,link)
     m.finish()
-    for i,(x,north,south) in zip((1253896187,1253896188),tp.BC):
-        m=register(i,'B–C | '+('西' if x<60 else '东')+'玻璃桁架连廊',
+    for i,link in zip((1253896187,1253896188),tp.links('BC')):
+        m=register(i,'B–C | '+('西' if link.x<60 else '东')+'玻璃桁架连廊',
                    CORE,'架空走廊',12.52,'设计图与桥下照片','T32–39 / T46 / OFFICIAL25-45',
                    '双连廊。桁架、两侧玻璃分缝、支座、栏杆、底板肋分别建模，桥面高度和节距为估计。')
-        bridge(m,x,north+.2,x,south-.2,tp.BRIDGE,3.97,3.54,True)
+        bridge(m,link)
         m.finish()
 
 

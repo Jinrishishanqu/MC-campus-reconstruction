@@ -7,10 +7,10 @@ from shapely.geometry import Point,box
 from fan import REFS,WINGS
 from geometry import ring
 from . import teaching_plan as tp, fan_plan as p, academic
-from .core import (room,shift,item,LIBRARY,rail,passage,turn_stair,stair_barrier,
+from .core import (room,shift,item,LIBRARY,passage,turn_stair,stair_barrier,
                    flight,panel)
 from .fan_plan import Z,UP,AXIS
-from .teaching_rooms import direction
+from .teaching_rooms import direction, gallery_rail
 
 
 def zone(l,n,name,ceiling=False):
@@ -91,20 +91,40 @@ def arcade_roof(l,j,y,d,h):
             for dy in range(5):l.block(AXIS+s*17.94,-657+2.52*dy,.231,.16,Z,6.954,'metal')
 
 
-def crossovers(l,w):
+def crossovers(l,w,guards):
     for theta in w.crossovers():
         a,b=w.middle-.69,w.outer+.69
-        at=shift(l,*w.xy(theta,(a+b)/2),radians(w.sign*theta))
-        at.block(0,0,2.34,b-a,UP-.23,UP,'stone')
+        x,y=w.xy(theta,(a+b)/2)
+        angle=radians(w.sign*theta)
+        shift(l,x,y,angle).block(0,0,2.34,b-a,UP-.23,UP,'stone')
+        at=shift(guards,x,y,angle)
         for s in (-1,1):
-            rail(at,(s*1.09,(a-b)/2,UP),(s*1.09,(b-a)/2,UP),1.075,pitch=1.369,light=True)
+            gallery_rail(at,(s*1.09,(a-b)/2,UP),(s*1.09,(b-a)/2,UP),1.075,pitch=1.369)
+
+
+def gallery_guards(l):
+    for y in p.CROSSINGS:
+        for d in (-1.6,1.6):
+            gallery_rail(l,(50.55,y+d,UP),(73.25,y+d,UP))
+    for x in p.LANES:
+        gallery_rail(l,(x-3.10,-646.34,UP),(x+3.10,-646.34,UP))
+    for a,b in [(50.55,73.25),(43.42,44.35),(79.45,80.49)]:
+        gallery_rail(l,(a,-591.54,UP),(b,-591.54,UP))
+    for a,b in p.gallery_edges():gallery_rail(l,a,b)
+    for w in WINGS:
+        x=p.reach(w)+w.sign*3.10
+        for outer in (False,True):
+            y=p.opening(w,outer,True)
+            for d in (-1.827,1.827):
+                gallery_rail(l,(x,y+d,UP),(w.end+.15*w.sign,y+d,UP))
 
 
 def north_links(l):
     """C's level two crosses the garden on two separate enclosed walkways."""
     from schools import bridge
-    for x,north,south in tp.CD:
-        bridge(l.m,x,north+.28,x,south-.18,UP,3.98,3.87,False)
+    for link in tp.links('CD'):
+        bridge(l.m,link)
+        x=link.x
         for y in (-562,-572):
             l.block(x,y,.67,.81,-.23,UP-.29,'wall')
             l.block(x,y,3.19,.941,UP-.57,UP-.26,'concrete')
@@ -139,25 +159,13 @@ def axial_floor(l,upper):
     if upper:
         areas=[box(43.29,-591.63,80.59,-574.9),
                *(box(x-3.16,-646.42,x+3.16,-591.6) for x in p.LANES)]
-        for y in (-594.53,-617.1,-638.35):areas.append(box(48.91,y-1.63,74.88,y+1.63))
+        for y in p.CROSSINGS:areas.append(box(48.91,y-1.63,74.88,y+1.63))
         voids=sh.union_all([tp.stair(x,y) for x,y in tp.STAIRS['D']])
         shape=sh.union_all(areas).difference(voids)
     else:
         shape=box(43.29,p.RAMP_START,80.59,-574.9)
         south_lobby(l)
     l.m.prism(shape,z-.269,z,'base','creamfloor')
-    if upper:
-        for y in (-594.53,-617.1,-638.35):
-            for d in (-1.6,1.6):
-                rail(l,(50.57,y+d,z),(73.22,y+d,z),light=True)
-        for x in p.LANES:
-            rail(l,(x-3.16,-646.34,z),(x+3.16,-646.34,z),light=True)
-        for a,b in [(50.61,73.17),(43.42,44.27),(79.55,80.49)]:
-            rail(l,(a,-591.54,z),(b,-591.54,z),light=True)
-    for x,y in tp.STAIRS['D']:
-        if upper:
-            stair_barrier(shift(l,x,y,pi),0,0,z,tp.STAIR_W,tp.DEPTH,top=True)
-        else:turn_stair(l,x,y,z,UP-z,tp.STAIR_W,tp.DEPTH,pi)
     # The uninterrupted ground-level promenades are the primary routes.
     for x in p.LANES:
         end=-646.21 if upper else p.RAMP_START
@@ -243,8 +251,7 @@ def wing_floor(l,w,outer,upper):
     l.block((a+b)/2,y,b-a,3.716,z-.261,z,'creamfloor')
     for s in (-1,1):
         v=y+s*1.827
-        if upper:rail(l,(a,v,z),(b,v,z),light=True)
-        else:
+        if not upper:
             for u in (a+1.967,b-1.967):
                 l.block(u,v,.273,.273,z,UP-.224 if outer else 4.15,'tile')
         if upper or not outer:
@@ -473,7 +480,16 @@ def build(l):
         axial_floor(gallery,True)
         upper_foyer(gallery)
         north_links(gallery)
-        for w in WINGS:crossovers(gallery,w)
+        with zone(l,2,'纵廊、横廊与放射桥护栏') as guards:
+            gallery_guards(guards)
+            for w in WINGS:crossovers(gallery,w,guards)
+    for n,z in enumerate((Z,UP),1):
+        with zone(l,n,'折返梯与半层平台') as stairs:
+            for x,y in tp.STAIRS['D']:
+                if n==2:
+                    stair_barrier(shift(stairs,x,y,pi),0,0,z,tp.STAIR_W,tp.DEPTH,top=True)
+                else:
+                    turn_stair(stairs,x,y,z,UP-z,tp.STAIR_W,tp.DEPTH,pi)
     with zone(l,1,'通高厅柱与玻璃幕墙') as walls:
         axial_walls(walls)
     for w in WINGS:

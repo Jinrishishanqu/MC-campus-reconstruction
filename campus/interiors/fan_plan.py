@@ -15,6 +15,7 @@ Z,UP,_=tp.FLOORS['D']
 THRESHOLD=1.248
 AXIS=61.9
 LANES=(47.45,76.35)
+CROSSINGS=(-594.53,-617.1,-638.35)
 BAYS=((-583.27,16.72,11.7),(-606,17.1,13.6),(-628,16.7,11.54),
       (-649.06,17.6,9.28),(-665.81,12.33,6.8))
 NOTES=('T46 看内外弧带、各排教室和交通空间，P7-05 核对屋面分段、院落及入口。'
@@ -58,6 +59,23 @@ def lane(w,outer,up):
 
 def opening(w,outer,up):
     return w.y-lane(w,outer,up)
+
+
+def gallery_edges():
+    """Both inner edges open at the three cross halls. The outer edges
+    open independently where each wing meets the elevated promenade."""
+    for w in WINGS:
+        for side in (-1,1):
+            if side==w.sign:
+                gaps=[(opening(w,outer,True),1.827) for outer in (False,True)]
+            else:
+                gaps=[(y,1.6) for y in CROSSINGS]
+            x=reach(w)+side*3.10
+            start=-591.54
+            for centre,d in sorted(gaps,reverse=True):
+                yield (x,start,UP),(x,centre+d,UP)
+                start=centre-d
+            yield (x,start,UP),(x,-646.34,UP)
 
 
 def outside(w):

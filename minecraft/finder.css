@@ -42,6 +42,10 @@
 .legend .end{background:#b23c22}
 #floorNote{margin:10px 2px 0}
 #roomTitle{font-size:14px;margin-bottom:3px}
+#floorPanel .sourceRoom{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;padding:9px 16px 13px;
+  font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+.sourceRoom a{text-underline-offset:4px;padding:4px 0}
+#floorPanel .sourceRoom span{margin-right:auto}
 #floorPanel .copyline{flex-wrap:nowrap}
 @media(max-width:1170px){
   #chapters button{font-size:13px;padding:5px 1px}
@@ -57,6 +61,8 @@
   #journey{grid-row:1;border-top:0;padding:0;margin:0}#legs{grid-row:2}#instructions{grid-row:3}#options .navLeg{grid-row:4;align-self:end}
 }
 @media(max-width:650px){
+  #floorPanel .sourceRoom{font-size:13px;gap:4px 12px;padding:8px 12px}
+  #floorPanel .sourceRoom span{flex-basis:100%}
   #options{display:block;padding:14px}
   #options>h3{display:none}.wings{margin-top:0}
   #journey{margin-top:12px}.navLeg{margin-top:6px}

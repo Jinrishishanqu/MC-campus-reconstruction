@@ -155,12 +155,17 @@ def check(base, screenshots=None, channel='msedge'):
                     $('wings').querySelector('[data-wing="'+p.layer[0]+'"]').click();
                 $('level').value=p.layer;$('level').onchange();
                 $('bay').value=p.bay;$('bay').onchange();
-                return [$('level').value,$('bay').value,$('roomCmd').textContent,
+                return [$('level').value,$('bay').value,$('roomCmd').textContent,$('roomSlice').href,$('roomTrip').href,
                         $('legs').lastChild.dataset.layer,$('walkLine').querySelector('[aria-pressed=true]').dataset.bay];
             })""")
             assert len(observed)==len(rooms)==report['classrooms']['rooms']
-            for row,(layer,bay,cmd,end,pin) in zip(rooms,observed):
+            site='https://jinrishishanqu.github.io/MC-campus-reconstruction/#'
+            game=json.loads((base/'教室定位.json').read_bytes())
+            for row,(layer,bay,cmd,cut,trip,end,pin) in zip(rooms,observed):
                 assert layer==end==row['wing']+row['floor'] and bay==pin==row['bay']
+                key=f'Teach{layer}-{int(bay):02}'
+                assert cut==site+'c/'+key and trip==site+'g/'+key
+                assert cmd==game['commands'][key]
                 x,y,z=map(int,row['back'].split(','))
                 assert cmd.startswith(f'/tp @s {x+.5} {y} {z+.5} ')
             loc('#roads summary').click()

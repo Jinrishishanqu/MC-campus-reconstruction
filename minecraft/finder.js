@@ -96,6 +96,10 @@ function classroomFinder(){
     $('bay').value=String(p.bay);
     $('roomTitle').textContent=describe(p)+' · 后排';
     $('roomCmd').textContent=p.command;
+    const site='https://jinrishishanqu.github.io/MC-campus-reconstruction/#';
+    const id='Teach'+p.layer+'-'+two(p.bay);
+    $('roomSlice').href=site+'c/'+id;
+    $('roomTrip').href=site+'g/'+id;
     $('length').textContent=fmt(p.steps)+' 格步行  ·  '+p.route.length+' 个楼层分段';
     $('legs').replaceChildren();
     p.route.forEach(([k],j)=>{

@@ -19,6 +19,8 @@ $py = '.venv/Scripts/python.exe'
 & $py -B -X utf8 campus/preview.py --out build/review
 ```
 
+教学区改动后，用 `& $py -B -X utf8 campus/check_walk.py build/review/CSU.glb --all-routes` 验收。需本机 Node.js，项目在 Node.js 26 上测试，直接使用仓库中的 Three.js。检查会把导出网格交给网页的步行代码，从北门逐条回放到 227 个教室后排和致知桥。省略 `--all-routes` 时仍检查全部路线分段、门洞、侧墙、楼梯和桥栏，并完整回放两条代表路线。
+
 - CSU.html 可双击离线查看。网页快照可直接[提取 GLB](../docs/预览说明.md#模型文件)。在线发布时要先渲染一张封面，例如用下方的 --reuse 命令指定 --views WalkFan。
 - CSU.blend 包含以米为单位的场景和相机，校外山体单独成组，默认隐藏。CSU.glb 内嵌贴图和可追溯属性，采用 glTF 的向上 Y 轴，三轴依次是东、高度、负北。两份文件都保留联动实例，编辑同一网格会影响所有引用。要单改一个窗格或树形，请先将网格独立化。
 - parameters.csv 以建筑分件为行。面积是参考范围，不等于总建筑面积。metrics.json 同时统计建筑来源要素与分件，实例展开后三角形计数不等于独特细节数。Sources.html 可离线查询来源和参考图注。

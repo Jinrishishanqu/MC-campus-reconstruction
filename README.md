@@ -10,6 +10,8 @@
 
 [建筑转换调研与采矿楼四组窗样](minecraft/research/README.md) · [自然色版选色与机位对照](minecraft/转换调研.md)
 
+**[从北门走到 D 座阶梯教室](https://jinrishishanqu.github.io/MC-campus-reconstruction/#g/TeachD1-10)**　[单间剖面](https://jinrishishanqu.github.io/MC-campus-reconstruction/#c/TeachD1-10) · [后排看讲台](https://jinrishishanqu.github.io/MC-campus-reconstruction/#s/TeachD1-10) · [沿中轴走到致知桥](https://jinrishishanqu.github.io/MC-campus-reconstruction/#g/Zhizhi)。在「选择教室」里点任一模型开间，切换剖面、后排视角、连续步行或复制本版的 MC 传送命令。途中可暂停、换段、加速和接手操作。
+
 **[进入校园步行漫游](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/PortalD)**　WASD 或摇杆移动，拖动转向，V 切换视角。可在三校区切换起点。从潇湘综合教学楼到致知桥有 22 个导览站点，可从任一站步行，或直接进入 [A 座教室](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/TeachRoom)、[B–C 玻璃连廊](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/TeachBC)、[D 座阶梯教室](https://jinrishishanqu.github.io/MC-campus-reconstruction/#p/TeachEast)。
 
 **[打开三校区三维预览](https://jinrishishanqu.github.io/MC-campus-reconstruction/)**　[潇湘](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Campus) · [麓南](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Lunan) · [岳麓山](https://jinrishishanqu.github.io/MC-campus-reconstruction/#a/Yuelu) · [网页使用与更新](docs/预览说明.md)

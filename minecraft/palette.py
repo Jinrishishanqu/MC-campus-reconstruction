@@ -106,10 +106,13 @@ for wood in SLABS[:-1]:
 for name,full in {'stone_brick':'stone_bricks','brick':'bricks','deepslate_tile':'deepslate_tiles',
                   'dark_prismarine':'dark_prismarine','polished_tuff':'polished_tuff',
                   'polished_diorite':'polished_diorite','polished_andesite':'polished_andesite',
-                  'smooth_quartz':'smooth_quartz','stone':'stone',
+                  'smooth_quartz':'smooth_quartz','stone':'stone','andesite':'andesite',
+                  'smooth_stone':'smooth_stone',
                   'oak':'oak_planks','spruce':'spruce_planks','dark_oak':'dark_oak_planks',
-                  'birch':'birch_planks'}.items():
+                  'birch':'birch_planks','pale_oak':'pale_oak_planks'}.items():
     for suffix in ('stairs','slab'):
+        if name=='smooth_stone' and suffix=='stairs':
+            continue
         SPRITE[name+'_'+suffix]=SPRITE.get(full,full)
 for b in ['glass','gray_stained_glass','light_gray_stained_glass']:
     SPRITE[b+'_pane']=b

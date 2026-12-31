@@ -69,7 +69,7 @@ public class Campus {
         return c==null ? 0 : c.get(column(x,z),y)&255;
     }
 
-    static final int NORMAL=0, GROUND=1, TUNNEL=2, INTERIOR=3, WINDOW=4;
+    static final int NORMAL=0, GROUND=1, TUNNEL=2, INTERIOR=3, WINDOW=4, STRIPE=5;
     static final Details details=new Details();
     record Paint(int code, int mode, boolean narrow) {}
     static Paint material(String role,String family,String name,String block) {
@@ -104,16 +104,35 @@ public class Campus {
             };
             if (p<=32) mode=GROUND;
         }
-        if (role.equals("underpass") && name.equals("road")) mode=TUNNEL;
-        if (role.equals("inside") && (family.isEmpty() || family.equals("flight"))) mode=INTERIOR;
-        if (family.equals("flight") && (name.equals("creamfloor") || name.equals("nonslip"))) p=112;
-        if (family.equals("outdoorsteps") && switch(name) {
-            case "stone","paver","tile","creamfloor","nonslip","mineplinth","gymapron" -> true;
+        if (family.equals("deck") && (name.equals("paver") || name.equals("road")))p=Paving.DECK;
+        if (role.equals("underpass") && name.equals("road")) { mode=TUNNEL; p=Paving.UNDER; }
+        if (role.equals("inside") && switch(family) {
+            case "","flight","tribune","garage","entry","minelecture","meeting","auditorium" -> true;
+            default -> false;
+        }) mode=INTERIOR;
+        if (family.equals("garage") && name.equals("parkfloor")) p=111;
+        if (role.equals("inside") && name.equals("pooldeck")) p=113;
+        if (family.equals("tribune") && (name.equals("arenaedge") || name.equals("gymapron")))p=112;
+        if (family.equals("auditorium") && switch(name) {
+            case "base","tile","courtwood","geogrey","framegrey","creamfloor","nonslip" -> true;
+            default -> false;
+        })p=112;
+        if (family.equals("scissor") && (name.equals("nonslip") || name.equals("stone"))) p=112;
+        if (family.equals("flight") && switch(name) {
+            case "creamfloor","nonslip","btile","bmarble","stone","paver","linoleum","alcove" -> true;
+            default -> false;
+        }) p=112;
+        if ((family.equals("outdoorsteps") || family.equals("entry")) && switch(name) {
+            case "stone","paver","tile","creamfloor","nonslip","mineplinth","gymapron","pewter","metal",
+                 "plaza","bmarble","ylstone","yljoint","ylbase","base" -> true;
             default -> false;
         }) p=113;
         if (b==WATER && mode!=GROUND) p=68;
         if (block.endsWith("glass")) p=145;
         if (line && mode!=GROUND) p=125;
+        if (name.equals("lane") && (mode==GROUND || family.equals("deck") || role.equals("underpass")))
+            mode=STRIPE;
+        if (family.equals("crosswalk") && (name.equals("white") || name.equals("lane")))mode=STRIPE;
         if (block.equals("sea_lantern") || block.endsWith("froglight")) p=155;
         if (block.endsWith("_log")) p=50;
         if (switch(name) {
@@ -126,6 +145,10 @@ public class Campus {
     }
 
     static void draw(int x,int y,int z,Paint mat,boolean horizontal) {
+        if(mat.mode==STRIPE) {
+            Paving.line(x,y,z,mat.code&255);
+            return;
+        }
         Chunk c=ensure(x,z);
         int col=column(x,z),code=mat.code;
         if (mat.mode==GROUND && horizontal) {
@@ -243,8 +266,8 @@ public class Campus {
                     continue;
                 }
                 double base=height(m[7]);
-                if(family.equals("clubtable")) {
-                    // These two meshes use building-local coordinates, with feet
+                if(family.equals("clubtable") || family.equals("meeting")) {
+                    // These meshes use building-local coordinates, with feet
                     // on the room floor, unlike normal floor-local instances.
                     double lowest=Double.POSITIVE_INFINITY;
                     for(Part part:mesh)
@@ -268,6 +291,12 @@ public class Campus {
                         world[j]=SCALE*(m[0]*x+m[1]*y+m[2]*z+m[3]);
                         world[j+1]=height(m[4]*x+m[5]*y+m[6]*z+m[7]);
                         world[j+2]=SCALE*(m[8]*x+m[9]*y+m[10]*z+m[11]);
+                    }
+                    // A sheet of paper sampled as a full cube can displace a
+                    // complete desk. Snap it back to a real fitted tabletop.
+                    if((family.equals("minelecture") || family.equals("meeting")) && part.key.equals("paper")) {
+                        Trim.paper(world,a.length);
+                        continue;
                     }
                     int[] idx=part.index;
                     for (int j=0;j<idx.length;j+=3) {
@@ -347,6 +376,7 @@ public class Campus {
             if (b==0 || b==WATER || !Architecture.support(b)) continue;
             if (get(u,h,v)!=0 || get(u,h+1,v)!=0) continue;
             double dist=pow(u+.5-x,2)+pow(v+.5-z,2)+3*pow(h-y,2);
+            if(dist>=best)continue;
             if (get(u,h+2,v)!=0) dist+=3;
             if (target.length!=0) {
                 // Keep the player at floor level and look past desks and railings.
@@ -359,7 +389,7 @@ public class Campus {
                     }
                 }
             }
-            if (dist<best) {
+            if (dist<best && Walking.exit(new Walking.Point(u,h,v))) {
                 best=dist;
                 result=new int[]{u,h,v};
             }
@@ -367,7 +397,9 @@ public class Campus {
         return result;
     }
     static void views(Path source,Path out) throws IOException {
-        try (var writer=Files.newBufferedWriter(out.resolve("spots.tsv"))) {
+        try (var writer=Files.newBufferedWriter(out.resolve("spots.tsv"));
+             var log=Files.newBufferedWriter(out.resolve("landings.tsv"))) {
+            log.write("key\twanted_x\twanted_y\twanted_z\tx\ty\tz\thorizontal_m\tvertical_m\n");
             for(String s:Files.readAllLines(source.resolve("views.tsv"))) {
                 String[] p=s.split("\t");
                 double x=Double.parseDouble(p[1])*SCALE,z=-Double.parseDouble(p[2])*SCALE;
@@ -375,6 +407,8 @@ public class Campus {
                 int[] a=stand(x,y,z,6,Double.parseDouble(p[4])*SCALE,-Double.parseDouble(p[5])*SCALE,
                         height(Double.parseDouble(p[6])));
                 if (a==null) continue; // aerial and off-site cameras
+                log.write(String.format(Locale.ROOT,"%s\t%.3f\t%.3f\t%.3f\t%d\t%d\t%d\t%.3f\t%.3f%n",
+                    p[0],x,y,z,a[0],a[1],a[2],hypot(a[0]+.5-x,a[2]+.5-z)/SCALE,(a[1]-y)/SCALE));
                 double dx=Double.parseDouble(p[4])*SCALE-a[0]-.5, dz=-Double.parseDouble(p[5])*SCALE-a[2]-.5;
                 int yaw=(int)round(toDegrees(atan2(-dx,dz)));
                 int pitch=(int)round(toDegrees(atan2(a[1]+1.62-height(Double.parseDouble(p[6])),hypot(dx,dz))));
@@ -389,6 +423,8 @@ public class Campus {
         Files.createDirectory(out);
         readScene(source.resolve("scene.bin"));
         finishTerrain();
+        Paving.portals();
+        Paving.paint();
         Architecture.apply(source,out);
         views(source,out);
         Files.write(out.resolve("palette.txt"),blocks);

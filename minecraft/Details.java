@@ -78,6 +78,8 @@ final class Details extends Campus {
                 default -> null;
             };
             case "minepair" -> name.equals("minedesk") ? "birch_slab" : null;
+            case "meeting" -> name.equals("walnut") ? "spruce_slab" :
+                              name.equals("minedesk") ? "birch_slab" : null;
             case "libdesk" -> name.equals("warmoak") ? "oak_slab" :
                               name.equals("paleoak") ? "birch_slab" : null;
             case "geotable","mineoffice" -> name.equals("paleoak") ? "birch_slab" : null;

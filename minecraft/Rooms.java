@@ -35,8 +35,10 @@ final class Rooms extends Walking {
             groups.computeIfAbsent(a[0],k->new ArrayList<>()).add(a[2]);
             levels.put(a[2],a[1]);
         }
-        try(var f=Files.newBufferedWriter(out.resolve("rooms.tsv"))) {
+        try(var f=Files.newBufferedWriter(out.resolve("rooms.tsv"));
+            var rises=Files.newBufferedWriter(out.resolve("room-risers.tsv"))) {
             f.write("owner\tfloor\tfrom\tto\tsteps\tfull_risers\n");
+            rises.write("owner\tto\tfrom_floor\tto_floor\n");
             for(var g:groups.entrySet()) {
                 String root=start.getOrDefault(g.getKey(),g.getValue().getFirst());
                 var pts=new ArrayList<>(g.getValue().stream().map(spots::get).toList());
@@ -47,6 +49,10 @@ final class Rooms extends Walking {
                     f.write(g.getKey()+"\t"+levels.get(key)+"\t"+root+"\t"+key+"\t"+
                         (v==null?"-1\t-1":v.steps()+"\t"+v.jumps())+"\n");
                     if(v==null)blocked.add(root+" to "+key);
+                    for(var pt=v;pt!=null && pt.prev()!=null;pt=pt.prev())
+                        if(pt.jumps()>pt.prev().jumps())
+                            rises.write(g.getKey()+"\t"+key+"\t"+Profiles.floorInfo(pt.prev().at())+"\t"+
+                                        Profiles.floorInfo(pt.at())+"\n");
                 }
             }
         }
@@ -69,6 +75,7 @@ final class Rooms extends Walking {
                 String test="-";
                 if(v==null)blocked.add(from+" via "+to);
                 else {
+                    if(v.jumps()!=0)blocked.add("full riser between "+from+" and "+to);
                     String tag=to.equals("MineEntry")?"MinePortal":to;
                     var doors=doorways.get(tag);
                     if(doors!=null) {

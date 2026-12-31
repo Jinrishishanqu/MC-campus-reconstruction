@@ -94,7 +94,23 @@ final class Architecture extends Campus {
         }
     }
     record PartSet(String family,int facing,Run[] parts) {}
-    record Placement(PartSet plan,int x,int y,int z,int level) {
+    record Placement(PartSet plan,int x,int y,int z,int level,String owner) {
+        void exposure(BufferedWriter log)throws IOException {
+            int touched=0,total=0;
+            for(var run:plan.parts)if(run.op.equals("pane"))
+                for(int h=y+run.y;h<=y+run.b;h++) {
+                    int u=x+run.x+NX[plan.facing],v=z+run.z+NZ[plan.facing];
+                    int b=get(u,h,v);
+                    if(b==DIRT || blocks.get(b).equals("grass_block"))touched++;
+                    total++;
+                }
+            if(touched>0) {
+                boolean review=touched*2>=total;
+                stat(review?"window_soil_half":"window_soil_partial");
+                log.write(owner+"\t"+level+"\t"+plan.family+"\t"+x+"\t"+y+"\t"+z+"\t"+plan.facing+
+                        "\t"+touched+"\t"+total+"\t"+(review?"inspect":"edge")+"\n");
+            }
+        }
         boolean connected() {
             Set<BlockPos> slice=new HashSet<>();
             for (var run:plan.parts) if (run.op.equals("pane")) {
@@ -138,6 +154,10 @@ final class Architecture extends Campus {
     }
     static final List<Placement> checks=new ArrayList<>();
     static void verify(Path out) throws IOException {
+        try(var log=Files.newBufferedWriter(out.resolve("windows.tsv"))) {
+            log.write("owner\tfloor\tfamily\tx\ty\tz\trotation\tsoil_cells\tpane_cells\tstatus\n");
+            for(var p:checks)if(Details.window(p.plan.family))p.exposure(log);
+        }
         for(var p:checks) {
             boolean door=p.plan.family.equals("door") || p.plan.family.equals("passage");
             boolean ok=door?p.clear():p.connected();
@@ -160,7 +180,7 @@ final class Architecture extends Campus {
         if(stats.keySet().stream().anyMatch(k -> k.endsWith("_review")))
             throw new IOException("Door clearance or window connectivity failed: "+stats);
     }
-    static void assemble(Path input,Path out) throws IOException {
+    static Furniture assemble(Path input,Path out) throws IOException {
         try(var in=new DataInputStream(new BufferedInputStream(Files.newInputStream(input)));
             var log=Files.newBufferedWriter(out.resolve("assembly.tsv"))) {
             if(in.readInt()!=1)throw new IOException("Unknown fittings format");
@@ -173,13 +193,19 @@ final class Architecture extends Campus {
                 sets[i]=new PartSet(family,r,parts);
             }
             int count=in.readInt();
+            var furniture=new Furniture();
             log.write("site\towner\tlevel\tfamily\tx\ty\tz\trotation\ttemplate\tplaced\n");
             for(int i=0;i<count;i++) {
                 int index=in.readInt(),x=in.readInt(),y=in.readInt(),z=in.readInt(),level=in.readInt();
                 String campus=in.readUTF(),owner=in.readUTF();
                 var plan=sets[index];
+                if(plan.family.equals("desk") || plan.family.equals("chair")) {
+                    var p=new Placement(plan,x,y,z,level,owner);
+                    furniture.items.add(new Furniture.Item(p,campus,index));
+                    continue;
+                }
                 if(plan.family.equals("door") || plan.family.equals("passage") || Details.window(plan.family))
-                    checks.add(new Placement(plan,x,y,z,level));
+                    checks.add(new Placement(plan,x,y,z,level,owner));
                 int made=0;
                 for (var run:plan.parts)
                     for (int u=run.x;u<=run.a;u++) for(int h=run.y;h<=run.b;h++) for(int v=run.z;v<=run.c;v++)
@@ -196,6 +222,8 @@ final class Architecture extends Campus {
                 stat(plan.family+(made==0 ? "_skipped" : "_placed"));
             }
             if(in.read()!=-1)throw new IOException("Trailing blueprint data");
+            furniture.install(out,log);
+            return furniture;
         }
     }
     static boolean place(PartSet plan, Run run,int x,int y,int z) {
@@ -254,10 +282,14 @@ final class Architecture extends Campus {
     }
     static void slope(int x,int y,int z,int rank,int b) {
         if(get(x,y+1,z)!=0) return;
-        String stair=rank==112 ? "stone_stairs" : switch(blocks.get(b)) {
+        String stair=switch(blocks.get(b)) {
             case "stone_bricks" -> "stone_brick_stairs";
-            case "smooth_stone","pale_oak_planks" -> "stone_stairs";
-            case "quartz_bricks" -> "smooth_quartz_stairs";
+            case "smooth_stone" -> "stone_stairs";
+            case "pale_oak_planks" -> "pale_oak_stairs";
+            case "oak_planks" -> "oak_stairs";
+            case "clay" -> "polished_diorite_stairs";
+            case "bone_block","smooth_quartz","quartz_bricks" -> "smooth_quartz_stairs";
+            case "polished_diorite" -> "polished_diorite_stairs";
             case "polished_tuff" -> "polished_tuff_stairs";
             case "polished_andesite" -> "polished_andesite_stairs";
             case "bricks" -> "brick_stairs";
@@ -268,7 +300,13 @@ final class Architecture extends Campus {
         if(stair.isEmpty())return;
         for(var d:Direction.Plane.HORIZONTAL) {
             int a=d.getStepX(),c=d.getStepZ();
-            if(get(x-a,y,z-c)!=0 || grade(x-a,y-1,z-c)!=rank)continue;
+            if(get(x-a,y,z-c)!=0)continue;
+            int ledge=grade(x-a,y-1,z-c);
+            if(ledge!=rank && !(rank==112 && ledge==110 && switch(blocks.get(get(x-a,y-1,z-c))) {
+                case "white_concrete","white_terracotta","pale_oak_planks","polished_diorite",
+                     "bone_block","smooth_stone","polished_andesite","andesite","smooth_quartz" -> true;
+                default -> false;
+            }))continue;
             if(grade(x+a,y,z+c)!=rank && grade(x+a,y+1,z+c)!=rank)continue;
             var s=base(id(stair)).setValue(FACING,d);
             put(x,y,z,code(s),rank);
@@ -364,8 +402,10 @@ final class Architecture extends Campus {
             for(var pending:TagLoader.loadTagsForExistingRegistries(rm,net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)))pending.apply();
         }
         for(int i=0;i<blocks.size();i++)base(i);
-        assemble(source.resolve("fittings.bin"),out);
+        var furniture=assemble(source.resolve("fittings.bin"),out);
+        Trim.desks();
         surfaces();
+        Paving.gradeBreaks();
         for(var c:chunks)for(int s=0;s<24;s++) {
             var layer=c.sections[s];
             if(layer==null)continue;
@@ -387,6 +427,8 @@ final class Architecture extends Campus {
             Tag t=BlockState.CODEC.encodeStart(NbtOps.INSTANCE,states[k]).getOrThrow();
             if(t instanceof CompoundTag)tags[k]=t;
         }
+        furniture.verify();
+        Paving.clearance(out);
         verify(out);
         System.out.println("Assemblies "+stats+"; "+blocks.size()+" materials, "+(size-256)+" additional states.");
     }

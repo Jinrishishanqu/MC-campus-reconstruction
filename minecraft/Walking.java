@@ -38,11 +38,30 @@ class Walking extends Campus {
     static boolean walk(int x,int y,int z) {
         int b=get(x,y-1,z);
         if(b==0 || b==WATER)return false;
-        // Exclude desk surfaces and window sills.
+        // Exclude desks, seats, frames and sills. Door thresholds are rank 210.
+        if(Architecture.grade(x,y-1,z)==190)return false;
         boolean half=slab(x,y-1,z);
         if(half && Architecture.grade(x,y-1,z)>=132)return false;
         if(!half && !Architecture.support(b) && !blocks.get(b).endsWith("_stairs"))return false;
         return empty(x,y,z,0,0) && empty(x,y+1,z,0,0);
+    }
+    // A camera between two desk rows may be standing on the right floor
+    // but trapped in a one-cell pocket. Prefer an adjacent accessible aisle.
+    static boolean exit(Point from) {
+        if(!walk(from.x,from.y,from.z))return false;
+        var found=new HashSet<Point>();
+        var queue=new ArrayDeque<Point>();
+        found.add(from);queue.add(from);
+        while(!queue.isEmpty()) {
+            var a=queue.remove();
+            for(int d=0;d<4;d++)for(int h=-1;h<=1;h++) {
+                var b=a.move(DX[d],h,DZ[d]);
+                if(found.contains(b) || !walk(b.x,b.y,b.z) || cost(a,b)!=0)continue;
+                if(Math.abs(b.x-from.x)+Math.abs(b.z-from.z)>=4)return true;
+                found.add(b);queue.add(b);
+            }
+        }
+        return false;
     }
     // A sideways, upside-down or corner stair can present a full riser.
     static boolean firstTread(Point high,int dx,int dz) {
@@ -84,6 +103,9 @@ class Walking extends Campus {
     }
     // Local multi-target search. Minimise full risers first, then distance.
     static Map<Point,Visit> paths(Point start,Collection<Point> goals,Bounds bounds) {
+        return paths(start,goals,bounds,null);
+    }
+    static Map<Point,Visit> paths(Point start,Collection<Point> goals,Bounds bounds,Set<Point> corridor) {
         var left=new HashSet<>(goals);
         var best=new HashMap<Point,Visit>();
         if(!walk(start.x,start.y,start.z))return best;
@@ -96,7 +118,8 @@ class Walking extends Campus {
             left.remove(v.at);
             for(int d=0;d<4;d++)for(int dy=-1;dy<=1;dy++) {
                 var p=v.at.move(DX[d],dy,DZ[d]);
-                if(!bounds.contains(p) || !walk(p.x,p.y,p.z))continue;
+                if(!bounds.contains(p) || (corridor!=null && !corridor.contains(p)) ||
+                   !walk(p.x,p.y,p.z))continue;
                 int turn=cost(v.at,p);
                 if(turn<0)continue;
                 var child=new Visit(p,v.jumps+turn,v.steps+1,v);

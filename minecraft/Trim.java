@@ -12,12 +12,45 @@ import net.minecraft.world.level.chunk.storage.*;
 import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
 
-/** Thin non-colliding mullions at the Mining Building only. The glass and sill
- * underneath are independent blocks. Keep all visible bars in the window cell. */
+/** Small non-colliding details on physical Mining Building blocks. The
+ * windows and desks are still usable when display entities are hidden. */
 final class Trim extends Campus {
     record Bar(AABB box, int material) {}
     static final Map<Long, List<Bar>> visible=new HashMap<>();
     static final List<Bar> bars=new ArrayList<>();
+    record Sheet(double x,double y,double z,boolean wide) {}
+    static final List<Sheet> sheets=new ArrayList<>();
+    static void paper(double[] v,int n) {
+        if(n%72!=0)throw new IllegalArgumentException("Expected six-sided paper meshes");
+        for(int i=0;i<n;i+=72) {
+            double x=0,y=0,z=0,x0=v[i],x1=x0,z0=v[i+2],z1=z0;
+            for(int j=i;j<i+72;j+=3) {
+                x+=v[j];y+=v[j+1];z+=v[j+2];
+                x0=Math.min(x0,v[j]);x1=Math.max(x1,v[j]);
+                z0=Math.min(z0,v[j+2]);z1=Math.max(z1,v[j+2]);
+            }
+            sheets.add(new Sheet(x/24,y/24,z/24,x1-x0>z1-z0));
+        }
+    }
+    static void desks() {
+        var occupied=new HashSet<Long>();
+        for(var paper:sheets) {
+            int x=(int)Math.floor(paper.x),y=(int)Math.floor(paper.y),z=(int)Math.floor(paper.z);
+            double best=1.51;
+            int u=x,v=z;
+            for(int a=x-1;a<=x+1;a++)for(int b=z-1;b<=z+1;b++) {
+                String material=blocks.get(get(a,y,b));
+                if(!(material.equals("birch_slab") || material.equals("spruce_slab")) ||
+                   !Walking.slab(a,y,b) || occupied.contains(BlockPos.asLong(a,y,b)))continue;
+                double distance=Math.hypot(a+.5-paper.x,b+.5-paper.z);
+                if(distance<best) { best=distance;u=a;v=b; }
+            }
+            if(best==1.51) { Architecture.stat("sheet_skipped"); continue; }
+            occupied.add(BlockPos.asLong(u,y,v));
+            bar(u+.5,y+.502,v+.5,paper.wide?.66:.48,.023,paper.wide?.48:.66,"white_concrete");
+            Architecture.stat("sheet_placed");
+        }
+    }
     static void bar(double x,double y,double z,double w,double h,double d,String material) {
         var a=new AABB(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2);
         var b=new Bar(a,id(material));

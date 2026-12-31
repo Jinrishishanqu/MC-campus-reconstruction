@@ -107,6 +107,23 @@ def nearest(x):
     return floor(x+.5)
 
 
+def south_hall(model, i):
+    """The three paired glass bays in fan.hall are part of the shell.
+    Fit one vanilla double door in each 2 m leaf of that wide entrance.
+    Derive all six centres from the exported glass, before grid rounding.
+    """
+    glass, = [p for p in model.meshes[model.mesh_ids[i]] if p.material=='nightglass']
+    xyz=model.world(i,glass)
+    front=xyz[xyz[:,2]>xyz[:,2].max()-.16]
+    edges=np.unique(np.round(front[:,0],2))
+    if len(edges)!=12 or not np.allclose(edges[1::2]-edges[::2],2.06,atol=.025):
+        raise ValueError('Check D hall glazing before installing the bridge entrance')
+    z=floor(2*front[:,2].mean())
+    y=16+floor(2*front[:,1].min())+1
+    for left,right in edges.reshape(-1,2):
+        yield nearest(left+right)-1,y,z
+
+
 def write_blueprints(model, indices, palette, out):
     templates, records = {}, []
     counts, bypass = Counter(), Counter()
@@ -137,6 +154,10 @@ def write_blueprints(model, indices, palette, out):
         n = model.nodes[i]
         e,mesh = n['extras'],n['mesh']
         family = e.get('family')
+        if e.get('parent_osm')=='way/381902395' and '锯齿状门厅' in e.get('part',''):
+            for xyz in south_hall(model,i):
+                add(('door',0,4),xyz,1)
+            continue
         if family not in ('window','mineframe','academicwindow','vestibule','minepair','deskbank') and family not in SEATS:
             continue
         if e.get('bay_type') in ('loggia','open','sunroom'):

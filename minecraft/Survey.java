@@ -38,7 +38,7 @@ final class Survey extends Walking {
         try(var file=Files.newBufferedWriter(out.resolve("walks.tsv"))) {
             for(String pair:List.of("PortalD Hillside","PortalD Truss","Bridge Flight",
                     "Third Stacks","Hall Audience","FiveFront FiveLobby","FiveLobby FiveHall",
-                    "Flight Third","Third Gate","Gate MineFront","PortalD Flight",
+                    "Flight Third","Third Gate","Gate MineFront","PortalD Flight","Gate BookDoors",
                     "FiveHall FiveClub","FiveHall FiveRoom","EightFront EightLobby","EightLobby EightHall",
                     "EightHall EightClub","EightHall EightRoom","BookDoors BookHall","BookHall BookRows",
                     "MineFront MineHall","MineHall MineStair","MineHall MineCorridor","MineCorridor Mine218",
@@ -52,25 +52,6 @@ final class Survey extends Walking {
             }
         }
         if(!blocked.isEmpty())throw new IOException("No walking route: "+blocked);
-        Map<String,int[]> stats=new LinkedHashMap<>();
-        try(var w=Files.newBufferedWriter(out.resolve("miss.tsv"))) {
-            for(String line:Files.readAllLines(source.resolve("routes.tsv"))) {
-                String[] a=line.split("\t");
-                double x=SCALE*Double.parseDouble(a[1]),z=-SCALE*Double.parseDouble(a[2]);
-                double y=height(Double.parseDouble(a[3]));
-                int[] count=stats.computeIfAbsent(a[0],k->new int[3]);
-                count[0]++;
-                if(walk((int)Math.floor(x),(int)Math.round(y),(int)Math.floor(z))) count[1]++;
-                int[] p=stand(x,y,z,1);
-                if(p!=null && Math.abs(y-p[1])<=1.5) count[2]++;
-                else w.write(line+"\n");
-            }
-        }
-        try(var w=Files.newBufferedWriter(out.resolve("routes.tsv"))) {
-            for(var e:stats.entrySet()) {
-                int[] n=e.getValue();
-                w.write(e.getKey()+"\t"+n[0]+"\t"+n[1]+"\t"+n[2]+"\n");
-            }
-        }
+        Profiles.audit(source,out);
     }
 }

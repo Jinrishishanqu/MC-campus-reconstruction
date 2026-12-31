@@ -63,8 +63,34 @@ def write_scene(src, out, views, instance):
             family=e.get('family','')
             if i in replaced:
                 family = 'gdpc_'+family
-            elif not family and role=='inside' and '梯' in e.get('part','') and '电梯' not in e['part']:
-                family='flight'
+            elif e.get('west_road') and not family:
+                family='crosswalk'
+            elif e.get('bridge_key'):
+                family='deck'
+            elif role=='building' and e.get('style')=='canteen':
+                family='scissor'
+            elif any(e.get(key) for key in ('museum_entry','peach_entry','field_steps','library_entry')):
+                family='entry'
+            elif not family and '登山口与青石步道' in n['name']:
+                family='outdoorsteps'
+            elif not family and role=='inside':
+                part=e.get('part','')
+                if e['parent_osm']=='way/218454589' and e.get('number')=='224':
+                    family='minelecture'
+                elif e['parent_osm']=='way/218454589' and e.get('number') in ('217','222','223','接待室'):
+                    family='meeting'
+                elif '地下车库 · 前场直坡' in part:
+                    family='garage'
+                elif e['parent_osm']=='way/983556518' and '看台' in part:
+                    family='tribune'
+                elif e['parent_osm']=='way/272333087' or '127 报告厅 · 两列' in part:
+                    family='auditorium'
+                elif '露天阅读花园' in part:
+                    family='entry'
+                elif ('梯' in part and '电梯' not in part) or '门厅、值班室与配电间' in part or (
+                        e['parent_osm']=='way/983566665' and part.startswith(('首层门厅','陈列厅、研究室','报告厅、低门厅'))) or (
+                        e['parent_osm']=='way/983556518' and ('室外平台入口' in part or '首层环廊' in part)):
+                    family='flight'
             elif not family and role in ('fitting','detail','building') and (
                     e.get('mine_steps') or any(k in n['name'] for k in ('阶梯','台阶','梯道','踏步','石阶'))):
                 family='outdoorsteps'

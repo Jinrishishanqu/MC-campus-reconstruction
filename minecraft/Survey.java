@@ -3,18 +3,10 @@ import java.nio.file.*;
 import java.util.*;
 
 /** A dry-footed, two-block player who can step or jump one block at a time. */
-final class Survey extends Campus {
-    static boolean walk(int x,int y,int z) {
-        int floor=get(x,y-1,z);
-        return floor!=0 && floor!=WATER && (Architecture.support(floor) || blocks.get(floor).endsWith("_stairs"))
-                && get(x,y,z)==0 && get(x,y+1,z)==0;
-    }
-    record Point(int x,int y,int z) {}
+final class Survey extends Walking {
     static int reach(Point from,Point to) {
-        int margin=Math.abs(from.z-to.z)>600 ? 256 : 64;
-        int x0=Math.min(from.x,to.x)-margin,x1=Math.max(from.x,to.x)+margin;
-        int z0=Math.min(from.z,to.z)-margin,z1=Math.max(from.z,to.z)+margin;
-        int y0=Math.min(from.y,to.y)-10,y1=Math.max(from.y,to.y)+14;
+        int margin=Math.abs(from.z()-to.z())>600 ? 256 : 64;
+        var bounds=Bounds.around(List.of(from,to),margin,14);
         var visited=new HashSet<Point>();
         var q=new ArrayDeque<Point>();
         int steps=0;
@@ -24,13 +16,9 @@ final class Survey extends Campus {
                 var a=q.remove();
                 if(a.equals(to)) return steps;
                 for(int d=0;d<4;d++) {
-                    int x=a.x+DX[d],z=a.z+DZ[d];
-                    if(x<x0 || x>x1 || z<z0 || z>z1)continue;
-                    for(int y=a.y-1;y<=a.y+1;y++) {
-                        if(y<y0 || y>y1 || !walk(x,y,z))continue;
-                        if(y>a.y && get(a.x,a.y+2,a.z)!=0) continue;
-                        if(y<a.y && get(x,y+2,z)!=0) continue;
-                        var p=new Point(x,y,z);
+                    for(int dy=-1;dy<=1;dy++) {
+                        var p=a.move(DX[d],dy,DZ[d]);
+                        if(!bounds.contains(p) || !walk(p.x(),p.y(),p.z()) || cost(a,p)<0)continue;
                         if(visited.add(p))q.add(p);
                     }
                 }
@@ -46,6 +34,7 @@ final class Survey extends Campus {
             spots.put(a[0],new Point(Integer.parseInt(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3])));
         }
         var blocked=new ArrayList<String>();
+        Rooms.test(source,out,spots,blocked);
         try(var file=Files.newBufferedWriter(out.resolve("walks.tsv"))) {
             for(String pair:List.of("PortalD Hillside","PortalD Truss","Bridge Flight",
                     "Third Stacks","Hall Audience","FiveFront FiveLobby","FiveLobby FiveHall",
@@ -53,6 +42,7 @@ final class Survey extends Campus {
                     "FiveHall FiveClub","FiveHall FiveRoom","EightFront EightLobby","EightLobby EightHall",
                     "EightHall EightClub","EightHall EightRoom","BookDoors BookHall","BookHall BookRows",
                     "MineFront MineHall","MineHall MineStair","MineHall MineCorridor","MineCorridor Mine218",
+                    "MineCorridor Mine223","PeachHall PeachLounge",
                     "ChemOldFront ChemOldHall","ChemOldHall ChemOldStair","PeachLobby PeachHall",
                     "Match UpperRow","GeoFoyer Fossil","Preface SandTable")) {
                 String[] p=pair.split(" ");

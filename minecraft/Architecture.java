@@ -118,7 +118,9 @@ final class Architecture extends Campus {
             // Sweep a 0.6 by 1.8 player along the centers of both open leaves.
             var empty=EmptyBlockGetter.INSTANCE;
             int a=NX[plan.facing],b=NZ[plan.facing];
-            for(int side=0;side<2;side++)for(int depth=-1;depth<=1;depth++) {
+            int width=(int)Arrays.stream(plan.parts).filter(r->r.op.equals("door") && r.y==0).count();
+            if(width<1 || width>2 || (plan.family.equals("door") && width!=2))return false;
+            for(int side=0;side<width;side++)for(int depth=-1;depth<=1;depth++) {
                 int u=x+side*b+a*depth,v=z-side*a+b*depth;
                 if(!state(u,y-1,v).isSolidRender())return false;
                 for(int h=0;h<2;h++){
@@ -137,7 +139,7 @@ final class Architecture extends Campus {
     static final List<Placement> checks=new ArrayList<>();
     static void verify(Path out) throws IOException {
         for(var p:checks) {
-            boolean door=p.plan.family.equals("door");
+            boolean door=p.plan.family.equals("door") || p.plan.family.equals("passage");
             boolean ok=door?p.clear():p.connected();
             stat(p.plan.family+(ok?"_checked":"_review"));
             if(door && !ok) {
@@ -176,7 +178,7 @@ final class Architecture extends Campus {
                 int index=in.readInt(),x=in.readInt(),y=in.readInt(),z=in.readInt(),level=in.readInt();
                 String campus=in.readUTF(),owner=in.readUTF();
                 var plan=sets[index];
-                if(plan.family.equals("door") || Details.window(plan.family))
+                if(plan.family.equals("door") || plan.family.equals("passage") || Details.window(plan.family))
                     checks.add(new Placement(plan,x,y,z,level));
                 int made=0;
                 for (var run:plan.parts)
@@ -200,7 +202,7 @@ final class Architecture extends Campus {
         int old=get(x,y,z);
         if(old==WATER || blocks.get(old).endsWith("_door"))return false;
         int dx=NX[plan.facing],dz=NZ[plan.facing];
-        boolean entry=plan.family.equals("door");
+        boolean entry=plan.family.equals("door") || plan.family.equals("passage");
         int rank=entry ? 210 : switch(run.op) {
             case "pane" -> 200;
             case "lip" -> 170;

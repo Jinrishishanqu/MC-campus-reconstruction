@@ -270,11 +270,11 @@ def lounge(l,n,z,t):
         label(l,'值班室',-3.426,-7.548,z+2.512,.978,.178,pi/2)
         return
 
-    holes=[(-2.864,1.,z,z+2.286),(2.864,1.,z,z+2.286)]
+    holes=[(x,1.,z,z+2.286) for x in p.LOUNGE_DOORS]
     if n==2:holes.append((0,2.10,z+.933,z+2.359))
-    panel(l,-3.61,3.61,-1.95,z,t,'roomwall',holes,depth=.24)
-    for s in (-1,1):
-        q=shift(l,2.864*s,-1.95,pi)
+    panel(l,-3.61,3.61,p.LOUNGE_WALL,z,t,'roomwall',holes,depth=.24)
+    for s,x in zip((-1,1),p.LOUNGE_DOORS):
+        q=shift(l,x,p.LOUNGE_WALL,pi)
         passage(q,0,0,z,1.,2.281,.24,leaf='timber')
         l.block(s*3.106,-9.45,1.078,.24,z,t,'ivory')
     glass_curve(l,p.FACES[0],z,t)

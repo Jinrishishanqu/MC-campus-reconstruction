@@ -18,6 +18,7 @@ SPAWN = 'PortalD'
 POINTS = {
     'xiaoxiang': 'PortalD', 'lunan': 'Third', 'yuelushan': 'Gate', 'caikuang': 'MineFront',
     'caikuang_218': 'Mine218', 'caikuang_stair': 'MineStair', 'class101': 'Class101',
+    'caikuang_223': 'Mine223', 'taohua_lounge': 'PeachLounge',
     'caikuang_hall': 'MineHall', 'huaxue': 'ChemOldHall', 'wushe': 'FiveClub',
     'bashe': 'EightClub', 'library': 'Library', 'bookhall': 'BookHall',
     'gym': 'Match', 'pool': 'Lengths', 'museum': 'Preface', 'geology': 'Fossil',

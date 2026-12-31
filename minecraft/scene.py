@@ -25,6 +25,8 @@ def write_scene(src, out, views, instance):
     materials = assign(model,instance/(instance.name+'.jar'),out)
     from fittings import write_blueprints
     replaced = write_blueprints(model, ids, materials, out)
+    from access import waypoints
+    waypoints(data,out,model)
     roles = Counter(n['extras']['role'] for n in nodes)
     units = {(n['extras']['parent_osm'], n['extras']['storey']) for n in nodes
              if n['extras']['role']=='inside'}

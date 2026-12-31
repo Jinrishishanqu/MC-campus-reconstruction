@@ -51,6 +51,17 @@ def template(key):
         for x in (0,width-1):
             t.column('leg',x,0,0,0,'iron_bars')
             t.column('chair',x,0,0,1,seat+'_stairs',facing='south')
+    elif family == 'passage':
+        # An open real leaf at player height, transom and frame at drawing
+        # height. Only reclaim the aperture and the two adjacent cells.
+        leaves,entrance = args
+        t.box('clear',(0,0,-1),(leaves-1,1,1),'air')
+        for x in range(leaves):
+            for y,half in enumerate(('lower','upper')):
+                t.column('door',x,y,y,0,'oak_door',facing='north',half=half,
+                         hinge='left' if x==0 else 'right',open='true')
+        t.box('head',(0,2,0),(leaves-1,2,0),'iron_block' if entrance else 'spruce_planks')
+        t.box('head',(0,3,0),(leaves-1,3,0),'light_gray_stained_glass')
     elif family == 'door':
         # +Z faces the street. Real doors take the lower two cells, with a transom above.
         top, = args
@@ -198,6 +209,15 @@ def write_blueprints(model, indices, palette, out):
                 (anchor[0],y,anchor[2]), storey if not generic else j+1)
         replaced.add(i)
 
+    # Reserve doorways before any desk or seat is fitted. Keep this order
+    # deterministic when templates are reused across several storeys.
+    from access import entrances
+    access=[]
+    for owner,level,xyz,r,leaves,tag in entrances(model,indices,out):
+        key=('passage',r,leaves,tag=='MinePortal')
+        access.append((templates.setdefault(key,len(templates)),*xyz,level,'YL',owner))
+    records=access+records
+    counts['passage']=len(access)
     with (out/'fittings.bin').open('xb') as f:
         def label(text):
             raw = text.encode('ascii')

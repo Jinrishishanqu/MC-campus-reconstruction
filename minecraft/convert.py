@@ -44,9 +44,10 @@ def archive(result, output):
         print(target,len(z.namelist()),'files, CRC OK')
     shutil.copytree(result/'previews',output/'previews')
     shutil.copyfile(world/'校园导览.md',output/'校园导览.md')
-    for k in ['blocks.tsv','routes.tsv','walks.tsv','miss.tsv','states.tsv','assembly.tsv','details.tsv','spots.tsv']:
+    for k in ['blocks.tsv','routes.tsv','walks.tsv','miss.tsv','states.tsv','assembly.tsv','details.tsv','spots.tsv',
+              'rooms.tsv','itinerary.tsv','footsteps.tsv']:
         shutil.copyfile(result/k,output/k)
-    for k in ['manifest.json','materials.json','fittings.json']:
+    for k in ['manifest.json','materials.json','fittings.json','portals.tsv']:
         shutil.copyfile(result.parent/k,output/k)
 
 

@@ -99,12 +99,14 @@ final class Preview extends Campus {
         view(out.resolve("world"),"icon",295,85,1410,126,23,64,64,58);
         view(dir,"Xiaoxiang",295,85,1410,126,23,1440,810,990);
         view(dir,"Lunan",-1154,101,-1342,-146,26,1440,810,950);
-        view(dir,"Mining",-2250,117,-2720,-149,21,1440,810,990);
+        view(dir,"Mining",-2097,119,-2912,36,19,1440,810,990);
         view(dir,"Courts",-1510,204,-26,-118,35,1200,675,775);
-        view(dir,"MineWindow",-2258,83,-2777,-157,0,960,540,640);
+        view(dir,"MineWindow",-2089,83,-2860,23,0,960,540,640);
         for(String s:Files.readAllLines(out.resolve("spots.tsv"))) {
             String[] p=s.split("\t");
-            if(Set.of("FiveClub","PortalD","EightClub","Match","ChemOldHall","MineHall","Gate","Class101","Reading","Mine218","BookRows").contains(p[0]))
+            if(Set.of("FiveClub","PortalD","EightClub","Match","ChemOldHall","MineHall","Gate",
+                      "Class101","Reading","Mine218","BookRows","MineFront","MineCourt",
+                      "MineStair","MineCorridor","Mine223","PeachLounge").contains(p[0]))
                 view(dir,p[0],Double.parseDouble(p[1])+.5,Double.parseDouble(p[2])+1.62,
                         Double.parseDouble(p[3])+.5,Double.parseDouble(p[4]),Double.parseDouble(p[5]),960,540,520);
         }

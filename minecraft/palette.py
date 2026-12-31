@@ -72,7 +72,7 @@ FIXED = {
     'black_concrete': 'tyre lineblack display',
 }
 LOCK = {k:b for b,keys in FIXED.items() for k in keys.split()}
-LOCK.update(steelrod='waxed_exposed_copper', spheremetal='iron_block',
+LOCK.update(steelrod='waxed_exposed_copper', spheremetal='gold_block',
             booksteel='polished_andesite', mineral='stone', minedesk='birch_planks',
             minegranite='polished_diorite', steelframe='iron_block',
             minetile='bricks', capred='bricks', ridgeclay='bricks',
@@ -208,6 +208,7 @@ def target(rgb):
 
 def assign(model, jar, out):
     names=set(DECOR+SLABS+list(FIXED)+['iron_bars','stone','gray_stained_glass','oak_door'])
+    names.update(LOCK.values())
     names.update(k for k in SPRITE if k.endswith(('_pane','_stairs','_slab')))
     sw=swatches(jar,names)
     cache,blocks,report={},{},{}

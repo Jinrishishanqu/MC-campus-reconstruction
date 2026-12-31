@@ -10,7 +10,8 @@ widths={'footway':3.25,'path':2.4,'residential':6.45,'service':5.1,'tertiary':8,
 special={382809538:7.1,382846121:11,1026539896:7,382813681:6.25,835206202:9.3,835206205:9.3,382816117:4.8}
 stats={}
 rng=random.Random(33)
-def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None,road_lines=None):
+EAST_GARDEN=((103,-598),(118,-593))
+def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None,road_lines=None,east_garden=EAST_GARDEN):
     lake=union_all([G[i] for i,t in tags.items() if t.get('natural')=='water']).intersection(CAMPUS)
     buildings=union_all([G[i] for i,t in tags.items() if t.get('building')])
     lawns=union_all([G[i] for i,t in tags.items() if t.get('landuse') in ('grass','meadow','forest')]).intersection(CAMPUS)
@@ -120,9 +121,10 @@ def details(*,skip=(),surface_mesh=Mesh,deck_heights=None,bridge_builder=None,ro
     for y in (-502,-530):
         for x in np.arange(-30,195,15.6):
             m.block(x,y,9,2.2,.03,.63,'hedge')
+    xx,yy=east_garden[0]
     for r in (4,10,16):
-        m.flat(ring(disk(105,-598,r,20),.55),.07,'plaza')
-    for x,y,r in [(14,-473,5),(111,-472,5),(137,-471,3.8),(34,-427,5),(103,-598,6.5),(22,-596,5.7)]:
+        m.flat(ring(disk(xx+2,yy,r,20),.55),.07,'plaza')
+    for x,y,r in [(14,-473,5),(111,-472,5),(137,-471,3.8),(34,-427,5),(xx,yy,6.5),(22,-596,5.7)]:
         m.prism(disk(x,y,r),.04,.37,'edge','field')
     for y in (-499,-532):
         for x in np.arange(-29,190,16):
@@ -154,7 +156,7 @@ def entrance():
     m.finish()
     return affinity.rotate(box(x-22,y-85,x+10,y+85),11.6,origin=(x,y))
 
-def plants(data,*,reserve=(),ground=None,tree_sink=None):
+def plants(data,*,reserve=(),ground=None,tree_sink=None,east_garden=EAST_GARDEN):
     lake,buildings,sports,total,forecourt,parking,centres,gate=data
     # Map traces do not give individual tree positions. Keep generated trees
     # in a switchable collection, clear of bridges, courts, roofs and lawns.
@@ -219,8 +221,8 @@ def plants(data,*,reserve=(),ground=None,tree_sink=None):
             tree(m,x+rng.gauss(0,13),y+rng.gauss(0,13),rng.uniform(2.6,5.75))
     m.finish()
     m=Mesh(PLANTS,'教学庭院与图书馆前坪 | 景观树',basis='照片辅助示意，非逐株定位')
-    inside=[(14,-473,4.0),(111,-472,4.3),(137,-471,3.1),(34,-427,4),(103,-598,5.6),(22,-596,4.6),
-            (97,-582,3.1),(17,-582,3.4),(10,-590,4.7),(113,-585,4.4),(118,-593,3.5),
+    inside=[(14,-473,4.0),(111,-472,4.3),(137,-471,3.1),(34,-427,4),(*east_garden[0],5.6),(22,-596,4.6),
+            (97,-582,3.1),(17,-582,3.4),(10,-590,4.7),(113,-585,4.4),(*east_garden[1],3.5),
             (292,-488,6.2),(290,-538,5.5),(238,-461,7.3),(218,-413,4.7)]
     space=union_all([disk(x,y,2) for x,y,d in inside])
     for x,y,d in inside:tree(m,x,y,d)

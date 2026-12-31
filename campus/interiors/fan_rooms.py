@@ -80,7 +80,6 @@ def arcade_roof(l,j,y,d,h):
             for dy in np.arange(-d/2,d/2+.15,2.857):
                 l.block(x,y+dy,.525,.571,Z-.28,bottom,'tile')
                 l.block(x,y+dy,.705,.697,Z-.28,Z+.641,'base')
-            l.block(x,y,6.72,d+.08,Z-.283,Z,'paver')
     if j==0:
         l.block(AXIS,y+d/2,22.41,.131,8.316,h-.567,'iceglass')
         for x in (43.44,80.36):
@@ -111,6 +110,30 @@ def north_links(l):
             l.block(x,y,3.19,.941,UP-.57,UP-.26,'concrete')
 
 
+def south_lobby(l):
+    """Fit a continuous landing to the existing promenade and bridge."""
+    x0,end,x1,a=p.FOYER.bounds
+    b,z=p.RAMP_END,p.SOUTH_Z
+    l.block(AXIS,(end+b)/2,x1-x0,b-end,Z-.27,z,'creamfloor')
+    l.face([(x0,b,z),(x1,b,z),(x1,a,Z),(x0,a,Z)],'creamfloor')
+    l.face([(x0,a,Z-.27),(x1,a,Z-.27),(x1,b,Z-.27),(x0,b,Z-.27)],'base')
+    for x in (x0,x1):
+        l.face([(x,a,Z-.27),(x,b,Z-.27),(x,b,z),(x,a,Z)],'base')
+    # Continue the gallery paving lines to the top of the ramp. Keep
+    # the central crossing clear of railings and the six pairs of leaves.
+    for x in (50.93,72.87):
+        l.beam((x,a,Z+.006),(x,b,z+.006),.129,'oak',.011)
+        for y in np.linspace(a-.31,b+.24,6):
+            h=p.slope(y)
+            l.block(x,y,.061,.061,h,h+.951,'inox')
+        for h in (.639,.934):
+            l.beam((x,a-.31,p.slope(a-.31)+h),(x,b+.24,p.slope(b+.24)+h),.062,'inox')
+    for x in p.SOUTH_BAYS:
+        for y in (-661.91,-665.79,-669.67):
+            l.block(x,y,2.76,.376,5.311,5.392,'pewter')
+            l.block(x,y,2.68,.304,5.294,5.313,'striplight')
+
+
 def axial_floor(l,upper):
     z=UP if upper else Z
     if upper:
@@ -120,7 +143,8 @@ def axial_floor(l,upper):
         voids=sh.union_all([tp.stair(x,y) for x,y in tp.STAIRS['D']])
         shape=sh.union_all(areas).difference(voids)
     else:
-        shape=box(43.29,-661.18,80.59,-574.9).union(box(50.57,-672.32,73.2,-660))
+        shape=box(43.29,p.RAMP_START,80.59,-574.9)
+        south_lobby(l)
     l.m.prism(shape,z-.269,z,'base','creamfloor')
     if upper:
         for y in (-594.53,-617.1,-638.35):
@@ -136,7 +160,7 @@ def axial_floor(l,upper):
         else:turn_stair(l,x,y,z,UP-z,tp.STAIR_W,tp.DEPTH,pi)
     # The uninterrupted ground-level promenades are the primary routes.
     for x in p.LANES:
-        end=-646.21 if upper else -660.87
+        end=-646.21 if upper else p.RAMP_START
         for offset in (-1.88,1.88):
             l.block(x+offset,(end-577.)/2,.129,-577.-end,z+.002,z+.011,'oak')
         for y in np.arange(-580.,end,-4.32):
@@ -179,7 +203,7 @@ def axial_walls(l):
     for x in (52.09,57.08,59.48,64.12,66.14,71.58):
         l.block(x,-671.98,1.117,.29,Z,3.57,'tile')
     l.block(AXIS,-672,20.49,.339,5.98,6.18,'metal')
-    for x in (55.12,61.8,68.49):
+    for x in p.SOUTH_BAYS:
         l.block(x,-671.711,2.78,.088,3.87,4.51,'inkblue')
         b=shift(l,x,-671.65,pi)
         b.sign('出口',0,0,4.17,.424,'chalk',spacing=1.27)

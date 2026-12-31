@@ -40,6 +40,23 @@ class Section:
 SPANS={b.key:b for b in BRIDGES}
 
 
+def bridge_section(b):
+    trace=b.trace()
+    if b.key=='Zhizhi':
+        from interiors import fan_plan as plan
+        x,y,_=list(plan.south_doors())[3]
+        points=[(x,plan.RAMP_START),(x,plan.RAMP_END),(x,y),(x,y-.93),*list(trace.coords)[1:]]
+        return Section(b.key,b.title+' · D 座南厅至对岸','XX',
+            '从首层双廊沿厅内缓坡上行，出中间开间东侧门后转到桥轴。坡段和桥面弧度为推定。',
+            ('南厅','坡顶','南门','桥头','桥中','桥尾','接坡'),LineString(points),.19)
+    return Section(b.key,b.title,'XX','由一侧接坡经桥面至另一侧。两端高程沿道路衔接，桥面弧度推定。',
+                   ('引道','桥头','桥中','桥尾','接坡'),trace,.19)
+
+
+def south_lobby(e):
+    return (e.get('parent_osm')=='way/381902395' and e.get('part')=='首层双廊、正厅与楼梯')
+
+
 def sections():
     """Named anchors are distances on the specified line, not indices."""
     east=WINGS[0]
@@ -89,8 +106,7 @@ def sections():
             ('D 座前','坡脚路','草坪','柳岸'),stations,.5),
         Section('Fan','D 座东翼 · 覆土与主坡','XX','自覆土坡顶穿过环路，下至柳岸。门口与挡墙会改变邻近断面。',
             ('覆土高点','环路','坡地','近岸'),[(x,y),east.xy(a,east.out(a)+3), (159,-690),(160,-712)],.35),
-        *[Section(b.key,b.title,'XX','由一侧接坡经桥面至另一侧。两端高程沿道路衔接，桥面弧度推定。',
-                  ('引道','桥头','桥中','桥尾','接坡'),b.trace(),.19) for b in BRIDGES],
+        *[bridge_section(b) for b in BRIDGES],
         Section('Bridge','清水路 · 两端踏步与拱顶','LINK','读取可走的桥面和踏步，避开上方棚顶。底图桥线只覆盖主跨。',
             ('潇湘侧','桥顶','麓南侧'),PLAN,.128),
         Section('Cycle','麓南 · 西门至升华公寓正门','LN','后勤部照片可见围墙内柏油骑行道、铺装和绿带。线位沿地图小路避让阳台，两端接点、宽度和坡度拟合。',
@@ -135,6 +151,7 @@ def category(n,mat):
     e=n['extras']
     name=n['name']
     r=e['role']
+    if south_lobby(e) and mat=='creamfloor':return 'lobby'
     if e.get('mine_steps') and mat=='stone':return 'mine'
     if e.get('museum_entry') and mat in ('plaza','bmarble','paver'):return 'museum'
     if e.get('peach_entry') and mat in ('paver','creamfloor'):return 'peach'
@@ -159,7 +176,9 @@ class Surface:
         tags=[]
         paving=[]
         for i,node in enumerate(glb.nodes):
-            if node['extras']['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (node['extras'].get('library_entry') or node['extras'].get('peach_entry') or node['extras'].get('museum_entry')):continue
+            e=node['extras']
+            if e['role'] not in ('ground','land','detail','underpass','fitting','pitch') and not (
+                    e.get('library_entry') or e.get('peach_entry') or e.get('museum_entry') or south_lobby(e)):continue
             if node['extras']['role']=='pitch' and 'family' in node['extras']:continue
             for part in glb.parts(i):
                 tag=category(node,part.material)
@@ -206,6 +225,7 @@ def measure(surface,sec):
     if sec.key in ('MineYard','MineGate'):targets[sec.key]=['site','mine']
     if sec.key=='PeachSteps':targets[sec.key]=['site','peach']
     if sec.key in SPANS:targets[sec.key]=['site','deck']
+    if sec.key=='Zhizhi':targets[sec.key].append('lobby')
     h=surface.query(xy,targets.get(sec.key,['site']))
     if sec.key=='HouhuNorth':
         lower=surface.query(xy,['cut'])
@@ -216,7 +236,12 @@ def measure(surface,sec):
         raise ValueError((sec.key,len(missing),np.round(xy[missing[:5]],2).tolist()))
     n=len(h)
     marks=np.linspace(0,n-1,len(sec.labels)).round().astype(int)
-    if sec.key in SPANS:
+    if sec.key=='Zhizhi':
+        start=line.length-9.-SPANS[sec.key].axis.length
+        marks[1:-1]=[int(np.argmin(abs(d-v))) for v in (
+            line.project(sh.Point(line.coords[1])),line.project(sh.Point(line.coords[2])),
+            start,start+SPANS[sec.key].axis.length/2,line.length-9.)]
+    elif sec.key in SPANS:
         marks[1:4]=[int(np.argmin(abs(d-v))) for v in (9.,line.length/2,line.length-9.)]
     if sec.key in ('Yuxiu','Loop'):
         picks=[(-826,503),(-833,598),(-844,716)] if sec.key=='Yuxiu' else [(-961,785),(-943,653)]

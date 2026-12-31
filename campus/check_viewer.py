@@ -213,7 +213,7 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                 assert page.locator('#floors button.active').inner_text()=='3F'
             view('a/Teaching')
             page.locator('#teaching').click()
-            assert page.locator('#lessonStop option').count()==20
+            assert page.locator('#lessonStop option').count()==22
             assert page.locator('#prevStop').is_disabled()
             page.locator('#nextStop').click()
             assert page.locator('#host').input_value()=='way/382786880'
@@ -240,6 +240,22 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             assert abs(position()[1]-y)<.08
             page.locator('#quit').click()
             assert page.locator('#lessonStop').input_value()=='TeachBC'
+            page.select_option('#lessonStop','TeachExit')
+            shot('TeachExit')
+            page.locator('#walkHere').click()
+            assert abs(position()[1]+.43)<.1
+            page.keyboard.down('Shift')
+            page.keyboard.down('w')
+            try:
+                page.wait_for_function('()=>Number(document.querySelector("#roam").dataset.position.split(",")[2])>673')
+            finally:
+                page.keyboard.up('w')
+                page.keyboard.up('Shift')
+            assert abs(position()[1]-.099)<.12,position()
+            page.locator('#quit').click()
+            page.locator('#nextStop').click()
+            assert page.locator('#lessonStop').input_value()=='Zhizhi'
+            assert page.locator('#nextStop').is_disabled()
             view('s/MineFront')
             assert '北前坪' in page.locator('#note strong').inner_text()
             shot('minefront')

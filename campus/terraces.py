@@ -18,6 +18,7 @@ from trees import plant
 
 
 def site(ground,reserve):
+    from interiors import fan_plan
     layers=defaultdict(list)
     campus=BORDERS['XX']
 
@@ -45,6 +46,7 @@ def site(ground,reserve):
 
     from bridgework import build
     data=siteplan.details(skip={382796826},surface_mesh=Paving,road_lines=earth_site.align(GEOM),
+                          east_garden=fan_plan.EAST_GARDEN,
                           bridge_builder=lambda ways:build(ways,BRIDGES,ground))
     links=[LineString(pts).buffer(1.72) for pts in [
         [(-644,325),(-650,337),(-644,351),(-627,371),(-626,389)],
@@ -94,7 +96,7 @@ def site(ground,reserve):
                     sh.box(-10,-484,157,-461),HILLSIDE.buffer(3),BELT.buffer(2),
                     PASSAGES.buffer(6),Point(-805,-82).buffer(9),
                     sh.box(-654,312,-578,340),block,
-                    sh.box(145,-890,211,-866)],ground=ground,tree_sink=plant)
+                    sh.box(145,-890,211,-866)],ground=ground,tree_sink=plant,east_garden=fan_plan.EAST_GARDEN)
     for i,(x,y,w) in enumerate(halls.BEDS):
         for j,u in enumerate(np.linspace(x-w/2+1.32,x+w/2-1.32,3)):
             plant('XX',*halls.world(u,y,.326),3.26+.45*math.cos(i*2+j),'park')
@@ -106,6 +108,8 @@ def site(ground,reserve):
     bank(m,campus,ground)
     bank(m,lake,ground,0,-5.36)
     left=campus.difference(OPEN).difference(halls.excavation()).difference(landing).difference(garage)
+    # The D foyer owns the surface and its ramp all the way to the doors.
+    left=left.difference(fan_plan.FOYER.union(sh.box(43.31,-660.07,80.57,-657.1)))
     road=Mesh(siteplan.ROADS,'校园路网 | 潇湘路网与前坪',basis='地图轮廓、分级估宽，随地形起伏',
               refs='OSM / ATDOC / XDCAD / RUNMAP / GEO-HALL',notes='地信楼三段环路及楼间路接总图轴线，转弯和场地高差拟合。')
     from courts import XXCOURTS

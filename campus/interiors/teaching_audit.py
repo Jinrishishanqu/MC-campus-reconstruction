@@ -90,7 +90,8 @@ def south_paths():
     for y in (-594.53,-617.1,-638.35):
         for h in (z,f.UP):
             yield from p.route([(x,y,h) for x in f.LANES])
-    yield from p.route([(f.AXIS,-659.66,z),(f.AXIS,-671.28,z)])
+    for x,y,h in f.south_doors():
+        yield from p.route([(x,-659.66,z),(x,f.RAMP_START,z),(x,f.RAMP_END,h),(x,y-.246,h)])
     yield from stairs('D',0)
     for (x,y,_),(u,v) in zip(p.CD,p.STAIRS['D']):
         yield from p.route([(x,y+.22,f.UP),(x,-580.12,f.UP),(u-1.3,-580.12,f.UP),(u-1.3,v,f.UP)],.12)
@@ -130,6 +131,13 @@ def check_south(g,props):
     assert abs(actual[nearest]-source-(0,0,p.BASE)).max()<.0002
     nodes.extend(i for i,e in enumerate(props) if (e.get('parent_osm') or e.get('osm'))==
                  'way/'+str(p.OWNER['C']) and not e.get('family') and e.get('storey') in (None,2))
+    # Include outside meshes in this area. An indoor floor can be
+    # geometrically correct underneath a misplaced planter.
+    for i,e in enumerate(props):
+        if e.get('role') not in ('land','ground','trees','planting'):continue
+        lo,hi=g.bounds[i]
+        if lo[0]<194 and hi[0]>-47 and lo[2]<674 and hi[2]>574 and hi[1]>p.BASE+f.Z:
+            nodes.append(i)
     faces=Faces(g,nodes)
     samples=0
     error=0.

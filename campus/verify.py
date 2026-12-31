@@ -121,7 +121,8 @@ def crossings(surface):
         v=np.gradient(p,axis=0)
         unit=v[:,::-1]*[-1,1]/np.linalg.norm(v,axis=1)[:,None]
         xy=np.vstack([p+k*b.width*unit for k in (-.34,-.15,0,.15,.34)])
-        q=surface.query(xy,['site','deck']).reshape(5,-1)
+        # The northern lead-in of Zhizhi includes the lobby threshold.
+        q=surface.query(xy,['site','deck','lobby']).reshape(5,-1)
         assert np.all(np.isfinite(q)),b.key
         jump=np.max(abs(np.diff(q,axis=1)))
         assert jump<.045,(b.key,jump)

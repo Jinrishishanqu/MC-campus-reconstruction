@@ -335,7 +335,7 @@ def hall(ground):
     from buildings import Local
     import craft as c
     from interiors import fan_rooms
-    from interiors.fan_plan import BAYS
+    from interiors import fan_plan as plan
     m=register(381902395,'综合教学楼 D 座 | 扇形阶梯教室群',CORE,'阶梯教室群',13.6,
                '平面图、航拍与地图拟合',REFS,
                '东、西两翼半径和凹口取图纸与航拍联合拟合。弧带、廊桥、坡脚台阶、金属接缝独立成形，纵向高程推定。')
@@ -346,13 +346,13 @@ def hall(ground):
         with c.part(l,w.label+'扇 · 临路草坡、挡墙和阶梯') as p:
             planted_skirt(p,w,ground)
     with c.part(l,'中轴 · 锯齿状门厅屋盖与横梁') as p:
-        for j,(y,d,h) in enumerate(BAYS):
+        for j,(y,d,h) in enumerate(plan.BAYS):
             p.block(61.9,y,23.7,d+.28,h-.7,h,'zinc')
             for u in np.arange(50.36,73.8,.76):
                 p.block(u,y,.065,d+.31,h,h+.074,'coping')
             if j:
                 edge=y+d/2
-                back,depth,high=BAYS[j-1]
+                back,depth,high=plan.BAYS[j-1]
                 gap=back-depth/2-edge
                 if gap>.1:
                     cap=min(h,high)-.38
@@ -364,9 +364,12 @@ def hall(ground):
             p.block(x,-668,.63,12.17,-.14,8.03,'tile')
             p.block(x,-668,.701,12.29,8.03,8.17,'coping')
             for y in np.arange(-673,-662,1.5):p.block(x,y,.71,.056,.21,8.04,'pewter')
-        for x in (55.12,61.8,68.49):
-            c.door(p,x,-672.025,.15,4.43,3.26)
+        for x in plan.SOUTH_BAYS:
             c.sash(p,x,-672.03,3.55,6.55,2.45,4,2,trim='metal')
+    with c.part(l,'南厅 · 致知桥方向三开间玻璃门') as doors:
+        doors.m.props.update(family='south_gate')
+        for x,y,z in plan.south_doors():
+            fan_rooms.passage(doors,x,y,z,2.21,3.55-z,leaf='galv')
     fan_rooms.build(l)
     m.props.update(fan_radius_east_m=WINGS[0].r,fan_radius_west_m=WINGS[1].r)
     m.finish()

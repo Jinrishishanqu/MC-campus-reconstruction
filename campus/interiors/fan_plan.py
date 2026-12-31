@@ -26,6 +26,24 @@ AISLE=4.88
 RECESS=13.65
 GATE_RUN=3.03
 GATE_STEPS=7
+# The southern promenade reaches +0.099 m at the start of the Zhizhi
+# section. Fit the rise within the last lobby bay, clear of the cross-aisle.
+RAMP_START,RAMP_END=-660.06,-667.80
+SOUTH_Y=-672.025
+SOUTH_Z=.099-tp.BASE
+SOUTH_BAYS=(55.12,61.8,68.49)
+FOYER=box(44.09,-672.32,79.71,RAMP_START)
+EAST_GARDEN=((103.,-591.),(105.,-581.5))
+
+
+def south_doors():
+    for x in SOUTH_BAYS:
+        for offset in (-1.105,1.105):
+            yield x+offset,SOUTH_Y,SOUTH_Z
+
+
+def slope(y):
+    return Z+(SOUTH_Z-Z)*max(0.,min(1.,(y-RAMP_START)/(RAMP_END-RAMP_START)))
 
 
 def reach(w):

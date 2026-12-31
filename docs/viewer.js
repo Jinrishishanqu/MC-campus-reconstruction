@@ -20,7 +20,8 @@ let scheduled=false,route=null,marker,eyeMode=false,lastRoom,lastRoute,sequence=
 
 const lessonKeys=['GateA','TeachLobby','TeachStair','TeachRoom','TeachAisle','TeachAB',
   'TeachCourt','TeachBoard','TeachWell','TeachBC','TeachSouth','TeachSouthRoom','TeachCD',
-  'TeachHall','TeachArcade','TeachLecture','TeachEast','TeachStage','TeachRadial','TeachWest'];
+  'TeachHall','TeachArcade','TeachLecture','TeachEast','TeachStage','TeachRadial','TeachWest',
+  'TeachExit','Zhizhi'];
 function prepareTour(){
   const picker=$('lessonStop');
   const available=lessonKeys.every(id=>cfg.street[id]);

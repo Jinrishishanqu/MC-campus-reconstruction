@@ -339,7 +339,7 @@ def build(l,kind,p):
                     for x in np.arange(38.2,83.8,4.2):
                         soffit.block(x,-391.33,1.24,.462,t-.403,t-.309,'striplight')
             for x in np.arange(p.bounds[0]+3,p.bounds[2]-1,4.2):
-                for y in {'A':(-403.52,), 'B':(-462.11,-481.81), 'C':(-545.04,)}[kind]:
+                for y in tp.CORRIDOR_LIGHTS[kind]:
                     if sh.contains_xy(p,x,y):soffit.block(x,y,1.24,.462,t-.403,t-.309,'striplight')
 
 

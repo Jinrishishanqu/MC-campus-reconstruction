@@ -21,6 +21,8 @@ D 座由 [fan.py](../fan.py) 保管航拍轮廓、放射梁、凹口和覆土坡
 3. 在 [cameras.py](cameras.py) 添加局部相机。剖面只在渲染时临时隐藏其他物件。地面走入视角只有在渲染时添加辅助照明，灯具几何和发光面保留在模型里。多次输出不会在场景中留下临时灯具。
 4. 在 [audit.py](audit.py) 增补几何断言。除了计算席位，还要检查家具实例是否踩到本层楼板、楼梯上方是否误铺楼板。当前测试用中心点检查落地和头顶空间，不能证明整座建筑无相交。
 
+检查玻璃连廊时，对照 `WalkTeachAB`、`WalkTeachBC` 和 `WalkTeachCD` 三个视角。用 `WalkTeachCourt` 与 `WalkTeachWalk` 看 B 座庭院两侧，用 `WalkTeachSouth` 从南楼看 C 座北廊。[render.py](render.py) 按 [teaching_plan.py](teaching_plan.py) 的跨廊位置、庭院范围和灯列，从现有灯具朝下的表面读取中心和尺寸，临时放置矩形面光源。跨楼时只取本层，院内取两侧各层，露天短桥保持自然采光。光源强度按预览效果拟合。更改灯列坐标时同步检查 [teaching_rooms.py](teaching_rooms.py) 中的吊顶布置。渲染结束后移除临时光源，游戏灯具另由方块转换流程生成。
+
 ```powershell
 $py = '.venv/Scripts/python.exe'
 & $py -B -X utf8 campus/interiors/dining_plan.py

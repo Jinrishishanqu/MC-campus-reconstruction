@@ -8,6 +8,53 @@ from . import studies
 from geometry import MATERIALS
 
 
+def passage_lights(scene,name):
+    """Sample real strip fixtures in the camera's gallery or bridge.
+
+    These lights are used for a Cycles walkthrough only. In particular the
+    open B court has luminaires on its two banks, not over the short span.
+    """
+    if name not in ('WalkTeachAB','WalkTeachBC','WalkTeachCD',
+                    'WalkTeachCourt','WalkTeachWalk','WalkTeachSouth'):
+        return
+    import numpy as np
+    from . import teaching_plan as plan
+    x,_,z=scene.camera.location
+    pair=name[-2:]
+    across=pair in ('AB','BC','CD')
+    court=name in ('WalkTeachCourt','WalkTeachWalk')
+    if across:
+        link=min(plan.links(pair),key=lambda p:abs(p.x-x))
+        left,right=link.x-.1,link.x+.1
+        lanes=[(link.south,link.north)]
+    else:
+        wing='B' if court else 'C'
+        if court:
+            middle=min(plan.COURTS,key=lambda q:abs(x-(q[0]+q[1])*.5))
+            left,right=middle[0]-5,middle[1]+5
+        else:left,right=x-46,x+6
+        lanes=[(v-.1,v+.1) for v in plan.CORRIDOR_LIGHTS[wing]]
+    # A daylight bridge has light from both sides. Keep the truss shadows
+    # and illuminate every visible floor around the open court equally.
+    power=62 if across else 52 if court else 155
+    for obj in scene.objects:
+        if obj.type!='MESH' or obj.hide_render or obj.get('family'):continue
+        mesh=obj.data
+        slot=mesh.materials.find('striplight')
+        if slot<0:continue
+        indices=np.empty(len(mesh.polygons),dtype=np.int32)
+        mesh.polygons.foreach_get('material_index',indices)
+        for index in np.flatnonzero(indices==slot):
+            face=mesh.polygons[int(index)]
+            if face.normal.z>-.99:continue
+            a,b,h=obj.matrix_world@face.center
+            if not left<=a<=right or (not court and not z+.65<h<z+3):continue
+            if not any(low<=b<=high for low,high in lanes):continue
+            corners=[obj.matrix_world@mesh.vertices[i].co for i in face.vertices]
+            size=tuple(max(p[i] for p in corners)-min(p[i] for p in corners) for i in (0,1))
+            yield (a,b,h-.025),face.area*power,size,(1,.953,.878)
+
+
 def lamps():
     for surface,opacity in [('poolwater',.32),('bclear',.167),('displayglass',.066),('bprivacy',.42),('earthpane',.625),('reflect',.47),('earthclear',.155)]:
         if surface not in MATERIALS:continue
@@ -97,12 +144,16 @@ def prepare(scene,name):
             for o in hidden:o.hide_render=True
             scene.collection.children.link(isolated)
         # Temporary area lights only for the corresponding walkthrough.
-        for point,energy,size,color in LIGHTS.get(name,[]):
+        for point,energy,size,color in (*LIGHTS.get(name,()),*passage_lights(scene,name)):
             light=bpy.data.lights.new(name+' fill','AREA')
-            light.shape='DISK'
+            if isinstance(size,tuple):
+                light.shape='RECTANGLE'
+                light.size,light.size_y=size
+            else:
+                light.shape='DISK'
+                light.size=size
             light.energy=energy
             light.color=color
-            light.size=size
             obj=bpy.data.objects.new(name+' fill',light)
             obj.location=point
             scene.collection.objects.link(obj)

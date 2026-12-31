@@ -190,6 +190,8 @@ public class Check {
             }
             require(chunk.heightmaps().size()==4,path);
             if (targets!=null) for(var t:targets)t.check(parts);
+            var probes=Stored.requested.get(key(x,z));
+            if(probes!=null)for(var p:probes)p.check(parts);
             chunks.increment();
         }
         require(used.cardinality()*4096==buf.length,path);
@@ -201,6 +203,7 @@ public class Check {
         boolean sample=args.length>1;
         for(int k=0;k<counts.length;k++) counts[k]=new LongAdder();
         initialise(world);
+        if(!sample)Stored.plan(base);
         try(var files=Files.list(world.resolve("dimensions/minecraft/overworld/region"));
             var queue=Executors.newFixedThreadPool(5)) {
             List<Future<?>> jobs=new ArrayList<>();
@@ -211,6 +214,7 @@ public class Check {
         require(verified.size()==landings.values().stream().mapToInt(List::size).sum(),verified);
         var lines=Files.readAllLines(base.resolve("blocks.tsv"));
         if(!sample) {
+            Stored.finish();
             Path stateTable=base.resolve("states.tsv");
             if(Files.exists(stateTable)) {
                 var expected=new TreeMap<String,Long>();

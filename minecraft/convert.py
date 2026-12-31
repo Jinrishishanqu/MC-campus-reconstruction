@@ -11,7 +11,7 @@ from scene import ROOT, write_scene
 from world import VERSION, create
 
 HERE = Path(__file__).resolve().parent
-FOLDER = 'CSU-26.3-Architecture'
+FOLDER = 'CSU-26.3-NorthGate'
 
 
 def classpath(instance):

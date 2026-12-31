@@ -117,7 +117,7 @@ final class Preview extends Campus {
                 shapes[i]=s.getShape(EmptyBlockGetter.INSTANCE,BlockPos.ZERO).toAabbs().toArray(AABB[]::new);
         }
         var dir=Files.createDirectory(out.resolve("previews"));
-        view(out.resolve("world"),"icon",295,85,1410,126,23,64,64,58);
+        view(out.resolve("world"),"icon",-2166.5,68.62,-2870.5,14,-21,64,64,51);
         view(dir,"Xiaoxiang",295,85,1410,126,23,1440,810,990);
         view(dir,"Lunan",-1154,101,-1342,-146,26,1440,810,950);
         view(dir,"Mining",-2097,119,-2912,36,19,1440,810,990);

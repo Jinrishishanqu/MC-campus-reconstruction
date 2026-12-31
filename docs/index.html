@@ -29,6 +29,7 @@
   </div>
   <section id="scenePanel">
     <button id="play">进入步行漫游</button>
+    <button id="teaching" hidden>教学楼导览　A 座北门 → D 座教室</button>
     <label>鸟瞰与建筑<select id="sky"></select></label>
     <label>近景与街道<select id="walk"></select></label>
     <button id="stepIn" hidden>查看室内</button>
@@ -64,6 +65,13 @@
 <div id="caption" class="card" hidden></div>
 <footer>非官方复原　<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · <a href="https://polyhaven.com/license">Poly Haven</a> · <a href="https://github.com/Jinrishishanqu/MC-campus-reconstruction">GitHub</a></footer>
 <div id="splash"><div><small>岳麓山　/　麓南　/　潇湘</small><h1>中南大学校园复原</h1><p id="state" role="status">正在准备三校区模型…</p><progress id="load"></progress><button id="retry" hidden>重新加载</button></div></div>
+<nav id="lesson" class="card" aria-label="潇湘教学楼导览" hidden>
+  <button id="prevStop" aria-label="上一站">←</button>
+  <select id="lessonStop" aria-label="教学楼导览站点"></select>
+  <button id="nextStop" aria-label="下一站">→</button>
+  <button id="walkHere">从这里步行</button>
+  <button id="leaveTour" aria-label="收起导览">×</button>
+</nav>
 <div id="roam" hidden>
   <div class="card" id="walkBar">
     <select id="spawn" aria-label="漫游起点"></select>

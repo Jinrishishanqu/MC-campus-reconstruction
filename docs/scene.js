@@ -135,7 +135,8 @@ function scheduler(g,meshes,materials,install,refresh){
     status();
   }
   return (camera,o,frustum)=>{
-    if(!o.current?.startsWith('p/')){clearTimeout(timer);timer=null}
+    const roaming=o.current?.startsWith('p/');
+    if(!roaming){clearTimeout(timer);timer=null}
     pending.clear();
     const {span,eye,cut,indoor,selected,white}=o;
     if(span<650||cut||indoor||selected){
@@ -149,9 +150,12 @@ function scheduler(g,meshes,materials,install,refresh){
           // different storey. Request the visible structure of this host.
           const structure=indoor&&r.id===indoor.parent&&!r.e.study&&
             (!r.e.family||skinFamily(r.e.family)||['tier','shotclock','game_net','shuttle'].includes(r.e.family));
-          if(!room&&!self&&!frustum.intersectsBox(r.box))continue;
+          // The next landing and rooms entered on foot may be on another
+          // storey or across a bridge. Stream these by distance to the walker.
+          const walk=roaming&&r.e.role==='inside'&&!r.e.study&&r.box.distanceToPoint(eye)<24;
+          if(!walk&&!room&&!self&&!frustum.intersectsBox(r.box))continue;
           const shell=!indoor&&(r.e.outer_shell||/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||''));
-          if(r.e.role==='inside'&&!room&&!structure&&!shell&&!skinFamily(r.e.family)&&
+          if(r.e.role==='inside'&&!walk&&!room&&!structure&&!shell&&!skinFamily(r.e.family)&&
               (r.e.family||indoor||r.e.storey!=null))continue;
           if(cut&&!room)continue;
           if(indoor&&!room&&!structure&&r.e.role!=='building'&&r.e.role!=='fitting')continue;
@@ -159,7 +163,7 @@ function scheduler(g,meshes,materials,install,refresh){
           if(!room&&!self&&!structure&&d>(indoor?12:camera.isPerspectiveCamera?85:Math.min(200,span*.58)))continue;
           const base=['ground','land','ridge'].includes(r.e.role);
           if(base&&span>240)continue;
-          nearest=Math.min(nearest,room?-100:structure?-60:self?-40:base?120:d);
+          nearest=Math.min(nearest,room?-100:walk?d-85:structure?-60:self?-40:base?120:d);
         }
         if(nearest===Infinity)continue;
         want(m.page,nearest);

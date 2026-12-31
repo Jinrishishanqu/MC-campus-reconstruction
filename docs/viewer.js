@@ -18,6 +18,34 @@ const anchors=[],levels=new Map(),hosts=new Map(),targets=new Map();
 let renderer,camera,controls,model,cfg,sun,ambient,focus,resizeCamera;
 let scheduled=false,route=null,marker,eyeMode=false,lastRoom,lastRoute,sequence=0;
 
+const lessonKeys=['GateA','TeachLobby','TeachStair','TeachRoom','TeachAisle','TeachAB',
+  'TeachCourt','TeachBoard','TeachWell','TeachBC','TeachSouth','TeachSouthRoom','TeachCD',
+  'TeachHall','TeachArcade','TeachLecture','TeachEast','TeachStage','TeachRadial','TeachWest'];
+function prepareTour(){
+  const picker=$('lessonStop');
+  const available=lessonKeys.every(id=>cfg.street[id]);
+  if(!available)return;
+  $('teaching').hidden=false;
+  for(const [i,id] of lessonKeys.entries()){
+    const label=cfg.street[id][0].replace(/^潇湘(?:综合教学楼)?(?: · | )/,'');
+    picker.add(new Option((i+1)+'/'+lessonKeys.length+' · '+label,id));
+  }
+  const show=i=>openView('s/'+lessonKeys[i]);
+  $('teaching').onclick=()=>show(0);
+  $('prevStop').onclick=()=>show(picker.selectedIndex-1);
+  $('nextStop').onclick=()=>show(picker.selectedIndex+1);
+  $('walkHere').onclick=()=>openView('p/'+picker.value);
+  $('leaveTour').onclick=()=>{$('lesson').hidden=true};
+  picker.onchange=()=>show(picker.selectedIndex);
+}
+function showStop(id){
+  const i=lessonKeys.indexOf(id);
+  $('lesson').hidden=i<0||$('teaching').hidden;
+  if(i<0)return;
+  $('lessonStop').value=id;
+  $('prevStop').disabled=i===0;
+  $('nextStop').disabled=i===lessonKeys.length-1;
+}
 function titleOf(e,name){
   const p=names[e.campus];
   return !p||name.startsWith(p)?name:p+' · '+name;
@@ -96,6 +124,10 @@ function displayRoom(unit,key){
   const title=state.cut?(state.sport?cfg.aerial[key.slice(2)][0]:shortName(unit)+' · '+label(unit)):cfg.street[key.slice(2)][0];
   const evidence=unit.basis.filter(s=>/照片|采购/.test(s));
   let text=(evidence.length?'按照片或采购资料拟合。':'按功能和可用空间拟合。')+'室内分隔、门位和布置含推定。';
+  if([382786880,382796822,382796818,381902395].some(id=>parent==='way/'+id)){
+    text=parent==='way/381902395'?'中轴教室两侧通往内外弧廊，二层经双桥到 C 座。排距、席位与室内台阶依据空间拟合。':
+      '北楼与南楼三层相通。B 座庭院短桥位于二、四、六层，C 座二层通往 D 座。室内分隔、座位和导向标识为推定。';
+  }
   if(parent==='way/660915680'){
     text=storey===-1?'总图有地下室外缘和车库口。地下标高、柱位、楼梯及车道布局推定。':
       '南北两翼室内零点分别为 37.15 和 37.75 米。连廊如何接续、楼层净高和房间所在开间为推定。';
@@ -418,6 +450,7 @@ function openView(key,collapse=true){
     openView('s/'+spawn);
     menu(false);
     state.current=key;
+    state.indoor=null;
     document.body.dataset.view=key;
     history.replaceState(null,'','#'+key);
     walker.start(camera,spawn);
@@ -488,8 +521,9 @@ function openView(key,collapse=true){
     const extra=Object.hasOwn(campus,id)?'可切换校区、搜索建筑，或在楼层页查看室内。':'';
     note(title,extra+'地形与建筑按多时期公开资料拟合。点选楼体查看依据。');
   }
+  showStop(isS?id:null);
   panel(category);
-  if(mobile.matches&&collapse)menu(false);
+  if(collapse&&(mobile.matches||!$('lesson').hidden&&innerWidth<=920))menu(false);
   setCamera(center,span,az,tilt,ratio,position,lens);
   if(location.hash.slice(1)!==key)history.replaceState(null,'','#'+key);
   document.body.dataset.view=key;
@@ -587,6 +621,7 @@ function interact(){
   });
 }
 function wire(){
+  prepareTour();
   for(const [id,name] of Object.entries(starts))$('spawn').add(new Option(name,id));
   $('spawn').onchange=()=>{const id=$('spawn').value;$('spawn').blur();openView('p/'+id)};
   $('play').onclick=()=>{
@@ -668,10 +703,11 @@ async function start(){
   walker=walking(scene,model,draw,()=>openView(previous));
   cfg=model.config;
   starts=Object.fromEntries(Object.entries(allStarts).filter(([id])=>cfg.street[id]));
+  for(const id of lessonKeys)if(cfg.street[id])starts[id]=cfg.street[id][0];
   $('ver').title='模型版本 '+cfg.version;
   const studies=cfg.levels.filter(u=>typeof u.storey==='string').length;
-  $('ver').textContent=cfg.buildings+' 个建筑分件 · '+(cfg.levels.length-studies)+' 个分层视图'+
-    (studies?' · '+studies+' 个独立室内':'');
+  $('ver').textContent=cfg.buildings+' 个分件 · '+(cfg.levels.length-studies)+' 个楼层'+
+    (studies?' · '+studies+' 处独立室内':'');
   wire();
 }
 start().catch(fail);

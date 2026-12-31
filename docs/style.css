@@ -7,7 +7,9 @@ canvas{touch-action:none;outline:none}
 .card,footer{position:fixed;background:#fdfdf9f7;border:1px solid #fff;box-shadow:0 3px 7px #15322610,0 10px 35px #17363218;border-radius:16px}
 header,aside{left:var(--g);width:var(--side)}
 header{top:var(--g);padding:11px 13px;display:flex;align-items:center;gap:11px;height:65px}
-header>div{flex:auto}
+header>div{flex:auto;min-width:0}
+#menu{flex:none;white-space:nowrap}
+#ver{letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 strong{font-size:17px;letter-spacing:.2px;font-weight:680}
 strong span{font-weight:450}
 small{display:block;font-size:11px;color:var(--soft);letter-spacing:1px}
@@ -87,6 +89,19 @@ body[data-view="a/Trio"] #stage:before,body[data-view="a/Atlas"] #stage:before{c
 #places small{font-size:10px;color:#cee4d7;letter-spacing:.2px;margin-top:3px}
 #compass{z-index:1}
 @media(max-width:720px){#places button{font-size:12px;padding:6px 8px}#places small{display:none}}
+#teaching{width:100%;margin-top:7px;font-weight:600;color:var(--pine);border-color:#a9c4b4}
+#lesson{display:flex;right:var(--g);bottom:48px;gap:5px;padding:7px;max-width:calc(100vw - var(--side) - 4 * var(--g));align-items:center}
+#lesson button{flex:none;padding:8px 10px;font-weight:600}
+#lesson select{margin:0;width:273px;font-size:13px}
+#walkHere{color:white;background:var(--pine)}
+#leaveTour{border:0}
+body:has(#lesson:not([hidden])) #caption,body:has(#roam:not([hidden])) #lesson{display:none}
+@media(max-width:920px){
+  #lesson{left:var(--g);bottom:42px;max-width:none;gap:3px}
+  #lesson button{padding:8px}
+  #lesson select{flex:1}
+  body:has(#panel:not([hidden])) #lesson{display:none}
+}
 #play{width:100%;background:var(--pine);color:white;font-weight:600;padding:9px}
 body:has(#roam:not([hidden])) :is(header,#caption,#panel,#places){display:none}
 #walkBar{left:var(--g);top:var(--g);padding:10px;display:grid;grid-template-columns:1fr auto auto;gap:7px;max-width:calc(100vw - 90px)}

@@ -211,6 +211,35 @@ def check(folder,save,channel='msedge',web=None,quick=False):
                     shot(tag)
                 view('a/ThirdFloor')
                 assert page.locator('#floors button.active').inner_text()=='3F'
+            view('a/Teaching')
+            page.locator('#teaching').click()
+            assert page.locator('#lessonStop option').count()==20
+            assert page.locator('#prevStop').is_disabled()
+            page.locator('#nextStop').click()
+            assert page.locator('#host').input_value()=='way/382786880'
+            for key,owner,floor in [('TeachRoom',382786880,'3F'),('TeachCourt',382796822,'3F'),
+                                    ('TeachSouthRoom',382796818,'3F'),('TeachHall',381902395,'2F'),
+                                    ('TeachEast',381902395,'1F')]:
+                page.select_option('#lessonStop',key)
+                assert page.locator('#host').input_value()=='way/'+str(owner)
+                assert page.locator('#floors button.active').inner_text()==floor
+                if not quick or key in ('TeachRoom','TeachEast'):shot(key)
+            page.select_option('#lessonStop','TeachBC')
+            shot('TeachBC')
+            page.locator('#walkHere').click()
+            assert page.locator('#spawn').input_value()=='TeachBC'
+            assert page.locator('#pov').inner_text()=='第三人称'
+            def position():
+                return list(map(float,page.locator('#roam').get_attribute('data-position').split(',')))
+            x,y,z=position()
+            assert abs(y-7.82)<.13,(x,y,z)
+            page.keyboard.down('w')
+            try:
+                page.wait_for_function('z=>Number(document.querySelector("#roam").dataset.position.split(",")[2])>z+.45',arg=z)
+            finally:page.keyboard.up('w')
+            assert abs(position()[1]-y)<.08
+            page.locator('#quit').click()
+            assert page.locator('#lessonStop').input_value()=='TeachBC'
             view('s/MineFront')
             assert '北前坪' in page.locator('#note strong').inner_text()
             shot('minefront')
@@ -241,6 +270,12 @@ def check(folder,save,channel='msedge',web=None,quick=False):
             page.locator('#menu').click()
             assert page.locator('#roomPanel').is_visible()
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            view('s/TeachStage')
+            assert page.locator('#lesson').is_visible()
+            page.locator('#nextStop').click()
+            assert page.locator('#lessonStop').input_value()=='TeachRadial'
+            assert page.eval_on_selector('#lesson','e=>e.scrollWidth<=e.clientWidth+1')
+            shot('phoneclass')
             view('s/Entrance')
             shot('phonegate')
             assert not failures and not external,(failures,external)

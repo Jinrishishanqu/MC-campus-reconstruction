@@ -222,16 +222,21 @@ export function walking(scene,model,draw,leave){
     get active(){return active},
     start(camera,id){
       cam=camera;active=true;hud.hidden=false;
-      first=false;distance=4.7;pitch=-.21;phase=stride=0;
-      $('pov').textContent='第一人称';$('spawn').value=id;
+      first=id.startsWith('Teach')&&id!=='Teaching';
+      distance=4.7;pitch=first?-.04:-.21;phase=stride=0;
+      $('pov').textContent=first?'第三人称':'第一人称';$('spawn').value=id;
       cam.fov=60;cam.updateProjectionMatrix();
       yaw=-cam.rotation.y;
       pos.copy(cam.position);
       // Start on the approach to the entrance rather than across the road.
       if(id==='Teaching')pos.z=371;
       ground.scan(pos);
-      const h=ground.floor(pos,0);
-      pos.y=Number.isFinite(h)&&h>pos.y-5?h:pos.y-1.65;
+      // An interior eye point already knows the floor, even when the web
+      // client has not received its mesh yet. Avoid spawning one level down.
+      if(first)pos.y-=1.62;
+      const h=ground.floor(pos,first? .29:0);
+      if(first){if(Math.abs(h-pos.y)<.38)pos.y=h}
+      else pos.y=Number.isFinite(h)&&h>pos.y-5?h:pos.y-1.65;
       root.rotation.y=-yaw;pose(0,0);place();
     },
     stop(){

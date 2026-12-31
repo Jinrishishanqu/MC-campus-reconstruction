@@ -39,6 +39,14 @@ class Local:
 
     def sign(self,text,u,v,z,size,color='charcoal',*,turn=0,spacing=1.0,vertical=False,relief=0):
         # Baseline is u, obverse looks toward -v. Never paint a third-party texture.
+        # Keep the plane of each architectural inscription. Its original
+        # triangles stay in the mesh. Converters can separate those strokes
+        # from a wall or an unrelated object using the same finish.
+        if size>=.2 and not text.isdecimal():
+            marks=json.loads(self.m.props.get('lettering','[]'))
+            marks.append(dict(text=text,material=color,centre=self.xyz(u,v,z),angle=self.a+turn,
+                              size=size,spacing=spacing,vertical=vertical,relief=relief))
+            self.m.props['lettering']=json.dumps(marks,ensure_ascii=False,separators=(',',':'))
         a,b=cos(turn),sin(turn)
         for loops in SIGNS[text]:
             ends=np.cumsum(list(map(len,loops)),dtype=np.uint32)

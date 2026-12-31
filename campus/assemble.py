@@ -248,20 +248,29 @@ def make(folder,export):
     bpy.context.preferences.filepaths.save_version=0
     with studies.separate(bpy.context.scene,INTERIOR):
         bpy.ops.wm.save_as_mainfile(filepath=str(folder/'CSU.blend'),compress=True)
-    if export:
-        bpy.ops.object.select_all(action='DESELECT')
-        for ob in meshes:
-            ob.hide_render=False
-            ob.hide_set(False)
-            ob.select_set(True)
-        result=bpy.ops.export_scene.gltf(filepath=str(folder/'CSU.glb'),use_selection=True,
-            export_format='GLB',export_cameras=False,export_lights=False,export_extras=True,
-            export_yup=True,export_animations=False,export_texcoords=True,export_normals=True,
-            export_copyright=bpy.context.scene['attribution'])
-        assert 'FINISHED' in result,result
-        studies.partition(folder/'CSU.glb')
-        bpy.ops.object.select_all(action='DESELECT')
+    if export:export_glb(folder,meshes)
     msg('Saved')
+
+
+def export_glb(folder,meshes):
+    # With tens of thousands of seats and trees, hide_set on every object
+    # invalidates the view layer once per instance. Change it in a batch.
+    msg('Selecting campus meshes')
+    for ob in meshes:
+        if ob['role']=='ridge':ob.hide_set(False)
+    bpy.ops.object.select_by_type(type='MESH',extend=False)
+    bpy.data.objects['Studio floor'].select_set(False)
+    for ob in meshes:
+        if ob.hide_render:ob.hide_render=False
+    assert set(bpy.context.selected_objects)==set(meshes)
+    msg('Exporting GLB')
+    result=bpy.ops.export_scene.gltf(filepath=str(folder/'CSU.glb'),use_selection=True,
+        export_format='GLB',export_cameras=False,export_lights=False,export_extras=True,
+        export_yup=True,export_animations=False,export_texcoords=True,export_normals=True,
+        export_copyright=bpy.context.scene['attribution'])
+    assert 'FINISHED' in result,result
+    studies.partition(folder/'CSU.glb')
+    bpy.ops.object.select_all(action='DESELECT')
 
 
 def render(folder,views,width,samples,suffix,device,clay=False):

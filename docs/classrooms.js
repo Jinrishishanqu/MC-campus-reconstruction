@@ -49,6 +49,8 @@ export function guide(cfg,openView){
     const jump=$('classrooms');
     jump.hidden=false;
     jump.textContent='选择教室　·　'+entries.length+' 个模型开间';
+    $('longWalk').hidden=!cfg.journeys;
+    $('longWalk').onclick=()=>openView('g/Zhizhi');
     jump.onclick=()=>openView('f/'+rooms['TeachD1-01'].owner+'/1');
   }
   function present(unit,key){
@@ -86,16 +88,18 @@ export function guide(cfg,openView){
     $('classCut').onclick=()=>openView('c/'+id);
     $('classEye').onclick=()=>openView('s/'+id);
     $('classWalk').onclick=()=>openView('p/'+id);
+    $('fromGate').hidden=!cfg.journeys;
+    $('fromGate').onclick=()=>openView('g/'+id);
     const cmd=cfg.game?.commands[id],button=$('classGame');
     button.hidden=!cmd;
-    button.textContent='复制 MC 命令';
+    button.textContent='MC 命令';
     button.title=cmd?cfg.game.world+'　'+cmd:'';
     button.onclick=async()=>{
       try{
         await navigator.clipboard.writeText(cmd);
         button.textContent='命令已复制';
         clearTimeout(timer);
-        timer=setTimeout(()=>button.textContent='复制 MC 命令',1600);
+        timer=setTimeout(()=>button.textContent='MC 命令',1600);
       }catch{prompt(cfg.game.world+' · 后排落点',cmd)}
     };
   }

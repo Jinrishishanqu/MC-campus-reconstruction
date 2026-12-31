@@ -58,7 +58,7 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
     titles.update(EXTRA)
     indoor=dict(cfg['INTERIOR'])
     streets=dict(cfg['STREETS'])
-    from interiors import geo_inventory, teaching_index
+    from interiors import geo_inventory, teaching_index, teaching_walk
     inventory={}
     for tag,(level,title,eye,aim,lens,note) in geo_inventory.index(g['nodes']).items():
         assert tag not in streets
@@ -82,6 +82,7 @@ def snapshot(folder,frames=HERE/'frames.py',version=None):
               rooms=indoor,teaching=teaching_index.index(g['nodes']),levels=floors,routes=trips['profiles'],links=refs,stats=stats,
               sports=cfg['SPORT_LAYOUTS'],
               datum=take('metrics')['terrain_datum_m'])
+    if data["teaching"]:data["journeys"]=teaching_walk.routes()
     return packed,data
 
 
@@ -109,10 +110,11 @@ def offline(folder,data,packed,engine):
         src=src.replace("'./assets/three.js'","'three'").replace("'./three.js'","'three'")
         src=src.replace("'./assets/orbit.js'","'orbit'").replace("'./scene.js'","'scene'")
         src=src.replace("'./walking.js'","'walking'").replace("'./classrooms.js'","'classrooms'")
+        src=src.replace("'./journey.js'","'journey'")
         return 'data:text/javascript;base64,'+b64(src.encode('utf8'))
     imports={'three':module(engine['three.js'].decode()),'orbit':module(engine['orbit.js'].decode()),
              'scene':module(read('scene.js')),'classrooms':module(read('classrooms.js')),
-             'walking':module(read('walking.js')),'app':module(read('viewer.js'))}
+             'journey':module(read('journey.js')),'walking':module(read('walking.js')),'app':module(read('viewer.js'))}
     html=read('index.html')
     tag='<link rel="stylesheet" href="./style.css">'
     assert html.count(tag)==1
@@ -143,7 +145,7 @@ def publish(folder,dest,data,packed,engine,poster):
     for name,src in engine.items():
         (assets/name).write_bytes(src)
     if dest.resolve()!=DOCS.resolve():
-        for key in ('viewer.js','scene.js','walking.js','classrooms.js','style.css','index.html'):
+        for key in ('viewer.js','scene.js','walking.js','classrooms.js','journey.js','style.css','index.html'):
             shutil.copyfile(DOCS/key,dest/key)
     shutil.copyfile(folder/poster,assets/'cover.png')
     shutil.copyfile(folder/'Sources.html',dest/'Sources.html')

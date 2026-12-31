@@ -112,14 +112,25 @@ body:has(#roam:not([hidden])) :is(header,#caption,#panel,#places){display:none}
 #stick i{display:block;width:44px;height:44px;background:#fffff5e8;border-radius:50%;box-shadow:0 2px 8px #1434326e;pointer-events:none}
 @media(max-width:650px){#walkBar{grid-template-columns:1fr 1fr}#walkBar select{grid-column:1/-1}#walkBar small{font-size:0}#walkBar small:after{content:"摇杆移动 · 拖动转向";font-size:12px}#stick{left:15px;bottom:54px}}
 
-#classrooms{display:block;width:100%;margin:7px 0;color:var(--pine);background:#ecf3ec}
-#classrooms:hover{background:#d8e8dc}
+#routeGuide{top:var(--g);left:var(--g);width:min(390px,100vw - 88px);padding:12px}
+#routeGuide button{padding:6px 10px;white-space:nowrap}
+#routeGuide strong{font-size:15px}#walkDistance,#walkingStatus{margin-left:auto;color:var(--soft);font-size:12px}
+#walkingStatus{color:var(--pine)}
+#walkLeg{flex:1;min-width:0;margin:0}
+#pauseTrip{background:var(--pine);color:white;min-width:58px}
+#tempo{min-width:45px;font-variant-numeric:tabular-nums}
+.walkRow{display:flex;align-items:center;gap:6px}
+.walkRow:first-child{margin-bottom:7px}
+#walkProgress{display:block;accent-color:var(--pine);width:100%;height:7px;margin:8px 0}
+#roam:has(#routeGuide:not([hidden])) :is(#walkBar,#stick){display:none}
+#longWalk,#classrooms{display:block;width:100%;margin:7px 0;color:var(--pine);background:#ecf3ec}
+#longWalk:hover,#classrooms:hover{background:#d8e8dc}
 #classBar{right:var(--g);bottom:48px;padding:10px 12px;border-radius:14px;max-width:calc(100vw - var(--side) - 4 * var(--g))}
 .classline{display:flex;gap:6px;align-items:center}
 #classViews{margin-top:7px}#classViews button{flex:1 0 auto}
 #classPicker{flex:1;margin:0;min-width:116px;font-weight:600}#classFloor{white-space:nowrap}
 #classSize{font-size:13px;color:var(--soft);white-space:nowrap}
-#classWalk{color:white;background:var(--pine)}
+#fromGate{color:white;background:var(--pine)}
 #bayPins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #bayPins button{position:absolute;transform:translate(-50%,-50%);border-radius:14px;pointer-events:auto;
   color:white;background:#10493fdf;box-shadow:0 2px 6px #192f2530;line-height:1;
@@ -135,5 +146,13 @@ body:has(#classBar:not([hidden])) #caption,body:has(#roam:not([hidden])) :is(#cl
   #classSize{font-size:11px}#classPicker{min-width:0}
   .classline{gap:3px}#classViews{margin-top:4px}
   #bayPins button{font-size:10px;padding:4px 3px}
+}
+@media(max-width:540px){
+  #routeGuide{width:calc(100vw - 74px);padding:9px}
+  #routeGuide button,#walkLeg{padding:7px 6px;font-size:12px}
+  #routeGuide strong{font-size:13px}
+  .walkRow{gap:4px}
+  #walkDistance,#walkingStatus{font-size:11px}
+  #pauseTrip,#tempo{min-width:34px}
 }
 @media(max-width:365px){#classBar button{font-size:11px;padding:8px 3px}}

@@ -6,6 +6,8 @@ import {guide} from './classrooms.js';
 import {walking,starts as allStarts} from './walking.js';
 let starts={};
 let classes,walker,previous='a/Trio',sampled=0;
+const lastEye=new T.Vector3(),lastLook=new T.Quaternion();
+let exposure=0;
 const $=id=>document.getElementById(id);
 const names={XX:'潇湘',LN:'麓南',YL:'岳麓山',LINK:'跨校区'};
 const campus={Trio:'全景',Campus:'潇湘',Lunan:'麓南',Yuelu:'岳麓山'};
@@ -356,6 +358,17 @@ function profile(key){
   return {center:box.getCenter(new T.Vector3()),span};
 }
 
+function walkLight(jump){
+  // Follow the route through open courts, bridges and rooms. Keep a
+  // fixed light direction and reuse the shadow map over each small area.
+  const covered=Number(walker.covered());
+  exposure=jump?covered:exposure+.32*(covered-exposure);
+  ambient.intensity=1.59+.645*exposure;
+  sun.intensity=2.046-1.736*exposure;
+  if(jump||sun.target.position.distanceToSquared(camera.position)>24*24){
+    lightFrame(camera.position,65);
+  }
+}
 function draw(){
   if(scheduled||!camera)return;
   scheduled=true;
@@ -363,8 +376,11 @@ function draw(){
     scheduled=false;
     try{
       const span=camera.isPerspectiveCamera?0:(camera.right-camera.left)/camera.zoom;
-      if(!walker?.active||performance.now()-sampled>150){
+      const jump=walker?.active&&lastEye.distanceToSquared(camera.position)>1;
+      if(!walker?.active||jump||Math.abs(lastLook.dot(camera.quaternion))<.999||performance.now()-sampled>150){
         sampled=performance.now();
+        if(walker?.active)walkLight(jump);
+        lastEye.copy(camera.position);lastLook.copy(camera.quaternion);
         model.update(camera,{...state,tree:$('tree').checked,white:$('clay').checked,
         works:$('works').checked,ridge:$('ridge').checked,eye:eyeMode?camera.position:controls.target,span});
       }
@@ -437,26 +453,31 @@ function setCamera(center,span,azimuth,incline,ratio,position,lens){
     controls.addEventListener('change',draw);
   }
   const indoor=!!state.indoor;
+  exposure=Number(indoor);
   ambient.intensity=eyeMode&&indoor?2.235:state.cut?1.76:1.59;
   sun.intensity=indoor&&eyeMode ? .31 : 2.046;
   const radius=eyeMode?(indoor?26:90):Math.max(span*.685,43);
   renderer.shadowMap.enabled=eyeMode||span<380;
+  lightFrame(t,radius);
+  scene.background=eyeMode?new T.Color(0xd6e6ec):null;
+}
+function lightFrame(t,radius){
   renderer.shadowMap.needsUpdate=true;
   sun.target.position.copy(t);
   sun.position.set(-460,843,411).add(t);
   sun.shadow.normalBias=radius/1680;
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:2110});
   sun.shadow.camera.updateProjectionMatrix();
-  scene.background=eyeMode?new T.Color(0xd6e6ec):null;
 }
 function panelWidth(){
   return !$('panel').hidden&&!mobile.matches?Math.min(innerWidth*.41,$('panel').getBoundingClientRect().right+10):0;
 }
 function openView(key,collapse=true){
   if(typeof key!=='string')key='';
-  const spawn=key.startsWith('p/')?key.slice(2):null;
+  const goal=key.startsWith('g/')&&Object.hasOwn(cfg.journeys?.targets||{},key.slice(2))?key.slice(2):null;
+  const spawn=goal?'GateA':key.startsWith('p/')?key.slice(2):null;
   if(spawn&&(Object.hasOwn(starts,spawn)||classes.at(spawn))){
-    if(!walker.active)previous=state.current||'a/Trio';
+    if(!walker.active)previous=state.current||(goal?'s/'+goal:'a/Trio');
     openView('s/'+spawn);
     menu(false);
     state.current=key;
@@ -468,7 +489,7 @@ function openView(key,collapse=true){
     if(room){
       const option=new Option(room.title,spawn);option.dataset.room=spawn;$('spawn').add(option);
     }
-    walker.start(camera,spawn);
+    walker.start(camera,spawn,goal);
     sampled=0;
     resize();
     return;

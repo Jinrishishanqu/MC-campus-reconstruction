@@ -135,7 +135,8 @@ function scheduler(g,meshes,materials,install,refresh){
     status();
   }
   return (camera,o,frustum)=>{
-    const roaming=o.current?.startsWith('p/');
+    const guided=o.current?.startsWith('g/');
+    const roaming=guided||o.current?.startsWith('p/');
     if(!roaming){clearTimeout(timer);timer=null}
     pending.clear();
     const {span,eye,cut,indoor,selected,white}=o;
@@ -152,7 +153,8 @@ function scheduler(g,meshes,materials,install,refresh){
             (!r.e.family||skinFamily(r.e.family)||['tier','shotclock','game_net','shuttle'].includes(r.e.family));
           // The next landing and rooms entered on foot may be on another
           // storey or across a bridge. Stream these by distance to the walker.
-          const walk=roaming&&r.e.role==='inside'&&!r.e.study&&r.box.distanceToPoint(eye)<24;
+          const walk=roaming&&!r.e.study&&(r.e.role==='inside'||guided&&r.e.role!=='trees')
+            &&r.box.distanceToPoint(eye)<24;
           if(!walk&&!room&&!self&&!frustum.intersectsBox(r.box))continue;
           const shell=!indoor&&(r.e.outer_shell||/外墙|山墙|石材围护|楼板、框架/.test(r.e.part||''));
           if(r.e.role==='inside'&&!walk&&!room&&!structure&&!shell&&!skinFamily(r.e.family)&&
@@ -255,6 +257,11 @@ async function parse(data,quick){
     }
     return result;
   });
+  return geometry(data,g,materials,quick);
+}
+
+// Also used without WebGL for walking checks against the exact exported mesh.
+export function geometry(data,g,materials=g.materials,quick=false){
   const attributes=new Map();
   function attr(i){
     if(attributes.has(i))return attributes.get(i);
@@ -390,7 +397,13 @@ export async function loadScene(scene,refresh){
     const reach=camera.isPerspectiveCamera?132:span<=280?184:0;
     let far=0;
     camera.updateMatrixWorld();
-    frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    vp.copy(camera.projectionMatrix);
+    // Keep the first few degrees on either side of a turn in the instance
+    // buffers. A walker can turn between two expensive visibility updates.
+    if(options.current?.startsWith('g/')||options.current?.startsWith('p/')){
+      vp.elements[0]*=.74;vp.elements[5]*=.74;
+    }
+    frustum.setFromProjectionMatrix(vp.multiply(camera.matrixWorldInverse));
     const visible=r=>{
       const {e}=r;
       r.near=false;

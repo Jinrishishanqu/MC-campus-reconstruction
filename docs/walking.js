@@ -1,4 +1,5 @@
 import * as T from './assets/three.js';
+import {heading,navigatorFor,trip} from './journey.js';
 
 const $=id=>document.getElementById(id);
 const V=T.Vector3, clamp=T.MathUtils.clamp;
@@ -61,63 +62,120 @@ function student(){
   }};
 }
 
-// Cache only triangles near the walker. Both the overview and loaded detail
-// meshes share the same world frame. Reject water, steep faces and large steps.
-function terrain(model){
-  const down=new V(0,-1,0),ray=new T.Ray(),hit=new V(),end=new V();
-  const center=new V(Infinity,0,0),triangles=[],trunks=[];
-  const a=new V(),b=new V(),c=new V(),normal=new V();
-  let revision=-1;
+// Instance transforms change as the user moves between scenes. Index each
+// shared geometry in its own coordinates, so rows of the same desk, window
+// or seat share one spatial index. A streamed replacement gets its own key.
+const indices=new WeakMap();
+function faceIndex(q){
+  let entry=indices.get(q);
+  if(entry)return entry;
+  if(!q.boundingBox)q.computeBoundingBox();
+  const {min,max}=q.boundingBox,xyz=q.attributes.position.array,ix=q.index?.array;
+  const count=(ix?ix.length:q.attributes.position.count)/3;
+  const bounds=new Float32Array(count*6);
+  const n=Math.min(96,Math.max(1,Math.floor(Math.sqrt(count/10))));
+  const scale=n/Math.max(max.x-min.x,max.z-min.z,.001);
+  const col=x=>clamp(Math.floor((x-min.x)*scale),0,n-1);
+  const row=z=>clamp(Math.floor((z-min.z)*scale),0,n-1);
+  const cells=new Array(n*n),wide=[];
+  for(let face=0;face<count;face++){
+    const i=face*3,u=ix?ix[i]*3:i*3,v=ix?ix[i+1]*3:u+3,w=ix?ix[i+2]*3:u+6;
+    const j=face*6;
+    for(let k=0;k<3;k++){
+      const a=xyz[u+k],b=xyz[v+k],c=xyz[w+k];
+      bounds[j+k]=Math.min(a,b,c);
+      bounds[j+k+3]=Math.max(a,b,c);
+    }
+    const left=col(bounds[j]),right=col(bounds[j+3]),top=row(bounds[j+2]),bottom=row(bounds[j+5]);
+    // A large paving or terrain triangle can span hundreds of cells.
+    if((right-left+1)*(bottom-top+1)>36){wide.push(face);continue}
+    for(let z=top;z<=bottom;z++)for(let x=left;x<=right;x++)
+      (cells[z*n+x]??=[]).push(face);
+  }
+  entry={col,row,n,cells,wide,bounds,ix,xyz};
+  indices.set(q,entry);
+  return entry;
+}
+
+function terrain(model,showTrees){
+  const center=new V(Infinity,0,0),near=[],trunks=[];
+  const ray=new T.Ray(),hit=new V(),end=new V(),start=new V();
+  const a=new V(),b=new V(),c=new V(),normal=new V(),target=new V();
+  const segment=new T.Box3(),local=new T.Box3();
   const roles=new Set(['ground','land','pitch','underpass','detail','building','works','attachment','fitting','inside','fenestration']);
+  let revision=-1;
   function scan(pos){
-    if(center.distanceToSquared(pos)<144&&revision===model.revision)return;
-    revision=model.revision;center.copy(pos);triangles.length=0;trunks.length=0;
+    if(center.distanceToSquared(pos)<25&&revision===model.revision)return;
+    revision=model.revision;center.copy(pos);near.length=0;trunks.length=0;
+    const trees=showTrees();
+    // 5 m of walking before the next scan, 9 m maximum following camera.
     for(const r of model.records){
-      if(r.e.study||r.box.distanceToPoint(pos)>28)continue;
-      if(r.e.role==='trees'&&$('tree').checked&&!$('clay').checked){
+      if(r.e.study||r.box.distanceToPoint(pos)>16)continue;
+      if(r.e.role==='trees'&&trees){
         trunks.push(new V().setFromMatrixPosition(r.matrix));
-        continue;
-      }
-      if(!roles.has(r.e.role)||r.e.ceiling)continue;
-      for(const [q,m] of model.meshes[r.mesh].pieces){
-        const v=q.attributes.position,ix=q.index?.array;
-        const length=ix?ix.length:v.count;
-        const water=m.name==='water';
-        for(let i=0;i<length;i+=3){
-          a.fromBufferAttribute(v,ix?ix[i]:i).applyMatrix4(r.matrix);
-          b.fromBufferAttribute(v,ix?ix[i+1]:i+1).applyMatrix4(r.matrix);
-          c.fromBufferAttribute(v,ix?ix[i+2]:i+2).applyMatrix4(r.matrix);
-          const x0=Math.min(a.x,b.x,c.x),x1=Math.max(a.x,b.x,c.x);
-          if(x0>pos.x+24||x1<pos.x-24)continue;
-          const z0=Math.min(a.z,b.z,c.z),z1=Math.max(a.z,b.z,c.z);
-          if(z0>pos.z+24||z1<pos.z-24)continue;
-          if(Math.min(a.y,b.y,c.y)>pos.y+8||Math.max(a.y,b.y,c.y)<pos.y-6)continue;
-          T.Triangle.getNormal(a,b,c,normal);
-          triangles.push({x0,x1,z0,z1,a:a.clone(),b:b.clone(),c:c.clone(),walk:Math.abs(normal.y)>.69,water});
-        }
+      }else if(roles.has(r.e.role)&&!r.e.ceiling){
+        near.push({r,inverse:r.matrix.clone().invert(),norm:new T.Matrix3().getNormalMatrix(r.matrix)});
       }
     }
   }
-  function floor(p,limit=.39){
-    let top=-Infinity,wet=false;
-    ray.origin.copy(p);ray.origin.y+=limit;
-    ray.direction.copy(down);
-    for(const t of triangles){
-      if(!t.walk||p.x<t.x0||p.x>t.x1||p.z<t.z0||p.z>t.z1)continue;
-      if(ray.intersectTriangle(t.a,t.b,t.c,false,hit)&&hit.y>top){
-        top=hit.y;wet=t.water;
+  let best,wet;
+  function test(list,data,object,down,water,p){
+    const {bounds,ix,xyz}=data;
+    const lo=local.min,hi=local.max;
+    for(const face of list){
+      const j=face*6;
+      if(bounds[j]>hi.x||bounds[j+3]<lo.x||bounds[j+1]>hi.y||bounds[j+4]<lo.y||
+         bounds[j+2]>hi.z||bounds[j+5]<lo.z)continue;
+      const i=face*3;
+      a.fromArray(xyz,ix?ix[i]*3:i*3);
+      b.fromArray(xyz,ix?ix[i+1]*3:i*3+3);
+      c.fromArray(xyz,ix?ix[i+2]*3:i*3+6);
+      if(!ray.intersectTriangle(a,b,c,false,hit))continue;
+      hit.applyMatrix4(object.r.matrix);
+      if(down){
+        if(hit.y<=best||hit.y<target.y)continue;
+        T.Triangle.getNormal(a,b,c,normal).applyNormalMatrix(object.norm);
+        if(Math.abs(normal.y)>.69){best=hit.y;wet=water}
+      }else best=Math.min(best,hit.distanceTo(p));
+    }
+  }
+  function query(p,down){
+    segment.makeEmpty().expandByPoint(p).expandByPoint(target);
+    for(const object of near){
+      const {r,inverse}=object;
+      if(!segment.intersectsBox(r.box))continue;
+      start.copy(p).applyMatrix4(inverse);
+      end.copy(target).applyMatrix4(inverse);
+      local.makeEmpty().expandByPoint(start).expandByPoint(end).expandByScalar(1e-7);
+      ray.origin.copy(start);
+      ray.direction.subVectors(end,start).normalize();
+      for(const [q,m] of model.meshes[r.mesh].pieces){
+        const water=m.name==='water';
+        if(!down&&water)continue;
+        if(!q.boundingBox)q.computeBoundingBox();
+        if(!local.intersectsBox(q.boundingBox))continue;
+        const data=faceIndex(q);
+        const {col,row,n,cells,wide}=data;
+        const x0=col(local.min.x),x1=col(local.max.x),z0=row(local.min.z),z1=row(local.max.z);
+        for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
+          const list=cells[z*n+x];
+          if(list)test(list,data,object,down,water,p);
+        }
+        if(wide.length)test(wide,data,object,down,water,p);
       }
     }
-    return wet?-Infinity:top;
+  }
+  const high=new V();
+  function floor(p,limit=.39){
+    best=-Infinity;wet=false;
+    high.copy(p);high.y+=limit;
+    target.copy(p);target.y-=6;
+    query(high,true);
+    return wet?-Infinity:best;
   }
   function range(p,dir,len){
-    ray.set(p,dir);end.copy(p).addScaledVector(dir,len);
-    const x0=Math.min(p.x,end.x),x1=Math.max(p.x,end.x),z0=Math.min(p.z,end.z),z1=Math.max(p.z,end.z);
-    for(const t of triangles){
-      if(t.x0>x1||t.x1<x0||t.z0>z1||t.z1<z0||t.water)continue;
-      if(ray.intersectTriangle(t.a,t.b,t.c,false,hit))len=Math.min(len,p.distanceTo(hit));
-    }
-    return len;
+    target.copy(p).addScaledVector(dir,len);
+    best=len;query(p,false);return best;
   }
   function blocked(p,to){
     for(const trunk of trunks){
@@ -127,26 +185,20 @@ function terrain(model){
     }
     return false;
   }
-  return {floor,range,scan,blocked};
+  function ready(pos){
+    for(const {r} of near){
+      const m=model.meshes[r.mesh];
+      if(m.page&&!m.detailed&&r.box.distanceToPoint(pos)<5)return false;
+    }
+    return true;
+  }
+  return {floor,range,scan,blocked,ready};
 }
 
-export function walking(scene,model,draw,leave){
-  const {root,pose}=student(),ground=terrain(model),keys=new Set();
-  const pos=root.position,next=new V(),dir=new V(),head=new V(),view=new V();
-  const hud=$('roam'),pad=$('stick'),knob=pad.firstElementChild;
-  let active=false,cam,yaw,pitch,distance,phase,stride,frame,last,first=false;
-  let sx=0,sy=0,pointer=null;
-  root.visible=false;scene.add(root);
-  function place(){
-    head.copy(pos);head.y+=first?1.62:1.28;
-    view.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
-    const back=first?0:Math.max(0,ground.range(head,view.clone().negate(),distance)-.12);
-    root.visible=back>.65;
-    cam.position.copy(head).addScaledVector(view,-back);
-    cam.lookAt(view.add(head));
-    hud.dataset.position=pos.toArray().map(v=>v.toFixed(2)).join(',');
-    draw();
-  }
+// Used by keyboard, joystick, the guided walk and the GLB route check.
+export function locomotion(model,pos=new V(),showTrees=()=>true){
+  const ground=terrain(model,showTrees);
+  const next=new V(),dir=new V(),head=new V();
   function step(dx,dz){
     const len=Math.hypot(dx,dz);
     if(len<1e-6)return false;
@@ -161,10 +213,106 @@ export function walking(scene,model,draw,leave){
     if(h<pos.y-.55)return false;
     next.y=h;pos.copy(next);return true;
   }
+  return {ground,pos,step};
+}
+
+export function walking(scene,model,draw,leave){
+  const {root,pose}=student(),keys=new Set();
+  const {pos,ground,step}=locomotion(model,root.position,()=>$('tree').checked&&!$('clay').checked);
+  const head=new V(),view=new V(),up=new V(0,1,0);
+  const hud=$('roam'),pad=$('stick'),knob=pad.firstElementChild;
+  let active=false,cam,yaw,pitch,distance,phase,stride,frame,last,first=false;
+  let sx=0,sy=0,pointer=null;
+  root.visible=false;scene.add(root);
+  let nav=null,plan,paused=false,fast=false,finished=false,eyeY;
+  const box=$('routeGuide'),selectLeg=$('walkLeg'),pause=$('pauseTrip');
+  function updateTrip(){
+    selectLeg.selectedIndex=nav.leg;
+    $('nextLeg').disabled=nav.leg===plan.route.length-1;
+    $('walkDistance').textContent='余 '+Math.ceil(nav.left)+' 米';
+    $('walkProgress').value=1-nav.left/plan.total;
+    pause.textContent=finished?'重走':paused?'继续':'暂停';
+    $('walkingStatus').textContent=finished?'已到达':paused?'已暂停':ground.ready(pos)?'行进中':'加载楼层';
+  }
+  function seek(i){
+    nav.seek(i);
+    finished=false;
+    ground.scan(pos);
+    eyeY=pos.y;
+    yaw=heading(pos,nav.look());
+    pitch=-.085;
+    root.rotation.y=-yaw;
+    updateTrip();place();wake();
+  }
+  function guideTo(id){
+    plan=trip(model.config,id);
+    nav=navigatorFor(plan,pos,step);
+    box.hidden=false;
+    paused=fast=false;
+    $('tempo').textContent='1×';
+    $('walkGoal').textContent=plan.title;
+    selectLeg.replaceChildren(...plan.route.map((s,i)=>new Option((i+1)+' · '+s.label,i)));
+    seek(0);
+  }
+  function free(){
+    nav=null;box.hidden=true;
+    $('pov').textContent=first?'第三人称':'第一人称';
+    $('walkingStatus').textContent='';
+  }
+  function follow(dt){
+    ground.scan(pos);
+    if(!ground.ready(pos)||paused){updateTrip();return}
+    if(!nav.done&&!nav.advance(dt*(fast?3.9:1.95))){
+      paused=true;updateTrip();$('walkingStatus').textContent='前方受阻';place();return;
+    }
+    const aim=nav.look();
+    let angle=0;
+    if(aim){
+      const diff=heading(pos,aim)-yaw;
+      angle=Math.atan2(Math.sin(diff),Math.cos(diff));
+      const easing=1-Math.exp(-dt*(nav.done?5:9));
+      yaw+=clamp(angle*easing,-dt*3.9,dt*3.9);
+      const slope=nav.done?Math.atan2(aim.y-pos.y-1.62,Math.hypot(aim.x-pos.x,aim.z-pos.z)):
+        clamp((aim.y-pos.y)*.42-.08,-.32,.17);
+      pitch+=(slope-pitch)*easing;
+    }
+    // The feet stand directly on the meshed steps. Ease the eye up or
+    // down each riser, without projecting the route through the slab.
+    eyeY+=(pos.y-eyeY)*(1-Math.exp(-dt*14));
+    root.rotation.y=-yaw;
+    phase+=dt*(fast?12:8);
+    stride=clamp(stride+(nav.done?-1:1)*dt*9,0,1);
+    pose(phase,stride);
+    if(nav.done&&Math.abs(angle)<.003&&stride===0){
+      eyeY=pos.y;paused=finished=true;
+    }
+    updateTrip();place();
+    if(!paused)frame=requestAnimationFrame(tick);
+  }
+  $('endTrip').onclick=leave;
+  $('resumeFree').onclick=()=>{free();place()};
+  $('tempo').onclick=()=>{fast=!fast;$('tempo').textContent=fast?'2×':'1×'};
+  pause.onclick=()=>{
+    if(finished){paused=false;seek(0);return}
+    paused=!paused;updateTrip();wake();
+  };
+  selectLeg.onchange=()=>{selectLeg.blur();seek(selectLeg.selectedIndex)};
+  $('nextLeg').onclick=()=>seek(nav.leg+1);
+  function place(){
+    head.copy(pos);head.y=(nav?eyeY:pos.y)+(first?1.62:1.28);
+    view.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+    const back=first?0:Math.max(0,ground.range(head,view.clone().negate(),distance)-.12);
+    root.visible=back>.65;
+    cam.position.copy(head).addScaledVector(view,-back);
+    cam.lookAt(view.add(head));
+    hud.dataset.position=pos.toArray().map(v=>v.toFixed(2)).join(',');
+    draw();
+  }
   function tick(now){
     if(!active)return;
     frame=0;
     const dt=Math.min(.085,(now-last)/1000);last=now;
+    if(nav)return follow(dt);
     const key=(a,b)=>Number(keys.has(a)||keys.has(b));
     const x=sx+key('d','arrowright')-key('a','arrowleft');
     const z=sy+key('w','arrowup')-key('s','arrowdown');
@@ -201,8 +349,10 @@ export function walking(scene,model,draw,leave){
     if(!active||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select'))return;
     const k=e.key.toLowerCase();
     if(k==='escape'){e.stopImmediatePropagation();return leave()}
+    if(nav&&k===' '&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();pause.click();return}
     if(k==='v'&&!e.repeat)return toggle();
     if(!['w','s','a','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))return;
+    if(nav)free();
     e.preventDefault();keys.add(k);wake();
   });
   addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -220,12 +370,16 @@ export function walking(scene,model,draw,leave){
   pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=e=>{if(pointer===e.pointerId)release()};
   return {
     get active(){return active},
-    start(camera,id){
+    // Floor slabs and roofs above the walker determine the lighting.
+    // Use the body, even when the following camera crosses a doorway.
+    covered(){return ground.range(head,up,12)<12},
+    start(camera,id,goal){
       cam=camera;active=true;hud.hidden=false;
-      first=id.startsWith('Teach')&&id!=='Teaching';
+      first=!!goal||id.startsWith('Teach')&&id!=='Teaching';
       distance=4.7;pitch=first?-.04:-.21;phase=stride=0;
       $('pov').textContent=first?'第三人称':'第一人称';$('spawn').value=id;
       cam.fov=60;cam.updateProjectionMatrix();
+      if(goal)return guideTo(goal);
       yaw=-cam.rotation.y;
       pos.copy(cam.position);
       // Start on the approach to the entrance rather than across the road.
@@ -240,16 +394,19 @@ export function walking(scene,model,draw,leave){
       root.rotation.y=-yaw;pose(0,0);place();
     },
     stop(){
-      release();cancelAnimationFrame(frame);frame=0;active=false;root.visible=false;hud.hidden=true;
+      free();release();cancelAnimationFrame(frame);frame=0;active=false;root.visible=false;hud.hidden=true;
     },
-    aim(dx,dy){yaw+=dx*.004;pitch=clamp(pitch-dy*.004,-1.08,.62);place()},
-    north(){yaw=0;place()},
+    aim(dx,dy){
+      if(nav&&!paused){paused=true;updateTrip()}
+      yaw+=dx*.004;pitch=clamp(pitch-dy*.004,-1.08,.62);place()},
+    north(){if(nav){paused=true;updateTrip()}yaw=0;place()},
     zoom(f){distance=clamp(distance/f,1.8,9);place()},
     refresh(){
       if(!active)return;
       ground.scan(pos);
       const h=ground.floor(pos);
-      if(h>pos.y-.55)pos.y=h;
+      if((!nav||ground.ready(pos))&&h>pos.y-.55)pos.y=h;
+      if(nav&&!paused)wake();
       place();
     }
   };

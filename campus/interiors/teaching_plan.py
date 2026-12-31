@@ -117,6 +117,11 @@ class Bay:
     edge:float
     depth:float
     face:int
+    # Where a second gallery separates the room from the external skin.
+    gallery_from:int=0
+
+    def on_gallery(self,storey):
+        return 0<self.gallery_from<=storey
 
     @property
     def width(self):
@@ -150,16 +155,16 @@ class Bay:
 
 def bays(kind):
     """Long axis parallels the corridor. Door and board clearances are on both ends."""
-    def bank(x,y,d,s):
-        return [Bay(i,j,y,d,s) for i,j in zip(x,x[1:])]
+    def bank(x,y,d,s,gallery_from=0):
+        return [Bay(i,j,y,d,s,gallery_from) for i,j in zip(x,x[1:])]
     if kind=='A':
         return [*bank((1.,12.6,24.2,35.8),-401.58,9.76,1),
-                *bank((36.52,50.66),-401.58,7.89,1),
-                *bank((69.15,83.42),-401.58,7.89,1),
+                *bank((36.52,50.66),-401.58,7.89,1,4),
+                *bank((69.15,83.42),-401.58,7.89,1,4),
                 *bank((84.44,98.18,112.5,126.78),-401.58,10.89,1),
                 *bank((1.44,12.8,24.16,35.52,46.88),-405.62,7.79,-1),
                 *bank((74.36,87.72),-405.62,7.11,-1),
-                *bank((98.4,112.5,126.6),-405.62,9.48,-1),
+                *bank((98.4,112.5,126.6),-405.62,9.48,-1,1),
                 *bank((98.4,113.3,128.24),-420.13,11.34,-1),
                 *bank((137.27,154.91),-420.13,11.26,-1),
                 *bank((-15.94,-4.88),-424.12,11.41,-1)]

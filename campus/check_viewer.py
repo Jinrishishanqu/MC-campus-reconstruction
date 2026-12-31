@@ -78,6 +78,46 @@ def check_classrooms(page,view,shot,quick):
     assert pos()[1]<y
     loc('#quit').click()
     assert page.url.endswith('#s/TeachD1-10')
+    def progress():
+        return loc('#walkProgress').evaluate('e=>e.value')
+    def move(distance):
+        start=progress()
+        page.wait_for_function("""p=>document.querySelector('#walkProgress').value>p||
+           document.querySelector('#walkingStatus').textContent==='前方受阻'""",arg=start+distance)
+        assert progress()>start+distance,(start,progress(),pos(),loc('#walkingStatus').inner_text())
+    loc('#fromGate').click()
+    assert page.url.endswith('#g/TeachD1-10') and loc('#routeGuide').is_visible()
+    loc('#tempo').click()
+    move(.004)
+    loc('#pauseTrip').click()
+    assert loc('#pauseTrip').inner_text()=='继续'
+    stops=loc('#walkLeg option').all_text_contents()
+    def go(label):
+        i=next(i for i,k in enumerate(stops) if label in k)
+        page.select_option('#walkLeg',str(i))
+        return i
+    prev=go('A–B')
+    if not quick:
+        shot('guideAB')
+        loc('#pauseTrip').click()
+        move(.007)
+        loc('#pauseTrip').click()
+    loc('#nextLeg').click()
+    assert loc('#walkLeg').input_value()==str(prev+1)
+    go('从 3 层到 2 层')
+    if not quick:shot('guideStair')
+    go('弧廊')
+    shot('guideArc')
+    go('沿阶梯到后排')
+    loc('#pauseTrip').click()
+    page.wait_for_function("""()=>['已到达','前方受阻'].includes(document.querySelector('#walkingStatus').textContent)""")
+    assert loc('#walkingStatus').inner_text()=='已到达'
+    assert all(abs(a-b)<.025 for a,b in zip(pos(),[166.657,1.715,624.587]))
+    shot('arrived')
+    loc('#resumeFree').click()
+    assert not loc('#routeGuide').is_visible() and loc('#walkBar').is_visible()
+    loc('#quit').click()
+    assert page.url.endswith('#s/TeachD1-10')
     loc('#classCut').click()
     loc('#classFloor').click()
     assert loc('#classPicker option').count()==20
@@ -101,6 +141,13 @@ def check_classrooms(page,view,shot,quick):
     loc('#classEye').click()
     assert page.url.endswith('#s/TeachB6-04')
     shot('phoneRear')
+    view('g/Zhizhi')
+    move(.002)
+    loc('#pauseTrip').click()
+    assert loc('#routeGuide').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+    page.select_option('#walkLeg',str(loc('#walkLeg option').count()-1))
+    shot('phoneTrip')
+    loc('#endTrip').click()
     page.set_viewport_size({'width':1430,'height':902})
     loc('#menu').click()
     view('a/Trio')

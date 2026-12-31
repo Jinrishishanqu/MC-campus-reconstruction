@@ -39,6 +39,12 @@ def aisles(kind,j):
         return p.route([(x,y,z) for x,y in points])
     if kind=='A':
         yield from along((-2.4,-403.52),(133.4,-403.52))
+        yield from along((133.4,-403.52),(133.4,-417.88),(99.64,-417.88))
+        for y in (-417.04,-418.72):
+            yield from along((99.64,y),(152.9,y))
+        if j==3:
+            yield from along((60.,-403.52),(60.,-391.33))
+            yield from along((37.92,-391.33),(82.51,-391.33))
         if not j:
             yield from along((58.25,-388.56),(58.25,-403.52),(61.25,-403.52),(61.25,-406.73))
         if j==2:

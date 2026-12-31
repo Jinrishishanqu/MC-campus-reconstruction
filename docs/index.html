@@ -31,6 +31,7 @@
   <section id="scenePanel">
     <button id="play">进入步行漫游</button>
     <button id="teaching" hidden>教学楼导览　A 座北门 → 致知桥</button>
+    <button id="longWalk" hidden>沿楼梯和连廊步行到致知桥</button>
     <button id="classrooms" hidden>查找教室　·　分层剖面与后排</button>
     <label>鸟瞰与建筑<select id="sky"></select></label>
     <label>近景与街道<select id="walk"></select></label>
@@ -83,11 +84,18 @@
   <div class="classline" id="classViews">
     <button id="classCut">单间剖面</button>
     <button id="classEye">后排视角</button>
-    <button id="classWalk">进教室步行</button>
+    <button id="classWalk">自由走</button>
+    <button id="fromGate">从北门走</button>
     <button id="classGame" title="复制教学楼版存档的后排传送命令">复制 MC 命令</button>
   </div>
 </nav>
 <div id="roam" hidden>
+  <section id="routeGuide" class="card" aria-label="连续步行" hidden>
+    <div class="walkRow"><strong id="walkGoal"></strong><span id="walkDistance"></span><button id="endTrip">退出</button></div>
+    <div class="walkRow"><select id="walkLeg" aria-label="从某段开始走"></select><button id="nextLeg">下一段</button></div>
+    <progress id="walkProgress" max="1" value="0" aria-label="步行进度"></progress>
+    <div class="walkRow"><button id="pauseTrip">暂停</button><button id="tempo">1×</button><button id="resumeFree">自己走</button><span id="walkingStatus"></span></div>
+  </section>
   <div class="card" id="walkBar">
     <select id="spawn" aria-label="漫游起点"></select>
     <button id="pov">第一人称</button><button id="quit">退出漫游</button>

@@ -73,7 +73,29 @@ def fit(l,bay,z,style):
     return len(bay.desk_axes())*len(bay.desk_rows())*2
 
 
-def partitions(l,p,bays,z,t):
+def gallery_wall(b,bay,z,t):
+    """A window to the return gallery, not a through passage.
+
+    The fourth storey has the outer pane several metres farther north.
+    Let the room borrow light from the gallery without leaving that side
+    open. The paired teaching banks use a higher sill over the inner hall.
+    """
+    y=bay.depth+.10
+    w=bay.width
+    low,high=z+(1.09 if bay.face>0 else 1.97),z+2.89
+    pitch=(w-1.84)/4
+    openings=[]
+    for j in range(4):
+        x=(j-1.5)*pitch
+        openings.append((x,pitch-.19,low,high))
+        sash(b,x,y,low,pitch-.19,high-low,2,1,trim='windowbar',pane='sheetglass')
+    panel(b,-w/2,w/2,y,z,t-.19,holes=openings)
+    b.block(0,y,w-1.54,.293,low-.059,low,'tile')
+    for d in (-.103,.103):
+        b.block(0,y+d,w-.15,.044,z+.022,z+.154,'nonslip')
+
+
+def partitions(l,p,bays,z,t,storey):
     seen=set()
     for bay in bays:
         b=shift(l,bay.x,bay.edge,bay.angle)
@@ -93,7 +115,9 @@ def partitions(l,p,bays,z,t):
             sash(b,u,0,z+2.02,span-.12,.82,2,1,trim='windowbar',pane='sheetglass')
         panel(b,-w/2,w/2,0,z,t-.19,holes=doors+lights)
         b.block(0,-.097,w-4.18,.043,z+.02,z+.153,'nonslip')
-        # Partition ends meet the actual jogs in the external wall.
+        if bay.on_gallery(storey):gallery_wall(b,bay,z,t)
+        # Stop interior returns at the side wall. Only external returns
+        # should extend as far as the actual jogs in the outline.
         for x in (bay.left,bay.right):
             key=x,bay.edge,bay.face
             if key in seen:continue
@@ -101,7 +125,7 @@ def partitions(l,p,bays,z,t):
             line=sh.LineString([(x,bay.edge),(x,bay.edge+bay.face*(bay.depth+3.5))])
             end=next(seg for seg in sh.get_parts(p.intersection(line)) if
                      sh.distance(seg,sh.Point(x,bay.edge))<.01)
-            length=end.length
+            length=bay.depth+.10 if bay.on_gallery(storey) else end.length
             l.block(x,bay.edge+bay.face*length/2,.18,length,z,t-.189,'roomwall')
 
 
@@ -300,13 +324,20 @@ def build(l,kind,p):
                 if n>1:
                     stair_barrier(shift(stairs,x,y,pi),0,0,z,tp.STAIR_W,tp.DEPTH,top=n==len(levels)-1)
         with room(l,n,'教室隔墙、双门与走廊高窗',refs=tp.REFS,notes=tp.NOTE) as walls:
-            partitions(walls,p,bays,z,t)
+            partitions(walls,p,bays,z,t,n)
+            walls.m.props['gallery_rooms']=sum(b.on_gallery(n) for b in bays)
             walls.m.props.update(teaching_bays=len(bays),corridor_doors=2*len(bays))
         with room(l,n,'黑板、讲台、连排桌椅与后墙',refs=tp.REFS,notes=tp.NOTE) as furniture:
             count=sum(fit(furniture,bay,z,(j+n)%3) for j,bay in enumerate(bays))
             furniture.m.props['seat_count']=count
         with room(l,n,'吊顶、投影和灯具',refs=tp.REFS,ceiling=True,notes=tp.NOTE) as soffit:
             for bay in bays:overhead(soffit,bay,z,t)
+            if kind=='A':
+                for x in np.arange(99.32,154.,4.2):
+                    soffit.block(x,-417.62,1.24,.462,t-.403,t-.309,'striplight')
+                if n==4:
+                    for x in np.arange(38.2,83.8,4.2):
+                        soffit.block(x,-391.33,1.24,.462,t-.403,t-.309,'striplight')
             for x in np.arange(p.bounds[0]+3,p.bounds[2]-1,4.2):
                 for y in {'A':(-403.52,), 'B':(-462.11,-481.81), 'C':(-545.04,)}[kind]:
                     if sh.contains_xy(p,x,y):soffit.block(x,y,1.24,.462,t-.403,t-.309,'striplight')

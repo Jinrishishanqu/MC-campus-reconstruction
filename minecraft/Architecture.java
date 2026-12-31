@@ -33,7 +33,8 @@ final class Architecture extends Campus {
     static boolean support(int b) {
         String name=blocks.get(b);
         return b!=POST && !name.endsWith("_slab") && !name.endsWith("_leaves")
-            && !name.endsWith("_pane") && !name.endsWith("_door") && !name.endsWith("_stairs");
+            && !name.endsWith("_pane") && !name.endsWith("_door") && !name.endsWith("_stairs")
+            && !name.endsWith("_trapdoor");
     }
     static void stat(String k) { stats.merge(k,1,Integer::sum); }
     static BlockState base(int i) {
@@ -210,6 +211,8 @@ final class Architecture extends Campus {
                 for (var run:plan.parts)
                     for (int u=run.x;u<=run.a;u++) for(int h=run.y;h<=run.b;h++) for(int v=run.z;v<=run.c;v++)
                         if (place(plan,run,x+u,y+h,z+v)) made++;
+                if(Set.of("chalk","screen","chart").contains(plan.family))
+                    Trim.board(x,y,z,plan.facing,plan.family);
                 if(plan.family.equals("mineframe") && owner.equals("way/218454589")) {
                     int w=0,h=0;
                     for(var run:plan.parts)if(run.op.equals("pane")) {
@@ -230,14 +233,23 @@ final class Architecture extends Campus {
         int old=get(x,y,z);
         if(old==WATER || blocks.get(old).endsWith("_door"))return false;
         int dx=NX[plan.facing],dz=NZ[plan.facing];
-        boolean entry=plan.family.equals("door") || plan.family.equals("passage");
+        boolean entry=plan.family.equals("door") || plan.family.equals("passage") ||
+                      plan.family.equals("return_stair");
         int rank=entry ? 210 : switch(run.op) {
             case "pane" -> 200;
+            case "dais" -> 111;
             case "lip" -> 170;
             default -> 190;
         };
-        if(!entry && grade(x,y,z)>=rank)return false;
+        if(!entry && grade(x,y,z)>=rank && !(run.op.equals("board") && grade(x,y,z)==rank))return false;
         switch(run.op) {
+            case "dais","board" -> {}
+            case "guard" -> {
+                if(old!=0 && !blocks.get(old).equals("iron_bars"))return false;
+            }
+            case "back" -> {
+                if(old!=0 || !(state(x,y-1,z).getBlock() instanceof StairBlock))return false;
+            }
             case "desktop" -> {
                 if (old!=0 || get(x,y-2,z)==0) return false;
             }
@@ -286,6 +298,7 @@ final class Architecture extends Campus {
             case "stone_bricks" -> "stone_brick_stairs";
             case "smooth_stone" -> "stone_stairs";
             case "pale_oak_planks" -> "pale_oak_stairs";
+            case "jungle_planks" -> "jungle_stairs";
             case "oak_planks" -> "oak_stairs";
             case "clay" -> "polished_diorite_stairs";
             case "bone_block","smooth_quartz","quartz_bricks" -> "smooth_quartz_stairs";
@@ -403,6 +416,8 @@ final class Architecture extends Campus {
         }
         for(int i=0;i<blocks.size();i++)base(i);
         var furniture=assemble(source.resolve("fittings.bin"),out);
+        Teaching.bridges(source);
+        Teaching.guards(source);
         Trim.desks();
         Landmarks.apply(source,out);
         surfaces();
@@ -424,6 +439,8 @@ final class Architecture extends Campus {
             for(int j=0;j<4096;j++)if(linked[layer[j]&255])
                 join(16*c.x+(j&15),16*s-64+(j>>8),16*c.z+((j>>4)&15),layer[j]>>8);
         }
+        Signage.install(source,out);
+        for(int k=0;k<blocks.size();k++)base(k);
         for(int k=0;k<size;k++)if(states[k]!=null) {
             Tag t=BlockState.CODEC.encodeStart(NbtOps.INSTANCE,states[k]).getOrThrow();
             if(t instanceof CompoundTag)tags[k]=t;

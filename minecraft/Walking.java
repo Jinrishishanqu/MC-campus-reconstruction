@@ -105,7 +105,7 @@ class Walking extends Campus {
     static Map<Point,Visit> paths(Point start,Collection<Point> goals,Bounds bounds) {
         return paths(start,goals,bounds,null);
     }
-    static Map<Point,Visit> paths(Point start,Collection<Point> goals,Bounds bounds,Set<Point> corridor) {
+    static Map<Point,Visit> paths(Point start,Collection<Point> goals,Bounds bounds,java.util.function.Predicate<Point> corridor) {
         var left=new HashSet<>(goals);
         var best=new HashMap<Point,Visit>();
         if(!walk(start.x,start.y,start.z))return best;
@@ -118,7 +118,7 @@ class Walking extends Campus {
             left.remove(v.at);
             for(int d=0;d<4;d++)for(int dy=-1;dy<=1;dy++) {
                 var p=v.at.move(DX[d],dy,DZ[d]);
-                if(!bounds.contains(p) || (corridor!=null && !corridor.contains(p)) ||
+                if(!bounds.contains(p) || (corridor!=null && !corridor.test(p)) ||
                    !walk(p.x,p.y,p.z))continue;
                 int turn=cost(v.at,p);
                 if(turn<0)continue;

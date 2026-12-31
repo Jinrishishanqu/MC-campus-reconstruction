@@ -119,7 +119,7 @@ public class Campus {
         })p=112;
         if (family.equals("scissor") && (name.equals("nonslip") || name.equals("stone"))) p=112;
         if (family.equals("flight") && switch(name) {
-            case "creamfloor","nonslip","btile","bmarble","stone","paver","linoleum","alcove" -> true;
+            case "creamfloor","nonslip","btile","bmarble","stone","paver","linoleum","alcove","woodfloor" -> true;
             default -> false;
         }) p=112;
         if ((family.equals("outdoorsteps") || family.equals("entry")) && switch(name) {
@@ -262,7 +262,9 @@ public class Campus {
                 if(family.equals("mineletters"))continue; // raised strokes from landmarks.tsv
                 boolean report=family.equals("minereport");
                 boolean cove=family.startsWith("cove");
+                boolean classroom=family.startsWith("classcap_");
                 int cap=cove ? Integer.parseInt(family.substring(4)) :
+                        classroom ? Integer.parseInt(family.substring(9)) :
                         family.startsWith("litcap_") ? Integer.parseInt(family.substring(7)) : 0;
                 if (fitted && !Details.window(family)) continue;
                 if(family.equals("light")) {
@@ -282,6 +284,11 @@ public class Campus {
                 boolean window=Details.window(family);
                 if(window)details.windows++;
                 for (Part part:mesh) {
+                    boolean flush=classroom && (part.key.equals("ceiltile") || part.key.equals("striplight"));
+                    if(classroom && !flush && switch(part.key) {
+                        case "pewter","inox","pendant","metal","galv","milk","sky","frameblack" -> true;
+                        default -> false;
+                    })continue;
                     if(part.key.equals("spheremetal"))continue; // fitted core and curved surface
                     if(report && switch(part.key) {
                         case "frameblack","minescreen","geolight","geosky" -> true;
@@ -304,9 +311,19 @@ public class Campus {
                         world[j+1]=height(m[4]*x+m[5]*y+m[6]*z+m[7]);
                         // A strip lamp is a single plane of light. Vertical
                         // faces on a 2 cm strip must never reach the next room.
-                        if(cove || lit)world[j+1]=cove?cap+1.:min(world[j+1],cap+.9);
+                        if(flush)world[j+1]=cap+.75;
+                        else if(classroom && part.key.equals("projector"))world[j+1]=cap-.25;
+                        else if(cove || lit)world[j+1]=cove?cap+1.:min(world[j+1],cap+.9);
                         world[j+2]=SCALE*(m[8]*x+m[9]*y+m[10]*z+m[11]);
                     }
+                    if(flush && part.key.equals("striplight")) {
+                        Teaching.lights(world,a.length,cap,mat);
+                        faces+=part.index.length/3;
+                        continue;
+                    }
+                    if(flush)mat=new Paint((113<<8)|(mat.code&255),NORMAL,false);
+                    if(family.equals("teachhall") && part.key.equals("tile"))
+                        Teaching.columns(world,a.length);
                     // A sheet of paper sampled as a full cube can displace a
                     // complete desk. Snap it back to a real fitted tabletop.
                     if((family.equals("minelecture") || family.equals("meeting") || report) && part.key.equals("paper")) {

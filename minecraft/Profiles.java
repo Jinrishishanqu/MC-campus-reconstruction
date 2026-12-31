@@ -36,7 +36,7 @@ final class Profiles extends Walking {
                 }
             }
             Set<Point> band=distances.keySet();
-            Visit path=paths(first,List.of(last),Bounds.around(band,0,0),band).get(last);
+            Visit path=paths(first,List.of(last),Bounds.around(band,0,0),band::contains).get(last);
             double far=0;
             for(Visit t=path;t!=null;t=t.prev())far=max(far,distances.get(t.at()));
             log.write(key+"\t"+m+"\t"+(path==null?"-1\t-1\t-":
@@ -103,7 +103,7 @@ final class Profiles extends Walking {
                 }
                 Visit v=null;
                 if(first!=null && last!=null) {
-                    var reached=paths(first,List.of(last),Bounds.around(band,0,0),band);
+                    var reached=paths(first,List.of(last),Bounds.around(band,0,0),band::contains);
                     v=reached.get(last);
                     if(v==null) {
                         detour(key,line,first,last,extra);

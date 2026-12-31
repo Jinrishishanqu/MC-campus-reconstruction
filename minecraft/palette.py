@@ -108,8 +108,9 @@ for name,full in {'stone_brick':'stone_bricks','brick':'bricks','deepslate_tile'
                   'polished_diorite':'polished_diorite','polished_andesite':'polished_andesite',
                   'smooth_quartz':'smooth_quartz','stone':'stone','andesite':'andesite',
                   'smooth_stone':'smooth_stone',
-                  'oak':'oak_planks','spruce':'spruce_planks','dark_oak':'dark_oak_planks',
-                  'birch':'birch_planks','pale_oak':'pale_oak_planks'}.items():
+                  'oak':'oak_planks','spruce':'spruce_planks','dark_oak':'dark_oak_planks','jungle':'jungle_planks',
+                  'birch':'birch_planks','pale_oak':'pale_oak_planks',
+                  'warped':'warped_planks','mangrove':'mangrove_planks'}.items():
     for suffix in ('stairs','slab'):
         if name=='smooth_stone' and suffix=='stairs':
             continue
@@ -150,22 +151,28 @@ def pixels(raw):
         return np.asarray(img.convert('RGBA'),dtype=np.float32)/255.
 
 
+def tints():
+    return {'grass_block':TINT['grass_color'],'water':TINT['water_color'],
+            'oak_leaves':TINT['foliage_color'],'birch_leaves':'80a755','spruce_leaves':'619961'}
+
+
+def sprite_id(name):
+    return SPRITE.get(name,name.removeprefix('waxed_'))
+
+
 def swatches(jar, names, original=False):
     """Compute a linear-light mean, opacity and luminance spread for each candidate."""
     with ZipFile(jar) as z:
         def sprite(path):
             return pixels(z.read('assets/minecraft/textures/'+path+'.png'))
-        tint={k:color(v) for k,v in TINT.items()}
+        factors={k:color(v) for k,v in tints().items()}
         if original:
-            for key in ('grass','foliage'):
-                tint[key+'_color']=sprite('colormap/'+key)[191,127,:3]
-            tint['water_color']=color('3f76e4')
-        factors={'grass_block':tint['grass_color'],'water':tint['water_color'],
-                 'oak_leaves':tint['foliage_color'],'birch_leaves':color('80a755'),
-                 'spruce_leaves':color('619961')}
+            for key,block in (('grass','grass_block'),('foliage','oak_leaves')):
+                factors[block]=sprite('colormap/'+key)[191,127,:3]
+            factors['water']=color('3f76e4')
         results={}
         for name in sorted(names):
-            path=SPRITE.get(name,name.removeprefix('waxed_'))
+            path=sprite_id(name)
             tex=sprite('block/'+path).reshape(-1,4)
             rgb=linear(tex[:,:3]*factors.get(name,1.))
             mean=np.average(rgb,axis=0,weights=tex[:,3])
@@ -213,6 +220,7 @@ def assign(model, jar, out):
     names=set(DECOR+SLABS+list(FIXED)+['iron_bars','stone','gray_stained_glass','oak_door'])
     names.update(LOCK.values())
     names.update(k for k in SPRITE if k.endswith(('_pane','_stairs','_slab')))
+    names.update(wood+'_trapdoor' for wood in ('mangrove','pale_oak','warped'))
     sw=swatches(jar,names)
     cache,blocks,report={},{},{}
     values={k:lab(v[0]) for k,v in sw.items()}
@@ -238,10 +246,12 @@ def assign(model, jar, out):
 
 
 def colors(out,sw):
-    # Measured opacity determines the contribution of the next face. Preview and
-    # stored blocks are independent: no colour grading after the render.
+    # Face names only. The preview samples the installed client's resource
+    # stream in memory. No tile images accompany the scene or the save.
     lines=[]
+    tint=tints()
     for b,(rgb,opacity,_) in sw.items():
         transparent=b.endswith(('glass','_pane')) or b=='water'
-        lines.append(f'{b} {hexrgb(srgb(rgb))} {opacity if transparent else 1.:.4f}\n')
+        factor=tint.get(b,'ffffff').lstrip('#')
+        lines.append(f'{b} {hexrgb(srgb(rgb))} {opacity if transparent else 1.:.4f} {sprite_id(b)} {factor}\n')
     (out/'colors.txt').write_text(''.join(lines),encoding='ascii')

@@ -1,6 +1,7 @@
 """Use the same drawing coordinates for GLB doors, game doors and checks."""
 from math import floor, pi
 from interiors import mining_plan as mine, taohua_plan as peach
+import teaching
 
 
 def game(point):
@@ -50,6 +51,15 @@ def entrances(model,indices,out):
             xyz=floor(x-.5*(leaves-1)*dx),floor(y+.5),floor(z-.5*(leaves-1)*dz)
             print(tag,owner,n,*xyz,rotation,leaves,sep='\t',file=log)
             yield owner,n,xyz,rotation,leaves,tag
+        for kind,n,u,v,h,r,width in teaching.apertures():
+            owner=f'way/{teaching.plan.OWNER[kind]}'
+            if (owner,n) not in owners:raise ValueError(('Missing teaching floor',owner,n))
+            x,y,z=game((u,v,h+teaching.plan.BASE))
+            dx,dz=((1,0),(0,1),(-1,0),(0,-1))[r]
+            xyz=floor(x-.5*dx),floor(y+.5),floor(z-.5*dz)
+            tag='ClassDoor'+kind if width<2 else 'LobbyDoor'+kind
+            print(tag,owner,n,*xyz,r,2,sep='\t',file=log)
+            yield owner,n,xyz,r,2,tag
 
 
 def waypoints(data,out,model):
@@ -79,3 +89,9 @@ def waypoints(data,out,model):
             print(name,*game(mine.at(u,v,h)),sep='\t',file=f)
         for key,x,y,h in hall:
             print(key,*game((x,y,h+lecture['base_m'])),sep='\t',file=f)
+        for name,x,y,z in teaching.stops():
+            print(name,*game((x,y,z+teaching.plan.BASE)),sep='\t',file=f)
+    with (out/'aisles.tsv').open('w',encoding='ascii') as f:
+        for kind,n,j,*points in teaching.aisles():
+            row=[k for x,y,z in points for k in game((x,y,z+teaching.plan.BASE))]
+            print(kind,n,j,*row,sep='\t',file=f)

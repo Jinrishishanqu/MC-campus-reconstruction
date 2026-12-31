@@ -10,11 +10,29 @@ final class Rooms extends Walking {
         Map.entry("382863566","Second"), Map.entry("1029393709","EarthCourt"),
         Map.entry("382863608","FiveLobby"), Map.entry("383029265","EightLobby"),
         Map.entry("791601351","BookHall"), Map.entry("1029393708","GeoFoyer"),
-        Map.entry("382877671","ChemOldHall"), Map.entry("382863602","Foyer"));
+        Map.entry("382877671","ChemOldHall"), Map.entry("382863602","Foyer"),
+        Map.entry("382786880","TeachLobby"), Map.entry("382796822","TeachCourt"),
+        Map.entry("382796818","TeachSouth"), Map.entry("381902395","TeachCD"));
     static final String[][] legs={
         {"MineFront","MineEntry"},{"MineEntry","MineHall"},{"MineHall","MineStair"},
         {"MineStair","MineLanding"},{"MineLanding","MineUpper"},{"MineUpper","MineCorridor"},
-        {"MineCorridor","Mine218"},{"MineCorridor","Mine223"},{"PeachHall","PeachLounge"}};
+        {"MineCorridor","Mine218"},{"MineCorridor","Mine223"},{"PeachHall","PeachLounge"},
+        {"GateA","NorthA"},{"NorthA","TeachLobby"},{"TeachLobby","UpA1"},
+        {"UpA1","TurnA1"},{"TurnA1","TopA1"},{"TopA1","UpA2"},
+        {"UpA2","TurnA2"},{"TurnA2","TopA2"},{"TopA2","TeachAisle"},
+        {"TeachAisle","TeachRoom"},{"TeachAisle","A3Cross"},{"A3Cross","TeachAB"},
+        {"TeachAB","B3East"},{"B3East","TeachCourt"},{"TeachCourt","TeachBoard"},
+        {"TeachCourt","B3Main"},{"B3Main","B3South"},{"B3South","TeachBC"},
+        {"TeachBC","C3North"},{"C3North","TeachSouth"},{"TeachSouth","TeachSouthRoom"},
+        {"C3North","TopC2"},{"TopC2","TurnC2"},{"TurnC2","UpC2"},{"UpC2","C2South"},
+        {"C2South","TeachCD"},{"TeachCD","D2North"},{"D2North","TopD1"},
+        {"TopD1","TurnD1"},{"TurnD1","UpD1"},{"UpD1","D1North"},
+        {"D1North","TeachArcade"},{"TeachArcade","TeachLecture"},{"TeachArcade","D1Axis"},
+        {"D1Axis","D1South"},{"D1South","TeachExit"},{"TeachExit","D1Landing"},
+        {"D1Landing","Zhizhi"},{"D1Axis","D1East"},{"D1East","D1Bend0"},{"D1Bend0","D1Bend1"},
+        {"D1Bend1","D1Bend2"},{"D1Bend2","D1Bend3"},{"D1Bend3","D1Board"},
+        {"D1Board","TeachEast"},{"D1Bend3","D1Bend4"},{"D1Bend4","D1Front"},
+        {"D1Front","D1Podium"},{"D1Podium","TeachStage"}};
 
     static Visit route(Point a,Point b) {
         return paths(a,List.of(b),Bounds.around(List.of(a,b),10,2)).get(b);
@@ -56,6 +74,7 @@ final class Rooms extends Walking {
                 }
             }
         }
+        Classrooms.test(source,out,spots.get("TeachLobby"),blocked);
         var doorways=new HashMap<String,Set<Point>>();
         for(String s:Files.readAllLines(source.resolve("portals.tsv"))) {
             String[] a=s.split("\t");

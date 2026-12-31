@@ -26,17 +26,25 @@ def write_scene(src, out, views, instance):
     assert data['sha256'] == model.digest
     materials = assign(model,instance/(instance.name+'.jar'),out)
     from fittings import write_blueprints
+    import teaching
+    teaching.structures(model,ids,out)
+    teaching_ids={f'way/{v}' for v in teaching.plan.OWNER.values()}
+    classrooms={n['mesh'] for n in nodes if n['extras'].get('role')=='inside' and
+                n['extras'].get('parent_osm') in teaching_ids}
     replaced = write_blueprints(model, ids, materials, out)
     from access import waypoints
     waypoints(data,out,model)
     from landmarks import write as write_landmarks
     write_landmarks(model,ids,out)
+    from signboards import write as write_signs
+    omitted=write_signs(model,ids,out)
     roles = Counter(n['extras']['role'] for n in nodes)
     units = {(n['extras']['parent_osm'], n['extras']['storey']) for n in nodes
              if n['extras']['role']=='inside'}
     assert len(units) == len([u for u in data['levels'] if isinstance(u['storey'], int)])
     manifest = dict(source=model.digest, roles=roles, nodes=len(ids), floors=len(units),
-                    triangles=int(model.triangles[model.mesh_ids[ids]].sum()), materials=materials)
+                    triangles=int(model.triangles[model.mesh_ids[ids]].sum()), materials=materials,
+                    teaching_finishes=teaching.FINISH)
     (out/'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print({k:v for k,v in manifest.items() if k != 'materials'}, flush=True)
     # Only the instance transforms repeat. Vertex and index buffers are unique.
@@ -47,15 +55,20 @@ def write_scene(src, out, views, instance):
             b = s.encode('ascii')
             f.write(struct.pack('>H', len(b)) + b)
         number(len(model.meshes))
-        for mesh in model.meshes:
+        for mesh_id,mesh in enumerate(model.meshes):
             number(len(mesh))
-            for part in mesh:
+            for j,part in enumerate(mesh):
                 label(part.material)
-                label(materials[part.material])
+                block=materials[part.material]
+                label(teaching.FINISH.get(part.material,block) if mesh_id in classrooms else block)
                 number(len(part.positions))
                 f.write(part.positions.astype('>f4').tobytes())
-                number(len(part.indices))
-                f.write(part.indices.astype('>i4').tobytes())
+                # Only the actual glyph faces move into the display pass.
+                # Leave the backing, adjacent lamps and trim in the shell.
+                mask=omitted.get((mesh_id,j))
+                indices=part.indices if mask is None else part.indices[~mask]
+                number(len(indices))
+                f.write(indices.astype('>i4').tobytes())
         number(len(ids))
         for i,n in zip(ids,nodes):
             e = n['extras']
@@ -81,7 +94,13 @@ def write_scene(src, out, views, instance):
                 family='outdoorsteps'
             elif not family and role=='inside':
                 part=e.get('part','')
-                if e['parent_osm']=='way/218454589' and e.get('ceiling') and e['storey']<=4:
+                if e.get('gallery_rails') or (part=='折返梯与半层平台' and e['parent_osm'] in teaching_ids):
+                    family='gdpc_balustrade' if e.get('gallery_rails') else 'gdpc_return_stair'
+                elif part=='通高厅柱与玻璃幕墙':
+                    family='teachhall'
+                elif e['parent_osm'] in teaching_ids and e.get('ceiling'):
+                    family='classcap_'+str(teaching.ceiling(model,i,e))
+                elif e['parent_osm']=='way/218454589' and e.get('ceiling') and e['storey']<=4:
                     # Bound the lamp layer below the slab of the next floor.
                     ceiling=mine.LEVELS[max(0,e['storey'])]
                     limit=round(16+2*(mine.BASE+ceiling))-2

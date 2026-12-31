@@ -139,7 +139,7 @@ def stops():
         yield 'Turn'+kind+str(n),x,y-plan.RUN-.78,(z+t)/2
         yield 'Top'+kind+str(n),x-1.3,y+.81,t
     bridge=plan.BRIDGE
-    yield 'NorthA',58.25,-389.22,at('A',1)
+    yield 'AThreshold',58.25,-389.22,at('A',1)
     yield 'A3Cross',133.4,-403.52,bridge
     yield 'B3East',133.4,-462.06,bridge
     yield 'B3Main',80.,-462.06,bridge

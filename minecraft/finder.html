@@ -1,0 +1,33 @@
+<section id="finder">
+  <div class="section-title"><h2>从北门到教室</h2><span class="sub" id="atlasCount"></span></div>
+  <div class="panel floorGrid">
+    <div id="options">
+      <h3>选择目的地</h3>
+      <div class="wings" role="group" aria-label="选择教学楼座" id="wings"></div>
+      <div class="pickers">
+        <label>楼层<select id="level"></select></label>
+        <label>模型开间<select id="bay"></select></label>
+      </div>
+      <p class="sub">开间按模型编排，位置和座席为拟合。现场门牌与教室数量仍待核实。</p>
+      <div id="journey"><h3>步行路线</h3><p id="length"></p></div>
+      <div id="legs" role="group" aria-label="分段查看路线"></div>
+      <p class="sub" id="instructions" aria-live="polite"></p>
+      <div class="navLeg"><button id="goBegin">从北门出发</button><button id="backLeg" aria-label="上一段">←</button><button id="nextLeg" aria-label="下一段">→</button></div>
+    </div>
+    <div id="floorPanel">
+      <div class="bar maphead">
+        <h3 id="floorTitle"></h3><span class="sub number" id="floorY"></span>
+        <button id="expandFloor" aria-pressed="false">放大</button>
+      </div>
+      <div id="scrollFloor">
+        <div class="sheet" id="sheet">
+          <canvas id="floorImage" aria-hidden="true"></canvas>
+          <svg id="walkLine" aria-label="上北下南，点选教室圆点可设为目的地"></svg>
+        </div>
+      </div>
+      <div class="legend" id="legend"><span><b>↑</b> 北</span><span><i class="trail"></i>本段</span><span><i class="here"></i>起点</span><span><i class="end"></i>终点</span><span><i class="room"></i>选教室</span></div>
+      <div class="copyline"><div><h3 id="roomTitle"></h3><code id="roomCmd"></code></div><button id="copyRoom">复制传送命令</button></div>
+    </div>
+  </div>
+  <p class="sub" id="floorNote"></p>
+</section>

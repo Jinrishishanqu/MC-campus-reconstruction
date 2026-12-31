@@ -17,7 +17,7 @@ final class Rooms extends Walking {
         {"MineFront","MineEntry"},{"MineEntry","MineHall"},{"MineHall","MineStair"},
         {"MineStair","MineLanding"},{"MineLanding","MineUpper"},{"MineUpper","MineCorridor"},
         {"MineCorridor","Mine218"},{"MineCorridor","Mine223"},{"PeachHall","PeachLounge"},
-        {"GateA","NorthA"},{"NorthA","TeachLobby"},{"TeachLobby","UpA1"},
+        {"GateA","AThreshold"},{"AThreshold","TeachLobby"},{"TeachLobby","UpA1"},
         {"UpA1","TurnA1"},{"TurnA1","TopA1"},{"TopA1","UpA2"},
         {"UpA2","TurnA2"},{"TurnA2","TopA2"},{"TopA2","TeachAisle"},
         {"TeachAisle","TeachRoom"},{"TeachAisle","A3Cross"},{"A3Cross","TeachAB"},
@@ -43,7 +43,8 @@ final class Rooms extends Walking {
             double x=Double.parseDouble(a[1]),y=Double.parseDouble(a[2]),z=Double.parseDouble(a[3]);
             int[] pos=stand(x,y,z,1);
             if(pos==null || Math.abs(pos[1]-y)>.51)throw new IOException("Missing landing "+a[0]);
-            spots.put(a[0],new Point(pos[0],pos[1],pos[2]));
+            if (spots.putIfAbsent(a[0],new Point(pos[0],pos[1],pos[2]))!=null)
+                throw new IOException("Route key also used by a camera or another landing "+a[0]);
         }
         var groups=new LinkedHashMap<String,List<String>>();
         var levels=new HashMap<String,String>();

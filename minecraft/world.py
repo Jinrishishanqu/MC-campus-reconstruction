@@ -13,10 +13,15 @@ from anvil import nbt, long, num
 from palette import TINT, SKY
 
 VERSION = 5023
-FOLDER = 'CSU-26.3-NorthGate'
-NAME = '中南大学 · 三校区｜采矿楼北门 26.3'
-SPAWN = 'MineFront'
+FOLDER = 'CSU-26.3-Teaching'
+NAME = '中南大学 · 三校区｜潇湘教学楼 26.3'
+SPAWN = 'GateA'
 POINTS = {
+    'teaching': 'GateA', 'teaching_lobby': 'TeachLobby', 'teaching_a': 'TeachRoom',
+    'teaching_ab': 'TeachAB', 'teaching_b': 'TeachCourt', 'teaching_bc': 'TeachBC',
+    'teaching_c': 'TeachSouthRoom', 'teaching_cd': 'TeachCD', 'teaching_hall': 'TeachHall',
+    'teaching_d': 'TeachLecture', 'teaching_east': 'TeachEast', 'teaching_stage': 'TeachStage',
+    'teaching_exit': 'TeachExit', 'zhizhi': 'Zhizhi',
     'xiaoxiang': 'PortalD', 'lunan': 'Third', 'yuelushan': 'Gate', 'caikuang': 'MineFront',
     'caikuang_218': 'Mine218', 'caikuang_stair': 'MineStair', 'class101': 'Class101',
     'caikuang_223': 'Mine223', 'caikuang_court': 'MineCourt', 'taohua_lounge': 'PeachLounge',
@@ -24,7 +29,7 @@ POINTS = {
     'bashe': 'EightClub', 'library': 'Library', 'bookhall': 'BookHall',
     'gym': 'Match', 'pool': 'Lengths', 'museum': 'Preface', 'geology': 'Fossil',
     'auditorium': 'Audience', 'bridge': 'Bridge', 'taohua': 'PeachHall',
-    'dining': 'Meals', 'lecture': 'Roundtable', 'teaching': 'GateA',
+    'dining': 'Meals', 'lecture': 'Roundtable',
 }
 
 def level(spawn):
@@ -95,15 +100,18 @@ def create(base,views):
         'effects':TINT, 'temperature':.5, 'downfall':.5,
         'has_precipitation':False, 'carvers':[], 'features':[]
     },indent=2),encoding='ascii')
-    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 采矿楼北门版传送点与自然色',
+    (pack/'pack.mcmeta').write_text(json.dumps({'pack':{'description':'中南大学 · 潇湘教学楼版传送点与自然色',
         'min_format':121,'max_format':121}},ensure_ascii=False),encoding='utf8')
     guide=['# '+NAME,'','创造模式，双击空格飞行。按 T 输入下列命令可前往各处。传送点均在主世界。',
            '','存档自带 csu 数据包，提供传送命令和虚空生物群系的草色、树叶色、水色与天空色。保留数据包可维持配色。',
-           '','出生在岳麓山校区采矿楼北侧前坪。朝南看雕像和楼铭，绕过雕像进北门。'
-           '从门厅走折返楼梯上二层，沿东侧走廊可到 218 和 223 室。木门可右键开关。'
-           '用 `/function csu:caikuang_court` 到较低的西院看高差。',
-           '','纪念球外缘、楼铭、部分窗棂和会议室屏幕图形使用展示实体。'
-           '它们不阻挡行走，拆除附近方块后仍会保留。楼内房间布局及雕像细节有推定成分。',
+           '','## 从 A 座北门走到致知桥',
+           '','1. 出生在潇湘校区综合教学楼北侧。进 A 座，在门厅左手上楼到三层，向东走到 A–B 连廊。木门可右键开关。',
+           '2. 从 B 座三层庭院边走至采光井东侧，向南过 B–C 桁架连廊。沿 C 座外廊找楼梯，下至二层。',
+           '3. 从 C 座二层南侧过桥进 D 座。沿楼梯下一层，东侧环廊通往扇形阶梯教室。回到中轴，向南经过出口和坡道到致知桥。',
+           '','用 `/function csu:caikuang` 到岳麓山校区采矿楼北侧前坪。绕过雕像进北门，'
+           '从门厅走折返楼梯上二层，沿东侧走廊可到 218 和 223 室。',
+           '','楼铭、连廊斜撑、部分窗棂、屏幕图形和纪念球外缘使用展示实体。'
+           '它们不阻挡行走，拆除附近方块后仍会保留。教室分隔、座位布置和楼梯位置含推定。',
            '','每米两格，默认角色在这张图里约相当于 0.9 米高。可飞高一至两格观察陈设。',
            '','| 位置 | 游戏内命令 | 坐标及朝向 |','|---|---|---|']
     for alias,key in POINTS.items():

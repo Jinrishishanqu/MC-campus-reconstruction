@@ -1,6 +1,7 @@
 // Only the flat GLB layout validated in campus/preview.py is accepted.
 // Coordinates in project files are east, north, height. Three.js is Y-up.
 import * as T from './assets/three.js';
+import {roomVisibility} from './visibility.js';
 const skinFamily=name=>['academicwindow','outdoorunit','mineframe','dormbay'].includes(name);
 
 export const vec = ([x,y,z]) => new T.Vector3(x,z,-y);
@@ -351,7 +352,11 @@ export async function loadScene(scene,refresh){
         if(m.parts.length)obj.instanceMatrix=m.parts[0].instanceMatrix;
         obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
         obj.frustumCulled=false;
-      }else obj.matrix.copy(m.instances[0].matrix);
+      }else{
+        obj.matrix.copy(m.instances[0].matrix);
+        if(!geo.boundingBox)geo.computeBoundingBox();
+        obj.userData.bounds=geo.boundingBox.clone().applyMatrix4(obj.matrix);
+      }
       obj.matrixWorldNeedsUpdate=true;
       obj.userData.base=material;
       obj.castShadow=!material.transparent;
@@ -365,10 +370,16 @@ export async function loadScene(scene,refresh){
   const stream=quick?scheduler(quick,meshes,materials,install,refresh):null;
   const proxy=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),treeCount);
   const temp=new T.Matrix4(),shape=new T.Matrix4().makeScale(3.78,3.49,3.89).setPosition(0,6.01,0);
+  // The overview crowns have their own extent. A tree mesh may be more
+  // slender than its proxy, so use the actual proxy bounds in street views.
+  proxy.geometry.computeBoundingBox();
+  const crown=proxy.geometry.boundingBox.clone().applyMatrix4(shape);
+  for(const r of records)if(r.e.role==='trees')r.crown=crown.clone().applyMatrix4(r.matrix);
   const palette=['#4d713d','#628343','#718847','#506e49'].map(c=>new T.Color(c));
   proxy.frustumCulled=false;
   scene.add(proxy);
   const frustum=new T.Frustum(),vp=new T.Matrix4();
+  const background=roomVisibility(records,meshes);
   let lastClay=null,lastSport=null;
   const kit=records.filter(r=>r.e.deploy).map(r=>[r,r.matrix.clone()]);
   function update(camera,options){
@@ -387,6 +398,7 @@ export async function loadScene(scene,refresh){
         r.box.copy(b.box).applyMatrix4(matrix);
         if(b.instances.length===1)for(const obj of b.parts){
           obj.matrix.copy(matrix);
+          obj.userData.bounds.copy(obj.geometry.boundingBox).applyMatrix4(matrix);
           obj.matrixWorldNeedsUpdate=true;
         }
       }
@@ -404,6 +416,8 @@ export async function loadScene(scene,refresh){
       vp.elements[0]*=.74;vp.elements[5]*=.74;
     }
     frustum.setFromProjectionMatrix(vp.multiply(camera.matrixWorldInverse));
+    const street=camera.isPerspectiveCamera&&!cut&&typeof indoor?.storey!=='string';
+    background.update(vp,at,street,revision);
     const visible=r=>{
       const {e}=r;
       r.near=false;
@@ -429,6 +443,7 @@ export async function loadScene(scene,refresh){
         const a=r.matrix.elements;
         if(!meshes[r.mesh].parts.length||(at.x-a[12])**2+(at.z-a[14])**2>reach*reach){
           if(!meshes[r.mesh].parts.length&&reach>0&&(at.x-a[12])**2+(at.z-a[14])**2<=reach*reach)r.near=true;
+          if(street&&(!frustum.intersectsBox(r.crown)||background.hidden(r.crown)))return false;
           proxy.setMatrixAt(far,temp.multiplyMatrices(r.matrix,shape));
           proxy.setColorAt(far++,palette[r.mesh%4]);
           return false;
@@ -436,24 +451,29 @@ export async function loadScene(scene,refresh){
       }
       return true;
     };
-    function apply(batch,count){
+    function apply(batch,count,single=false){
       for(const obj of batch.parts){
         if(changed)obj.material=white?clay:obj.userData.base;
         obj.visible=count>0&&!(white&&obj.userData.base.transparent);
+        if(street&&single&&obj.visible){
+          const box=obj.userData.bounds;
+          // Retain off-screen casters around the observer.
+          if(box.distanceToPoint(at)>48&&(!frustum.intersectsBox(box)||background.hidden(box)))obj.visible=false;
+        }
         if(obj.isInstancedMesh)obj.count=count;
       }
     }
     for(const m of single){
       const r=m.instances[0];
       r.visible=visible(r);
-      apply(m,r.visible?1:0);
+      apply(m,r.visible?1:0,true);
     }
     for(const m of grouped){
       let n=0;
       const main=m.parts[0];
       for(const r of m.instances){
         r.visible=visible(r);
-        if(!r.visible||!frustum.intersectsBox(r.box))continue;
+        if(!r.visible||!frustum.intersectsBox(r.box)||background.hidden(r.box))continue;
         main?.setMatrixAt(n++,r.matrix);
       }
       if(n&&main)main.instanceMatrix.needsUpdate=true;

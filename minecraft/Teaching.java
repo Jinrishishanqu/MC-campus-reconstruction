@@ -71,7 +71,22 @@ final class Teaching extends Campus {
         Architecture.stat("stair_handrail_set");
     }
 
+    static void members(Path source) throws IOException {
+        // Shared posts occur in adjacent screen panels. Keep a single entity.
+        var placed=new java.util.HashSet<String>();
+        for(String row:Files.readAllLines(source.resolve("members.tsv"))) {
+            if(!placed.add(row))continue;
+            String[] p=row.split("\t");
+            double x=Double.parseDouble(p[2]),y=Double.parseDouble(p[3]),z=Double.parseDouble(p[4]);
+            double u=Double.parseDouble(p[5]),v=Double.parseDouble(p[6]),d=Double.parseDouble(p[7]);
+            if(p[0].equals("frame"))Trim.bar(x,y-v*.5,z,u,v,d,p[1]);
+            else Trim.line(x,y,z,u,v,d,Double.parseDouble(p[8]),p[1]);
+            Architecture.stat("front_"+p[0]);
+        }
+    }
+
     static void guards(Path source) throws IOException {
+        members(source);
         int clear=block("glass_pane"),bars=block("iron_bars");
         record Post(long x,int y,long z) {}
         var placed=new java.util.HashSet<Post>();
@@ -82,7 +97,8 @@ final class Teaching extends Campus {
             double dx=Double.parseDouble(p[3])-x,dz=Double.parseDouble(p[4])-z;
             int y=(int)round(Double.parseDouble(p[5]));
             double height=Double.parseDouble(p[6]),pitch=Double.parseDouble(p[7]);
-            boolean glass=p[0].equals("glass");
+            boolean glass=!p[0].equals("iron");
+            int pane=p[0].equals("balcony")?block("gray_stained_glass_pane"):clear;
             double length=hypot(dx,dz);
             // Visit every grid cell along the rail, including short returns
             // on radial bridges. Join the panes after both endpoints are in.
@@ -92,7 +108,7 @@ final class Teaching extends Campus {
                 int u=(int)floor(x+dx*i/steps),v=(int)floor(z+dz*i/steps);
                 for(int j=y;j<y+2;j++) {
                     if(u!=lastX && v!=lastZ && get(u,j,lastZ)==0)set(u,j,lastZ,bars);
-                    if(get(u,j,v)==0)set(u,j,v,glass?clear:bars);
+                    if(get(u,j,v)==0)set(u,j,v,glass?pane:bars);
                 }
                 lastX=u;lastZ=v;
             }

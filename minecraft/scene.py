@@ -38,6 +38,8 @@ def write_scene(src, out, views, instance):
     write_landmarks(model,ids,out)
     from signboards import write as write_signs
     omitted=write_signs(model,ids,out)
+    import teaching_fronts
+    teaching_fronts.write(model,ids,omitted,out)
     roles = Counter(n['extras']['role'] for n in nodes)
     units = {(n['extras']['parent_osm'], n['extras']['storey']) for n in nodes
              if n['extras']['role']=='inside'}

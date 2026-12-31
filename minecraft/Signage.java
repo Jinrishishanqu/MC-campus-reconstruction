@@ -37,7 +37,40 @@ final class Signage extends Campus {
     static final List<Mounted> signs=new ArrayList<>();
     static double number(String[] a,int i) { return Double.parseDouble(a[i]); }
 
+    static Map<Integer,Double> lectureWalls(Path source)throws IOException {
+        var mounts=new HashMap<Integer,Double>();
+        for(String row:Files.readAllLines(source.resolve("lecture-walls.tsv"))) {
+            var p=row.split("\t");
+            double w=number(p,5);
+            var wall=new Sign("XX","wall","",number(p,1),number(p,4),number(p,2),
+                              number(p,3),w+1.92,9.1,1.,"",0);
+            // All parts of the board, including the roll-up bar and double
+            // tracks, follow a single real plane even on the oblique bays.
+            double d=wall.standOff();
+            mounts.put(Integer.valueOf(p[0]),d+.55);
+            wall.draw(0,-1.44,d-.29,w+1.99,9.53,.61,"birch_planks");
+            wall.draw(0,3.35,d+.05,w+2.04,.20,.19,"waxed_exposed_copper");
+            for(int j=-9;j<=9;j++)
+                wall.draw(j*(w+1.71)/18,1.92,d+.049,.093,2.65,.116,"oak_planks");
+            wall.draw(0,-2.83,d+.12,w+.14,4.81,.15,"iron_block");
+            wall.draw(0,-2.83,d+.23,w-.09,4.55,.09,"warped_planks");
+            for(double h:new double[]{-.53,-2.81,-5.08})
+                wall.draw(0,h,d+.32,w+.16,.09,.14,"iron_block");
+            wall.draw(0,-2.83,d+.33,.1,4.57,.13,"iron_block");
+            wall.draw(0,-5.11,d+.43,w+.19,.11,.43,"polished_andesite");
+            wall.draw(0,2.19,d+.31,w*.93,.34,.42,"polished_andesite");
+            for(int s:new int[]{-1,1}) {
+                wall.draw(s*(w*.5+.46),-1.55,d+.23,.30,7.14,.198,"gray_concrete");
+                wall.draw(s*(w*.5+.56),.82,d+.44,.81,1.48,.72,"black_concrete");
+                wall.draw(s*(w*.5+.56),.73,d+.814,.62,1.11,.04,"gray_concrete");
+            }
+            Architecture.stat("lecture_wall");
+        }
+        return mounts;
+    }
+
     static void install(Path source,Path out)throws IOException {
+        var walls=lectureWalls(source);
         try(var input=Files.newBufferedReader(source.resolve("inscriptions.tsv"));
             var audit=Files.newBufferedWriter(out.resolve("signs.tsv"))) {
             audit.write("id\tcampus\tnode\tkind\ttext\tx\ty\tz\tradians\twidth\theight\toffset\tstrokes\n");
@@ -57,7 +90,7 @@ final class Signage extends Campus {
                 }
                 var sign=new Sign(a[1],a[3],a[4],number(a,5),number(a,6),number(a,7),
                     number(a,8),w,h,em,a[12],Integer.parseInt(a[13]));
-                double offset=sign.standOff();
+                double offset=screen?walls.get(Integer.valueOf(a[2])):sign.standOff();
                 signs.add(new Mounted(sign,offset));
                 double t=max(.035,min(.11,em*.053));
                 if(!screen) {

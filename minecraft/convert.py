@@ -48,7 +48,8 @@ def archive(result, output):
               'classrooms.tsv','class-paths.tsv','class-clearance.tsv','teaching-sections.tsv','signs.tsv',
               'underpass.tsv','windows.tsv','landings.tsv','detours.tsv','north.tsv','clearance.tsv','slices.tsv']:
         shutil.copyfile(result/k,output/k)
-    for k in ['manifest.json','materials.json','fittings.json','portals.tsv','landmarks.tsv','trusses.tsv','railings.tsv','teaching-levels.tsv']:
+    for k in ['manifest.json','materials.json','fittings.json','portals.tsv','landmarks.tsv','trusses.tsv','railings.tsv','teaching-levels.tsv',
+              'members.tsv','lecture-walls.tsv']:
         shutil.copyfile(result.parent/k,output/k)
 
 

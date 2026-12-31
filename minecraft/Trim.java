@@ -10,17 +10,25 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.storage.*;
 import net.minecraft.world.phys.*;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /** Small non-colliding details on physical Mining Building blocks. The
  * windows and desks are still usable when display entities are hidden. */
 final class Trim extends Campus {
-    record Bar(AABB box, int material) {}
+    // Box is the shape before rotation about its centre. Bounds determines
+    // culling, the block cells touched, and the home chunk of the entity.
+    record Bar(AABB box,int material,char axis,double angle,AABB bounds) {}
     static final Map<Long, List<Bar>> visible=new HashMap<>();
     static final List<Bar> bars=new ArrayList<>();
-    record Sheet(double x,double y,double z,boolean wide) {}
+    static int x0=Integer.MAX_VALUE,x1=Integer.MIN_VALUE,z0=x0,z1=x1;
+    static List<Bar> inCell(int x,int y,int z) {
+        if(x<x0 || x>x1 || z<z0 || z>z1)return null;
+        return visible.get(BlockPos.asLong(x,y,z));
+    }
+    record Sheet(double x,double y,double z,boolean wide,boolean pad) {}
     static final List<Sheet> sheets=new ArrayList<>();
-    static void paper(double[] v,int n) {
+    static void paper(double[] v,int n,boolean pad) {
         if(n%72!=0)throw new IllegalArgumentException("Expected six-sided paper meshes");
         for(int i=0;i<n;i+=72) {
             double x=0,y=0,z=0,x0=v[i],x1=x0,z0=v[i+2],z1=z0;
@@ -29,7 +37,7 @@ final class Trim extends Campus {
                 x0=Math.min(x0,v[j]);x1=Math.max(x1,v[j]);
                 z0=Math.min(z0,v[j+2]);z1=Math.max(z1,v[j+2]);
             }
-            sheets.add(new Sheet(x/24,y/24,z/24,x1-x0>z1-z0));
+            sheets.add(new Sheet(x/24,y/24,z/24,x1-x0>z1-z0,pad));
         }
     }
     static void desks() {
@@ -47,13 +55,30 @@ final class Trim extends Campus {
             }
             if(best==1.51) { Architecture.stat("sheet_skipped"); continue; }
             occupied.add(BlockPos.asLong(u,y,v));
-            bar(u+.5,y+.502,v+.5,paper.wide?.66:.48,.023,paper.wide?.48:.66,"white_concrete");
+            if(paper.pad)bar(u+.5,y+.502,v+.5,.90,.02,.82,"dark_prismarine");
+            bar(u+.5,y+(paper.pad?.524:.502),v+.5,paper.wide?.66:.48,.023,paper.wide?.48:.66,"white_concrete");
             Architecture.stat("sheet_placed");
         }
     }
     static void bar(double x,double y,double z,double w,double h,double d,String material) {
-        var a=new AABB(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2);
-        var b=new Bar(a,id(material));
+        var box=new AABB(x-w/2,y,z-d/2,x+w/2,y+h,z+d/2);
+        index(new Bar(box,id(material),'-',0,box));
+    }
+    static void line(double x,double y,double z,double dx,double dy,double dz,double t,String material) {
+        if((dx==0)==(dz==0))throw new IllegalArgumentException("Horizontal projection must be axial");
+        char axis=dz==0?'z':'x';
+        double len=Math.hypot(dx+dz,dy)+.012;
+        double angle=dz==0?Math.atan2(dy,dx):Math.atan2(-dy,dz);
+        double w=(dz==0?len:t)*.5,d=(dz==0?t:len)*.5,h=t*.5;
+        var box=new AABB(x-w,y-h,z-d,x+w,y+h,z+d);
+        double c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+        double u=dz==0?w*c+h*s:w, v=dz==0?d:d*c+h*s, r=h*c+len*.5*s;
+        index(new Bar(box,id(material),axis,angle,new AABB(x-u,y-r,z-v,x+u,y+r,z+v)));
+    }
+    static void index(Bar b) {
+        var a=b.bounds;
+        x0=Math.min(x0,(int)Math.floor(a.minX));x1=Math.max(x1,(int)Math.floor(a.maxX));
+        z0=Math.min(z0,(int)Math.floor(a.minZ));z1=Math.max(z1,(int)Math.floor(a.maxZ));
         bars.add(b);
         for(int i=(int)Math.floor(a.minX);i<a.maxX;i++)
         for(int j=(int)Math.floor(a.minY);j<a.maxY;j++)
@@ -77,8 +102,19 @@ final class Trim extends Campus {
     static CompoundTag tag(Bar b) {
         AABB a=b.box;
         CompoundTag e=new CompoundTag();
-        var pos=new Vec3(a.minX,a.minY,a.minZ);
+        var box=b.bounds;
+        var pos=new Vec3(box.minX,box.minY,box.minZ);
         var scale=new Vector3f((float)a.getXsize(),(float)a.getYsize(),(float)a.getZsize());
+        Quaternionf turn=switch(b.axis) {
+            case 'z' -> new Quaternionf().rotationZ((float)b.angle);
+            case 'x' -> new Quaternionf().rotationX((float)b.angle);
+            default -> null;
+        };
+        Vector3f shift=null;
+        if(turn!=null) {
+            shift=new Vector3f((float)box.getXsize(),(float)box.getYsize(),(float)box.getZsize());
+            shift.sub(turn.transform(new Vector3f(scale))).mul(.5f);
+        }
         e.putString("id","minecraft:block_display");
         e.store("Pos",Vec3.CODEC,pos);
         e.store("Motion",Vec3.CODEC,Vec3.ZERO);
@@ -86,22 +122,46 @@ final class Trim extends Campus {
         rot.add(FloatTag.valueOf(0));rot.add(FloatTag.valueOf(0));
         e.put("Rotation",rot);
         e.store("UUID",UUIDUtil.CODEC,UUID.nameUUIDFromBytes(("csu/mining/"+b).getBytes(StandardCharsets.UTF_8)));
-        e.store("transformation",Transformation.EXTENDED_CODEC,new Transformation(null,null,scale,null));
+        e.store("transformation",Transformation.EXTENDED_CODEC,new Transformation(shift,turn,scale,null));
         e.store("block_state",BlockState.CODEC,Architecture.base(b.material));
-        e.putFloat("view_range",.5f);
-        e.putFloat("width",2*Math.max(scale.x,scale.z)+.1f);
-        e.putFloat("height",scale.y+.1f);
+        boolean distant=switch(blocks.get(b.material)) {
+            case "black_concrete","gold_block" -> true;
+            default -> false;
+        };
+        e.putFloat("view_range",distant?1.35f:.8f);
+        e.putFloat("width",(float)(2*Math.max(box.getXsize(),box.getZsize())+.1));
+        e.putFloat("height",(float)box.getYsize()+.1f);
         return e;
+    }
+
+    // Check the serialized rotation and origin against the same bounds
+    // used for culling and ray intersections, including tilted strokes.
+    static void checkTransform(Bar b,Vec3 pos,Transformation transform)throws IOException {
+        var lo=new Vector3f(Float.POSITIVE_INFINITY);
+        var hi=new Vector3f(Float.NEGATIVE_INFINITY);
+        var matrix=transform.getMatrix();
+        for(int i=0;i<8;i++) {
+            var corner=new Vector3f(i&1,(i>>1)&1,i>>2);
+            matrix.transformPosition(corner);
+            lo.min(corner);hi.max(corner);
+        }
+        var q=b.bounds;
+        if(pos.add(lo.x,lo.y,lo.z).distanceTo(new Vec3(q.minX,q.minY,q.minZ))>1.e-4 ||
+           pos.add(hi.x,hi.y,hi.z).distanceTo(new Vec3(q.maxX,q.maxY,q.maxZ))>1.e-4)
+            throw new IOException("Misplaced displayed detail "+b);
     }
 
     static void write(Path out) throws IOException {
         var dir=out.resolve("world/dimensions/minecraft/overworld/entities");
         var info=new RegionStorageInfo("csu", Level.OVERWORLD,"entities");
         var chunks=new LinkedHashMap<ChunkPos,ListTag>();
+        var expected=new HashMap<UUID,Bar>();
         for(var bar:bars) {
-            AABB a=bar.box;
+            AABB a=bar.bounds;
             var key=new ChunkPos((int)Math.floor(a.minX)>>4,(int)Math.floor(a.minZ)>>4);
-            chunks.computeIfAbsent(key,c->new ListTag()).add(tag(bar));
+            var saved=tag(bar);
+            expected.put(saved.read("UUID",UUIDUtil.CODEC).orElseThrow(),bar);
+            chunks.computeIfAbsent(key,c->new ListTag()).add(saved);
         }
         try(var store=new RegionFileStorage(info,dir,false)) {
             for(var entry:chunks.entrySet()) {
@@ -120,13 +180,17 @@ final class Trim extends Campus {
                    !root.getList("Entities").orElseThrow().equals(entry.getValue())) throw new IOException("Bad display chunk");
                 for(var item:root.getList("Entities").orElseThrow()) {
                     var e=item.asCompound().orElseThrow();
-                    if(!seen.add(e.read("UUID",UUIDUtil.CODEC).orElseThrow()))throw new IOException("Duplicate display");
-                    e.read("Pos",Vec3.CODEC).orElseThrow();
-                    e.read("transformation",Transformation.EXTENDED_CODEC).orElseThrow();
-                    e.read("block_state",BlockState.CODEC).orElseThrow();
+                    var id=e.read("UUID",UUIDUtil.CODEC).orElseThrow();
+                    if(!seen.add(id))throw new IOException("Duplicate display");
+                    var bar=Objects.requireNonNull(expected.remove(id));
+                    checkTransform(bar,e.read("Pos",Vec3.CODEC).orElseThrow(),
+                            e.read("transformation",Transformation.EXTENDED_CODEC).orElseThrow());
+                    if(e.read("block_state",BlockState.CODEC).orElseThrow()!=Architecture.base(bar.material))
+                        throw new IOException("Display material changed");
                 }
             }
         }
+        if(!expected.isEmpty())throw new IOException("Missing details on readback");
         System.out.println("Verified "+seen.size()+" display records in "+chunks.size()+" entity chunks");
     }
 }

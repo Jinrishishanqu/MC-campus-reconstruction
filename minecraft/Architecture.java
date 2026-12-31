@@ -404,6 +404,7 @@ final class Architecture extends Campus {
         for(int i=0;i<blocks.size();i++)base(i);
         var furniture=assemble(source.resolve("fittings.bin"),out);
         Trim.desks();
+        Landmarks.apply(source,out);
         surfaces();
         Paving.gradeBreaks();
         for(var c:chunks)for(int s=0;s<24;s++) {
@@ -428,6 +429,7 @@ final class Architecture extends Campus {
             if(t instanceof CompoundTag)tags[k]=t;
         }
         furniture.verify();
+        Landmarks.verify();
         Paving.clearance(out);
         verify(out);
         System.out.println("Assemblies "+stats+"; "+blocks.size()+" materials, "+(size-256)+" additional states.");

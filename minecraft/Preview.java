@@ -14,20 +14,40 @@ final class Preview extends Campus {
     static final int[] rgb=new int[256];
     static final double[] alpha=new double[256];
     static final AABB[][] shapes=new AABB[65536][];
-    // Intersect the actual state geometry inside the current grid cell.
-    static double hit(AABB[] boxes,double x,double y,double z,double dx,double dy,double dz,
-                      double enter,double leave) {
-        double best=Double.POSITIVE_INFINITY,shade=0;
-        for(var q:boxes) {
+    // Find the closest real surface, even when several small display
+    // boxes and a block state occupy different parts of the same cell.
+    static final class Hit {
+        int material;
+        double best,shade;
+        void display(Trim.Bar bar,double x,double y,double z,double dx,double dy,double dz,
+                     double enter,double leave) {
+            var box=bar.box();
+            if(bar.axis()!='-') {
+                var mid=box.getCenter();
+                double c=cos(bar.angle()),s=sin(bar.angle());
+                double h=y-mid.y,t=dy;
+                if(bar.axis()=='z') {
+                    double u=x-mid.x;
+                    x=mid.x+c*u+s*h;y=mid.y+c*h-s*u;
+                    dy=c*t-s*dx;dx=c*dx+s*t;
+                } else {
+                    double v=z-mid.z;
+                    y=mid.y+c*h+s*v;z=mid.z+c*v-s*h;
+                    dy=c*t+s*dz;dz=c*dz-s*t;
+                }
+            }
+            test(box,bar.material(),x,y,z,dx,dy,dz,enter,leave);
+        }
+        void test(AABB q,int block,double x,double y,double z,double dx,double dy,double dz,
+                  double enter,double leave) {
             double ax=((dx>=0?q.minX:q.maxX)-x)/dx, bx=((dx>=0?q.maxX:q.minX)-x)/dx;
             double ay=((dy>=0?q.minY:q.maxY)-y)/dy, by=((dy>=0?q.maxY:q.minY)-y)/dy;
             double az=((dz>=0?q.minZ:q.maxZ)-z)/dz, bz=((dz>=0?q.maxZ:q.minZ)-z)/dz;
             double near=max(ax,max(ay,az)),far=min(bx,min(by,bz));
-            if(near>=best || max(enter,near)>min(leave,far)+1.e-8)continue;
-            best=near;
+            if(near>=best || max(enter,near)>min(leave,far)+1.e-8)return;
+            best=near;material=block;
             shade=near==ay?(dy>0?.6:1):near==ax?(dx>0?.79:.67):(dz>0?.71:.87);
         }
-        return shade;
     }
     static int sample(double x,double y,double z,double dx,double dy,double dz) {
         int a=(int)floor(x),b=(int)floor(y),c=(int)floor(z);
@@ -36,17 +56,18 @@ final class Preview extends Campus {
         double xx=(dx>0?a+1-x:x-a)*ax, yy=(dy>0?b+1-y:y-b)*ay, zz=(dz>0?c+1-z:z-c)*az;
         double f=1,t=0,r=0,g=0,blue=0,transmit=1;
         int previous=0;
+        Hit hit=new Hit();
         for(int i=0;i<1250;i++) {
             int k=get(a,b,c);
-            if(k!=0 && shapes[k]!=null) {
-                int s=Architecture.exact(a,b,c);
-                f=hit(shapes[s],x-a,y-b,z-c,dx,dy,dz,t,min(xx,min(yy,zz)));
-                if(f==0)k=0;
-                var trim=Trim.visible.get(BlockPos.asLong(a,b,c));
-                if(trim!=null)for(var bar:trim) {
-                    double metal=hit(new AABB[]{bar.box()},x,y,z,dx,dy,dz,t,min(xx,min(yy,zz)));
-                    if(metal!=0) {k=bar.material(); f=metal; break;}
-                }
+            var trim=Trim.inCell(a,b,c);
+            if((k==0 && trim!=null) || (k!=0 && shapes[k]!=null)) {
+                double leave=min(xx,min(yy,zz));
+                hit.best=Double.POSITIVE_INFINITY;hit.material=0;
+                if(k!=0)for(var box:shapes[Architecture.exact(a,b,c)])
+                    hit.test(box,k,x-a,y-b,z-c,dx,dy,dz,t,leave);
+                if(trim!=null)for(var bar:trim)
+                    hit.display(bar,x,y,z,dx,dy,dz,t,leave);
+                k=hit.material;f=hit.shade;
             }
             if(k!=0 && previous!=k) {
                 int col=rgb[k];
@@ -101,12 +122,31 @@ final class Preview extends Campus {
         view(dir,"Lunan",-1154,101,-1342,-146,26,1440,810,950);
         view(dir,"Mining",-2097,119,-2912,36,19,1440,810,990);
         view(dir,"Courts",-1510,204,-26,-118,35,1200,675,775);
-        view(dir,"MineWindow",-2089,83,-2860,23,0,960,540,640);
+        view(dir,"MineWindow",-2135,86,-2847,29,0,960,540,720);
+        var globe=Landmarks.globe;
+        view(dir,"MineOrb",globe.midX()+6.25,72,globe.midZ()-13.75,24,0,960,720,697);
+        view(dir,"MineSign",Landmarks.signX+3,Landmarks.inscription.midY()-.4,
+                Landmarks.signZ-10,17,-2,960,720,840);
+        var centre=Landmarks.arches.get(1);
+        view(dir,"MineCrown",centre.midX()+2,centre.midY()-1,
+                centre.midZ()-19,6,-3,960,540,800);
+        // Matched cameras for the side-by-side comparison use the Blender
+        // source's 36 mm sensor width, distinct from a player's actual eye.
+        for(String s:Files.readAllLines(source.resolve("views.tsv"))) {
+            String[] p=s.split("\t");
+            if(!Set.of("MineFront","MineApproach","MineCourt","MineRoof","MineEntry","MineHall",
+                       "MineStair","Mine218","Mine223","MineLab","PeachLounge").contains(p[0]))continue;
+            double x=SCALE*Double.parseDouble(p[1]),y=height(Double.parseDouble(p[3])),z=-SCALE*Double.parseDouble(p[2]);
+            double dx=SCALE*Double.parseDouble(p[4])-x,dz=-SCALE*Double.parseDouble(p[5])-z;
+            double dy=height(Double.parseDouble(p[6]))-y;
+            view(dir,"Model"+p[0],x,y,z,toDegrees(atan2(-dx,dz)),
+                    toDegrees(atan2(-dy,hypot(dx,dz))),1280,768,1280*Double.parseDouble(p[7])/36.);
+        }
         for(String s:Files.readAllLines(out.resolve("spots.tsv"))) {
             String[] p=s.split("\t");
             if(Set.of("FiveClub","PortalD","EightClub","Match","ChemOldHall","MineHall","Gate",
                       "Class101","Reading","Mine218","BookRows","MineFront","MineCourt",
-                      "MineStair","MineCorridor","Mine223","PeachLounge").contains(p[0]))
+                      "MineStair","MineCorridor","Mine223","MineEntry","MineApproach","PeachLounge").contains(p[0]))
                 view(dir,p[0],Double.parseDouble(p[1])+.5,Double.parseDouble(p[2])+1.62,
                         Double.parseDouble(p[3])+.5,Double.parseDouble(p[4]),Double.parseDouble(p[5]),960,540,520);
         }

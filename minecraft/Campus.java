@@ -107,7 +107,7 @@ public class Campus {
         if (family.equals("deck") && (name.equals("paver") || name.equals("road")))p=Paving.DECK;
         if (role.equals("underpass") && name.equals("road")) { mode=TUNNEL; p=Paving.UNDER; }
         if (role.equals("inside") && switch(family) {
-            case "","flight","tribune","garage","entry","minelecture","meeting","auditorium" -> true;
+            case "","flight","tribune","garage","entry","minelecture","meeting","minereport","auditorium" -> true;
             default -> false;
         }) mode=INTERIOR;
         if (family.equals("garage") && name.equals("parkfloor")) p=111;
@@ -259,6 +259,11 @@ public class Campus {
                 for (int l=0;l<12;l++) m[l]=in.readDouble();
                 boolean fitted=family.startsWith("gdpc_");
                 if (fitted) family=family.substring(5);
+                if(family.equals("mineletters"))continue; // raised strokes from landmarks.tsv
+                boolean report=family.equals("minereport");
+                boolean cove=family.startsWith("cove");
+                int cap=cove ? Integer.parseInt(family.substring(4)) :
+                        family.startsWith("litcap_") ? Integer.parseInt(family.substring(7)) : 0;
                 if (fitted && !Details.window(family)) continue;
                 if(family.equals("light")) {
                     lamp(mesh,m);
@@ -266,7 +271,7 @@ public class Campus {
                     continue;
                 }
                 double base=height(m[7]);
-                if(family.equals("clubtable") || family.equals("meeting")) {
+                if(family.equals("clubtable") || family.equals("meeting") || report) {
                     // These meshes use building-local coordinates, with feet
                     // on the room floor, unlike normal floor-local instances.
                     double lowest=Double.POSITIVE_INFINITY;
@@ -277,10 +282,17 @@ public class Campus {
                 boolean window=Details.window(family);
                 if(window)details.windows++;
                 for (Part part:mesh) {
+                    if(part.key.equals("spheremetal"))continue; // fitted core and curved surface
+                    if(report && switch(part.key) {
+                        case "frameblack","minescreen","geolight","geosky" -> true;
+                        default -> false;
+                    }) continue; // screen and elevation curves in Landmarks
                     if(fitted && (part.block.endsWith("glass") || family.equals("mineframe") ||
                             (family.equals("academicwindow") && !(part.key.equals("linen") || part.key.equals("alcove")))))
                         continue;
                     Paint mat=material(role,family,part.key,part.block);
+                    boolean lit=cap!=0 && mat.code>>8==155;
+                    if(cove && part.key.equals("striplight"))mat=new Paint(mat.code,NORMAL,false);
                     if(window)mat=new Paint(mat.code,WINDOW,false);
                     String top=Details.tabletop(family,part.key);
                     Paint slab=top==null?null:new Paint((132<<8)|id(top),NORMAL,false);
@@ -290,12 +302,15 @@ public class Campus {
                         double x=a[j],y=a[j+1],z=a[j+2];
                         world[j]=SCALE*(m[0]*x+m[1]*y+m[2]*z+m[3]);
                         world[j+1]=height(m[4]*x+m[5]*y+m[6]*z+m[7]);
+                        // A strip lamp is a single plane of light. Vertical
+                        // faces on a 2 cm strip must never reach the next room.
+                        if(cove || lit)world[j+1]=cove?cap+1.:min(world[j+1],cap+.9);
                         world[j+2]=SCALE*(m[8]*x+m[9]*y+m[10]*z+m[11]);
                     }
                     // A sheet of paper sampled as a full cube can displace a
                     // complete desk. Snap it back to a real fitted tabletop.
-                    if((family.equals("minelecture") || family.equals("meeting")) && part.key.equals("paper")) {
-                        Trim.paper(world,a.length);
+                    if((family.equals("minelecture") || family.equals("meeting") || report) && part.key.equals("paper")) {
+                        Trim.paper(world,a.length,report);
                         continue;
                     }
                     int[] idx=part.index;

@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'campus'))
 from model import Model
 from palette import assign
+from interiors import mining_plan as mine
+from interiors import taohua_plan as peach
 
 
 def write_scene(src, out, views, instance):
@@ -27,6 +29,8 @@ def write_scene(src, out, views, instance):
     replaced = write_blueprints(model, ids, materials, out)
     from access import waypoints
     waypoints(data,out,model)
+    from landmarks import write as write_landmarks
+    write_landmarks(model,ids,out)
     roles = Counter(n['extras']['role'] for n in nodes)
     units = {(n['extras']['parent_osm'], n['extras']['storey']) for n in nodes
              if n['extras']['role']=='inside'}
@@ -63,6 +67,8 @@ def write_scene(src, out, views, instance):
             family=e.get('family','')
             if i in replaced:
                 family = 'gdpc_'+family
+            elif e.get('parent_osm')=='way/218454589' and '竖字与楼铭' in e.get('part',''):
+                family='mineletters'
             elif e.get('west_road') and not family:
                 family='crosswalk'
             elif e.get('bridge_key'):
@@ -75,9 +81,18 @@ def write_scene(src, out, views, instance):
                 family='outdoorsteps'
             elif not family and role=='inside':
                 part=e.get('part','')
-                if e['parent_osm']=='way/218454589' and e.get('number')=='224':
+                if e['parent_osm']=='way/218454589' and e.get('ceiling') and e['storey']<=4:
+                    # Bound the lamp layer below the slab of the next floor.
+                    ceiling=mine.LEVELS[max(0,e['storey'])]
+                    limit=round(16+2*(mine.BASE+ceiling))-2
+                    family=('cove' if part.startswith(('218 ·','223 ·')) else 'litcap_')+str(limit)
+                elif e['parent_osm']==f'way/{peach.OWNER}' and e.get('ceiling') and e['storey']<len(peach.FLOOR):
+                    family='litcap_'+str(round(16+2*(peach.BASE+peach.FLOOR[e['storey']]))-2)
+                elif e['parent_osm']=='way/218454589' and e.get('number') in ('218','223'):
+                    family='minereport'
+                elif e['parent_osm']=='way/218454589' and e.get('number')=='224':
                     family='minelecture'
-                elif e['parent_osm']=='way/218454589' and e.get('number') in ('217','222','223','接待室'):
+                elif e['parent_osm']=='way/218454589' and e.get('number') in ('217','222','接待室'):
                     family='meeting'
                 elif '地下车库 · 前场直坡' in part:
                     family='garage'
@@ -99,9 +114,9 @@ def write_scene(src, out, views, instance):
             label(family)
             f.write(np.column_stack((model.linear[i], model.offset[i])).astype('>f8').tobytes())
     with (out/'views.tsv').open('w', encoding='ascii') as f:
-        for key, (_,eye,target,_) in data['street'].items():
+        for key, (_,eye,target,lens) in data['street'].items():
             if not key.startswith(('MineT30','Sample')):
-                print(key,*eye,*target,sep='\t',file=f)
+                print(key,*eye,*target,lens,sep='\t',file=f)
     with (out/'routes.tsv').open('w', encoding='ascii') as f:
         for route in data['routes']:
             for _,x,y,z in route['points']:

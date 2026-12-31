@@ -8,10 +8,9 @@ import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from scene import ROOT, write_scene
-from world import VERSION, create
+from world import VERSION, FOLDER, create
 
 HERE = Path(__file__).resolve().parent
-FOLDER = 'CSU-26.3-NorthGate'
 
 
 def classpath(instance):
@@ -46,7 +45,7 @@ def archive(result, output):
     shutil.copyfile(world/'校园导览.md',output/'校园导览.md')
     for k in ['blocks.tsv','routes.tsv','walks.tsv','miss.tsv','states.tsv','assembly.tsv','details.tsv','spots.tsv',
               'rooms.tsv','itinerary.tsv','footsteps.tsv','profiles.tsv','risers.tsv','room-risers.tsv','furniture.tsv',
-              'underpass.tsv','windows.tsv','landings.tsv','detours.tsv','north.tsv']:
+              'underpass.tsv','windows.tsv','landings.tsv','detours.tsv','north.tsv','clearance.tsv','slices.tsv']:
         shutil.copyfile(result/k,output/k)
     for k in ['manifest.json','materials.json','fittings.json','portals.tsv','landmarks.tsv']:
         shutil.copyfile(result.parent/k,output/k)
@@ -69,8 +68,10 @@ def build(args):
                     *map(str,sorted(HERE.glob('*.java')))],cwd=work,check=True)
     subprocess.run([java,'-Xmx8G','-cp','.'+os.pathsep+cp, 'Campus','.',result.name],cwd=work,check=True)
     create(result,json.loads(views.read_bytes()))
-    subprocess.run([java,'-Xmx4G','-cp','.'+os.pathsep+cp,'Check',result.name],cwd=work,check=True)
+    subprocess.run([java,'-Xmx4G','-cp','.'+os.pathsep+cp,'Check',result.name,'--audit'],cwd=work,check=True)
     archive(result,output)
+    from review import find_renders, publish
+    publish(output,find_renders(args.glb.resolve().parent, json.loads((work/'manifest.json').read_bytes())['source']))
 
 
 if __name__=='__main__':

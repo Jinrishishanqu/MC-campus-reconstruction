@@ -28,7 +28,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.zip.InflaterInputStream;
 
-/** Read only. Use the actual 26.3 codecs, command compiler and chunk parser. */
+/** Open the world read-only. Optional audit tables go outside the save. */
 public class Check {
     static final LevelHeightAccessor height=LevelHeightAccessor.create(-64,384);
     static final LongAdder chunks=new LongAdder();
@@ -37,6 +37,7 @@ public class Check {
     static final Set<String> verified=ConcurrentHashMap.newKeySet();
     static final Map<Long,List<Landing>> landings=new HashMap<>();
     static PalettedContainerFactory factory;
+    static PassageAudit audit;
     static long key(int x,int z) {return ((long)x<<32)|(z&0xffffffffL);}
     static void require(boolean ok,Object reason) {
         if(!ok) throw new IllegalStateException(reason.toString());
@@ -192,6 +193,7 @@ public class Check {
             if (targets!=null) for(var t:targets)t.check(parts);
             var probes=Stored.requested.get(key(x,z));
             if(probes!=null)for(var p:probes)p.check(parts);
+            if(audit!=null)audit.capture(x,z,parts);
             chunks.increment();
         }
         require(used.cardinality()*4096==buf.length,path);
@@ -199,11 +201,15 @@ public class Check {
         for(int k=0;k<histogram.length;k++) if(histogram[k]!=0)counts[k].add(histogram[k]);
     }
     public static void main(String[] args) throws Exception {
+        require(args.length==1 || (args.length==2 && Set.of("--audit","sample","--sample").contains(args[1])),
+                "Usage: Check result [--audit | --sample]");
         Path base=Path.of(args[0]),world=base.resolve("world");
-        boolean sample=args.length>1;
+        boolean report=args.length>1 && args[1].equals("--audit");
+        boolean sample=args.length>1 && !report;
         for(int k=0;k<counts.length;k++) counts[k]=new LongAdder();
         initialise(world);
         if(!sample)Stored.plan(base);
+        if(report)audit=new PassageAudit(base);
         try(var files=Files.list(world.resolve("dimensions/minecraft/overworld/region"));
             var queue=Executors.newFixedThreadPool(5)) {
             List<Future<?>> jobs=new ArrayList<>();
@@ -234,6 +240,7 @@ public class Check {
                 require(block!=Blocks.AIR && counts[idx].sum()==Long.parseLong(p[1]),row+" decoded "+counts[idx]);
             }
         }
+        if(audit!=null)audit.finish(base);
         System.out.println("Verified "+chunks+" native chunks and "+verified.size()+" landings.");
     }
 }

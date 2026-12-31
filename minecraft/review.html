@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>采矿楼北门 · 中南大学复原对照</title>
+<style>
+:root{--ink:#1b2e32;--muted:#586965;--line:#d9ded7;--brick:#9a432f;--teal:#10645d;--white:#fffefa;--navy:#192f35;--soft:#e5efeb;--sand:#f4f3ed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sand);font:15px/1.58 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink)}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button{border:0;border-radius:7px;background:transparent;padding:7px 12px}
+button:hover{background:#e2ebe5}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c77723;outline-offset:2px}
+button[aria-pressed=true]{background:var(--navy);color:white}
+button:disabled{opacity:.43;cursor:default}h1,h2,h3,p,figure{margin:0}
+h1{font:700 clamp(25px,2.4vw,38px)/1.24 "Songti SC","SimSun",serif;letter-spacing:.04em}
+h2{font-size:20px;line-height:1.4}h3{font-size:16px}
+small,.sub,figcaption{font-size:13px;color:var(--muted)}
+code,.number{font-family:Consolas,ui-monospace,monospace;font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere}a{color:var(--teal)}[hidden]{display:none!important}
+header{background:var(--navy);color:white}.wrap,main,footer{width:min(1500px,94%);margin:auto}
+.wrap,.bar,.section-title,.title,.copyline,.swatches{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wrap{min-height:64px;font-size:16px;letter-spacing:.06em}.wrap a{color:#e5ede4;text-decoration:none;font-size:14px}.wrap a:hover{text-decoration:underline}
+.logo{display:flex;align-items:center;gap:13px;font-weight:600}.logo svg{width:34px;height:32px}
+.version{font:13px Consolas,monospace;color:#dae8e0;letter-spacing:0}
+header nav{display:flex;gap:24px;align-items:center}
+main{padding:24px 0 36px}
+.title{margin-bottom:16px;align-items:end}.title p{color:var(--brick);font-size:13px;letter-spacing:.1em;margin-bottom:6px}
+.tabs{display:flex;gap:3px;padding:4px;border-radius:10px;border:1px solid var(--line);background:var(--white);font-size:14px}
+.tabs button{flex:1 0 auto}
+.board{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(345px,1fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);background:var(--white);border-radius:14px;overflow:hidden}
+figure.panel{box-shadow:0 5px 15px #26352f08}
+#frame{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:5/3;--split:50%;background:#192f35}
+#frame img{display:block;width:100%;height:100%;position:absolute;object-fit:fill;inset:0;user-select:none;pointer-events:none}
+#frame.eye img{object-fit:contain}
+#source{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#range{position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+#frame:focus-within{outline:4px solid #ffda8c;outline-offset:-5px}
+#handle{position:absolute;top:0;bottom:0;background:white;width:2px;left:var(--split);transform:translateX(-50%);pointer-events:none;box-shadow:0 0 5px #09252790}
+#handle:after{content:"‹   ›";font:bold 21px/36px "Segoe UI",sans-serif;text-align:center;white-space:pre;position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);border-radius:50%;width:36px;background:#fffffff5;color:#233e40;box-shadow:0 1px 8px #112d35aa}
+.tag{position:absolute;top:13px;background:#14262be8;color:white;font-size:12px;padding:5px 10px;border-radius:5px;pointer-events:none}
+.tag.left{left:14px}.tag.right{right:14px}#frame:not(.split) #source{clip-path:none}
+figure figcaption{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px}
+.arrows{flex-shrink:0;display:flex;align-items:center;gap:6px}.arrows button{border:1px solid var(--line);font-size:18px;color:var(--ink);line-height:1.25}
+#note{color:var(--ink);font-size:14px}
+.copyline{background:#f6f8f4;min-height:54px;padding:9px 16px;gap:10px;border-top:1px solid var(--line)}
+.copyline code{color:#174e4a;font-size:14px}.copyline button,.copy{background:#dfeee7;color:#154f47;white-space:nowrap;font-size:13px}
+.copyline button:hover,.copy:hover{background:#c5dfd1}
+#position{margin-left:auto}
+#info{padding:9px 3px 0}aside{display:grid;gap:14px;min-width:0}
+.inset{padding:16px 18px}#views{display:grid;grid-template-columns:1fr 1fr;gap:5px 7px;margin-top:12px}
+#views button{display:flex;align-items:center;gap:8px;text-align:left;line-height:1.4;padding:9px 8px;font-size:14px;background:#f3f5f1}
+#views button:hover{background:#e5ece6}#views button[aria-pressed=true]{background:var(--brick)}
+#views span{opacity:.72;font-size:12px}
+.maphead{padding:15px 17px 10px}.maphead button{padding:3px 8px;font-size:13px}
+#plan{width:100%;display:block;color:#203833;background:#f3f6ef}
+#plan text{fill:currentColor;font-weight:600;font-size:28px;paint-order:stroke;stroke:#f3f6ef;stroke-width:7px;stroke-linejoin:round}
+#plan .pin{cursor:pointer}#plan .pin:hover text,#plan .pin:focus text,#plan .pin.selected text{fill:#a33624}
+#plan .pin.selected circle{stroke:#c05834;stroke-width:6px;fill:#fffbeb}
+#plan .dim{display:none}
+#plan .pin:focus{outline:none}#plan .pin:focus text{stroke:#ffe3b3}
+.swatches{font-size:13px;padding:10px 15px 12px;flex-wrap:wrap;gap:7px;color:var(--muted)}
+.swatches i{display:inline-block;height:4px;width:18px;border-radius:2px;background:#ad4e33;vertical-align:middle;margin-right:6px}.swatches .green{background:#00746b}
+.section-title{margin:32px 0 14px;align-items:baseline;flex-wrap:wrap}
+#details{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+#details button{display:block;text-align:left;min-width:0;border:1px solid var(--line);padding:0;overflow:hidden;background:var(--white);border-radius:11px}
+#details button:hover{box-shadow:0 3px 12px #213c3222}
+#details span{display:flex;justify-content:space-between;padding:9px 13px;font-size:14px}
+#details img{display:block;width:100%;aspect-ratio:1.55;object-fit:cover}
+dialog{max-width:min(98vw,1080px);border:none;background:var(--white);color:inherit;border-radius:12px;padding:12px}dialog::backdrop{background:#0a2026c9}
+dialog img{display:block;max-height:80vh;max-width:100%}dialog .bar{margin:0 0 8px 5px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:21px 0}
+.metrics div{padding:0 24px;border-right:1px solid var(--line)}
+.metrics div:last-child{border:0}
+.metrics strong{display:block;font:600 28px/1.4 Consolas,monospace;color:var(--teal);letter-spacing:-.05em}
+.metrics span{font-size:14px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.notes p{margin-top:9px;font-size:14px;color:#425550}.notes h3{color:var(--brick)}
+details.panel{margin-top:12px}
+summary{cursor:pointer;font-weight:600;padding:15px 18px}
+summary:hover{background:#f0f4ed}details .body{padding:0 18px 18px}
+details p{margin:8px 0 12px;font-size:14px}.filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;margin-bottom:10px}
+select{border-radius:7px;border:1px solid #b6c4bf;padding:6px;background:var(--white)}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--teal);background:#ecf1eb}td,th{padding:9px 12px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right}th:last-child{text-align:right}
+td.warn{color:var(--brick)}td.pass{color:var(--teal)}#rows td:nth-child(n+3),#rows th:nth-child(n+3){text-align:right}
+#rows th:nth-child(2){width:38%}.links{display:grid;grid-template-columns:1fr 1fr;column-gap:40px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;font-size:14px;border-bottom:1px solid var(--line)}.line code{display:block;color:var(--muted);font-size:13px}
+footer{padding:18px 0 38px;border-top:1px solid #c9cfc6;color:var(--muted);font-size:13px}
+footer code{font-size:12px}#savehash{margin-top:6px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#133d39;color:white;padding:9px 16px;border-radius:10px;font-size:14px;box-shadow:0 1px 9px #1234}
+@media(max-width:1150px){.wrap,main,footer{width:96%}.board{gap:12px}.inset{padding:13px}#views button{font-size:13px}.copyline{flex-wrap:wrap}#position{display:none}}
+@media(max-width:960px){.wrap,main,footer{width:93%}.board{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr;align-items:start}#views{gap:4px;margin-top:8px}#views button{padding:7px}.metrics div{padding:0 12px}.title{flex-wrap:wrap}#details{gap:8px}.version{display:none}}
+@media(max-width:740px){main{padding-top:17px}.wrap{min-height:53px}header nav{gap:14px}header nav a:first-child{display:none}.logo{font-size:14px;gap:8px}.logo svg{width:28px}header .wrap a{font-size:13px}
+.title{margin-bottom:11px;gap:12px}.title p{font-size:12px}.tabs{width:100%;font-size:13px}.tabs button{padding:7px 4px}
+aside{grid-template-columns:1fr}#views{grid-template-columns:repeat(3,1fr);gap:5px}#views button{justify-content:center;text-align:center;padding:10px 0}#views span{display:none}
+#details{grid-template-columns:repeat(2,1fr)}#details span{padding:8px 10px}.section-title{margin:22px 0 10px;gap:6px}
+.notes,.links{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr;row-gap:18px;padding:15px 0}.metrics div:nth-child(2){border:none}.metrics strong{font-size:25px}.metrics span{font-size:13px}
+figure figcaption{gap:8px;flex-wrap:wrap;padding:10px 12px}.arrows{flex-grow:1;justify-content:space-between}.arrows button{min-width:50px}
+.copyline{padding:9px 12px;flex-wrap:nowrap;gap:5px}.copyline code{font-size:13px}.copyline button{padding:9px}
+details .body{padding:0 11px 13px}th,td{padding:8px 4px;font-size:12px}#rows th:nth-child(2){width:auto}
+#rows th:nth-child(3),#rows td:nth-child(3){display:none}
+h2{font-size:18px}#frame .tag{font-size:11px;top:8px;padding:3px 7px}.tag.left{left:8px}.tag.right{right:8px}
+#handle:after{width:29px;font-size:16px;line-height:29px}.line{font-size:13px}.line code{font-size:12px}}
+@media(max-width:390px){#views button,.tabs,.copyline button{font-size:12px}#views button{padding:10px 1px}.maphead{padding:12px 10px}.wrap nav{gap:9px}.swatches{font-size:12px}.metrics div{padding:0 9px}.metrics span{font-size:12px}.metrics strong{font-size:22px}}
+.maphead{gap:5px}.maphead button{min-height:30px}#enlarge{margin-left:auto;background:#e6efea;color:#184f48}
+#planbox{overflow-x:auto}#mapcard{width:100%}
+#cutkey{padding:0 15px 13px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;font-size:13px;color:#425550}
+#cutkey i{display:inline-block;width:10px;height:10px;vertical-align:baseline;margin-right:4px}
+#cutstatus{width:100%;font-size:12px}#planModal{width:min(95vw,156vh);max-width:1500px;max-height:96vh;padding:0}
+#planModal .maphead{padding:14px 16px}#planModal .maphead button{font-size:15px;padding:6px 13px}
+#planModal #plan{min-width:835px}#planModal .panel{border:0}
+#plan.cut #trails polyline{stroke-width:4.2}
+#plan.cut #marks circle{r:6}
+#plan.cut #marks text{font-size:26px}
+#plan.cut #marks .pin[data-key="MineLab"] text{font-size:24px}
+#plan.cut #marks .pin[data-key="MineLab"] path{stroke-width:3.5}
+#plan.cut #marks .pin[data-key="MineEntry"] circle{fill:none;stroke:#98452f}
+#toast{pointer-events:none}
+@media(max-width:560px){#planModal .maphead button{padding:6px;font-size:13px}.maphead{gap:3px}#planModal .maphead{padding:10px}.maphead button{padding:4px 6px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="logo"><svg viewBox="0 0 38 32" fill="none" stroke="#f0d6b2" stroke-width="1.7" aria-hidden="true"><path d="M1 30H37M3 27V8L19 2 35 8V27M9 27V15a3 3 0 0 1 6 0V27M17 27V13a3 3 0 0 1 6 0V27M25 27V15a3 3 0 0 1 6 0V27"/></svg>中南大学校园复原 <span class="version" id="version"></span></div>
+<nav><a href="#detail">构件近景</a><a href="#checks">查看验收</a><a href="#travel">传送点</a></nav>
+</div></header>
+<main>
+<div class="title">
+<div><p id="kicker">岳麓山校区　/　采矿楼</p><h1 id="heading" aria-live="polite">北门前坪</h1></div>
+<div class="tabs" aria-label="观察方式" role="group">
+<button data-mode="source">源模型</button><button data-mode="split">拖动对照</button><button data-mode="blocks">方块版</button><button data-mode="player">角色眼高</button>
+</div>
+</div>
+<div class="board">
+<div>
+<figure class="panel">
+<div id="frame" class="split">
+<img id="blocks" alt=""><img id="source" alt="">
+<div class="tag left" id="tag1">源模型</div><div class="tag right" id="tag2">方块版预览</div>
+<div id="handle"></div><input type="range" aria-label="源模型显示比例" min="1" max="99" value="50" id="range">
+</div>
+<figcaption><span id="note"></span><div class="arrows"><button aria-label="上一视角" id="prev">←</button><span class="number" id="current"></span><button aria-label="下一视角" id="next">→</button></div></figcaption>
+<div class="copyline"><code id="cmd"></code><span class="sub number" id="position"></span><button id="copy">复制命令</button></div>
+</figure>
+<p id="info" class="sub"></p>
+</div>
+<aside>
+<div class="panel inset"><div class="bar"><h3>切换视角</h3><small>岳麓山校区</small></div><div id="views"></div></div>
+<div id="maphome"><div class="panel" id="mapcard">
+<div class="bar maphead"><h3>采矿楼动线</h3><button id="enlarge" aria-label="放大查看方块切片">放大 ↗</button><div role="group" aria-label="显示路线楼层"><button data-floor="0" aria-pressed="true">全程</button><button data-floor="1" aria-pressed="false">一层</button><button data-floor="2" aria-pressed="false">二层</button></div></div>
+<div id="planbox">
+<svg viewBox="0 0 900 426" id="plan" aria-label="采矿楼上北下南，出生点绕过雕像进北门，从主梯到二层的 218 和 223">
+<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#d6e1d8" stroke-width="1.4"/></pattern></defs>
+<rect width="900" height="426" fill="url(#grid)"/>
+<g id="floorplan"></g><g id="sections"></g><g id="trails"></g><g id="doorSteps"></g><g id="marks"></g>
+<path d="M838 25l-15 46 15-10 15 10z" fill="#244946"/><text x="838" y="107" text-anchor="middle">北</text>
+<path d="M754 367v10h80v-10" stroke="#244946" stroke-width="3" fill="none"/><text x="795" y="355" text-anchor="middle">10 m</text>
+</svg>
+</div>
+<div class="swatches"><span id="lower"><i></i>前坪至主梯</span><span id="upper"><i class="green"></i>二层走廊</span><span>点文字切换视角</span></div>
+<div id="cutkey" hidden><span><i style="background:#52686a"></i>墙及其他方块</span><span><i style="background:#69adc1"></i>玻璃</span><span><i style="background:#e69522"></i>木门</span><span><i style="background:#b09a84"></i>楼梯或半砖</span><span id="cutstatus"></span></div>
+</div></div>
+</aside>
+</div>
+<dialog id="planModal" aria-label="采矿楼逐层水平切片"></dialog>
+<section id="detail">
+<div class="section-title"><h2>构件近景</h2><span class="sub">点图放大 · 方块版简化预览</span></div>
+<div id="details"></div>
+</section>
+<dialog id="zoom"><div class="bar"><h3 id="zoomTitle"></h3><button autofocus id="close">关闭 ×</button></div><img id="large" alt=""></dialog>
+<section id="checks">
+<div class="section-title"><h2>三校区通行与存档验收</h2><span class="sub">校内每米两格 · 四方向离线寻路 · 高差按上行和下行分别判断</span></div>
+<div class="panel metrics" id="metrics"></div>
+<p id="clearance" class="sub" style="margin-top:10px"></p>
+<div class="notes">
+<article class="panel inset"><h3>门前雕像的位置</h3><p id="north"></p><p>主楼按原轴线转过 180°，为东侧出口沿短轴后退 0.55 米。退距、雕像背面、房间开间与地坪含拟合。地图上方为北，平面轮廓取自源模型，彩线取自存档生成时的行走记录。</p></article>
+<article class="panel inset"><h3>哪些地方还要留意</h3><p id="limits"></p><p>地形剖面只检查线附近的通行。室内一般寻路允许走到室外，仍有建筑仅完成外壳。简化预览不含游戏实际光照、纹理和邻块更新。</p></article>
+</div>
+<details class="panel" id="roads"><summary>地形剖面与绕行</summary><div class="body">
+<p id="roadNote"></p>
+<div class="filters">
+<select id="campus" aria-label="筛选校区"><option value="">全部校区</option><option>岳麓山</option><option>麓南</option><option>潇湘</option><option>校区间</option></select>
+<select id="status" aria-label="筛选路线"><option value="review">需复查</option><option value="">全部路线</option><option value="pass">无整格跃差</option></select>
+<span id="total" class="sub" aria-live="polite"></span>
+</div>
+<table id="rows"><thead><tr><th>校区</th><th>剖面</th><th>中心落点 / 采样</th><th>附近落点 / 采样</th><th>窄带寻路</th></tr></thead><tbody id="body"></tbody></table>
+<p>半月湖曲桥、清水路天桥南侧跨水桥沿线需要绕行。牌楼至图书馆的剖面穿过绿化，另测两端导览点之间允许绕行的路线可达。草坡保留自然高差。</p>
+</div></details>
+<details class="panel" id="rooms"><summary>仍有整格高差的室内相关路线</summary><div class="body">
+<p>命令把你带到这条路线的终点。整格高差可能位于中途，逐格坐标详见导出目录的 <code>room-risers.tsv</code>。</p><div class="links" id="issues"></div>
+</div></details>
+<details class="panel" id="travel"><summary>三校区传送命令</summary><div class="body"><p>进入「中南大学 · 三校区｜采矿楼北门 26.3」后按 T，输入或粘贴命令。双击空格飞行，右键开启或关闭木门。</p><div class="links" id="destinations"></div></div></details>
+</section>
+</main>
+<footer><p id="meta"></p><p id="savehash"></p><p>地图数据 © OpenStreetMap contributors · ODbL 1.0　地形参考 Terrain Tiles / Mapzen、USGS SRTM 与 GMTED2010、NOAA ETOPO1</p></footer>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {scenes,detail,report:r,destinations} = JSON.parse($('data').textContent);
+$('data').remove();
+const two=n=>String(n).padStart(2,'0'), fmt=n=>n.toLocaleString('zh-CN');
+function node(tag,text,parent,cls) {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(cls)el.className=cls;
+  parent.append(el);
+  return el;
+}
+function svg(tag,attrs,parent){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  parent.append(e);
+  return e;
+}
+let index=0,mode='split',timer;
+const setPressed=(el,b)=>el.setAttribute('aria-pressed',String(b));
+function select(key,scroll=false){
+  const i=scenes.findIndex(s=>s.key===key);
+  if(i<0)return;
+  index=i;
+  const s=scenes[i];
+  $('heading').textContent=s.title;
+  $('kicker').textContent='岳麓山校区　/　'+(key==='PeachLounge'?'桃花公寓 C 栋':'采矿楼');
+  $('note').textContent=s.caption;
+  $('current').textContent=two(i+1)+' / '+two(scenes.length);
+  $('source').alt=s.title+'源模型';
+  $('source').src=s.source;
+  $('cmd').textContent=s.command||'空中视角，无固定落点';
+  $('copy').hidden=!s.command;
+  $('position').textContent=s.spot?'XYZ  '+s.spot.slice(0,3).join('  '):'';
+  document.querySelectorAll('#views button').forEach(b=>setPressed(b,b.dataset.key===key));
+  document.querySelectorAll('.pin').forEach(e=>e.classList.toggle('selected',e.dataset.key===key));
+  document.querySelector('[data-mode="player"]').disabled=!s.player;
+  show(mode==='player'&&!s.player?'split':mode);
+  if(location.hash!=='#'+key) history.replaceState(null,'','#'+key);
+  if(scroll)document.querySelector('.title').scrollIntoView({block:'start'});
+}
+function show(value){
+  mode=value;
+  const s=scenes[index],split=mode==='split',eye=mode==='player';
+  document.querySelectorAll('[data-mode]').forEach(b=>setPressed(b,b.dataset.mode===mode));
+  $('frame').classList.toggle('split',split);
+  $('frame').classList.toggle('eye',eye);
+  $('blocks').alt=s.title+(eye?'角色眼高预览':'方块版预览');
+  $('blocks').src=eye?s.player:s.blocks;
+  $('source').hidden=!(split||mode==='source');
+  $('blocks').hidden=mode==='source';
+  $('tag1').hidden=$('source').hidden;
+  $('tag2').hidden=$('blocks').hidden;
+  $('tag2').textContent=eye?'角色眼高预览':'方块版预览';
+  $('handle').hidden=$('range').hidden=!split;
+  $('info').textContent=eye?'按实际落点上方 1.62 格观察。此视角与源模型相机不同，画面为离线预览。':
+    split?'在图片上左右拖动，或聚焦滑杆后按方向键。两侧使用同一相机位置与焦距，方块版光照和纹理已简化。':
+    mode==='source'?'源模型由 Blender 渲染。场景沿用已收录资料和现场方位反馈。':'按源模型相机预览方块几何与展示实体。切到角色眼高可查看实际落点的视野。';
+}
+$('range').oninput=e=>$('frame').style.setProperty('--split',e.target.value+'%');
+for(const s of scenes){
+  const b=node('button','',$('views'));b.dataset.key=s.key;
+  node('span',two($('views').children.length),b,'number');
+  b.append(s.title);b.onclick=()=>select(s.key,matchMedia('(max-width:960px)').matches);
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>show(b.dataset.mode));
+function turn(d){select(scenes[(index+scenes.length+d)%scenes.length].key)}
+$('prev').onclick=()=>turn(-1);
+$('next').onclick=()=>turn(1);
+function notify(text){
+  clearTimeout(timer);$('toast').hidden=false;$('toast').textContent=text;
+  timer=setTimeout(()=>$('toast').hidden=true,2200);
+}
+async function copy(el){
+  try{
+    await navigator.clipboard.writeText(el.textContent);
+  }catch{
+    const range=document.createRange(),selection=window.getSelection();
+    range.selectNodeContents(el);selection.removeAllRanges();selection.addRange(range);
+    let ok=false;try{ok=document.execCommand('copy')}catch{}
+    if(!ok){notify('已选中命令，请手动复制');return}
+    selection.removeAllRanges();
+  }
+  notify('命令已复制');
+}
+$('copy').onclick=()=>copy($('cmd'));
+for(const [title,src] of detail){
+  const b=node('button','',$('details')),im=node('img','',b);
+  im.src=src;im.alt=title;im.loading='lazy';
+  const label=node('span',title,b);node('b','↗',label);
+  b.onclick=()=>{$('large').src=src;$('large').alt=title;$('zoomTitle').textContent=title;$('zoom').showModal()};
+}
+$('close').onclick=()=>$('zoom').close();
+function drawPlan(){
+  const p=r.sketch;
+  const points=pts=>pts.map(x=>x.join(',')).join(' ');
+  for(const [key,fill,line] of [['court','#f0eada','#d0bd9b'],['outline','#dae2dd','#6a847f'],['porch','#e7d2bb','#aa855e'],['low','#c2d4ce','#67827b'],['stair','#f7f3e9','#83958f']]){
+    svg('polygon',{points:points(p[key]),fill,stroke:line,'stroke-width':3},$('floorplan'));
+  }
+  const crop=svg('clipPath',{id:'footprint'},$('plan').querySelector('defs'));
+  for(const key of ['outline','porch'])svg('polygon',{points:points(p[key])},crop);
+  const sections={};
+  for(const [level,s] of Object.entries(p.sections)){
+    const g=sections[level]=svg('g',{display:'none','clip-path':'url(#footprint)'},$('sections'));
+    const paths={'#':'',D:'',G:'',S:''};
+    for(const [row,cells] of s.rows.entries()){
+      for(const m of cells.matchAll(/#+|D+|G+|S+/g)){
+        const x=(s.x+2286+m.index)*4,y=(s.z+2884+row)*4;
+        paths[m[0][0]]+='M'+x+' '+y+'h'+m[0].length*4+'v4H'+x+'z';
+      }
+    }
+    const colors={'#':'#52686a',G:'#69adc1',S:'#b09a84',D:'#e69522'};
+    for(const [key,fill] of Object.entries(colors))svg('path',{d:paths[key],fill},g);
+  }
+  for(const leg of p.paths){
+    svg('polyline',{points:points(leg.points),fill:'none',stroke:leg.floor===1?'#ad4e33':'#00746b',
+      'stroke-linejoin':'round','stroke-linecap':'round','stroke-width':7,'data-trail':leg.floor},$('trails'));
+    const s=p.sections[leg.floor];
+    for(const [x,y] of leg.points){
+      const i=Math.floor(x/4)-s.x-2286,j=Math.floor(y/4)-s.z-2884;
+      if(s.rows[j]?.[i]==='D')svg('circle',{cx:x,cy:y,r:3.4,fill:'#e69522',stroke:'#fffefa',
+        'stroke-width':1,'data-door':leg.floor,display:'none'},$('doorSteps'));
+    }
+  }
+  const labels=[
+    ['MineCourt','西侧下院',65,143,'MineCourt','01'],['MineFront','出生点',536,45,'MineFront','01'],
+    ['orb','雕像',260,95,'MineFront','01'],['door','北门',280,187,'MineEntry','01'],
+    ['Mine218','218 室',666,125,'Mine218','02'],['Mine223','223 室',603,347,'Mine223','02'],
+    ['MineStair','主梯',345,397,'MineStair','01'],['MineLab','夹层',149,334,'MineLab','0'],
+    ['MineUpper','二层梯口',370,397,'MineStair','2']
+  ];
+  for(const [k,label,x,y,dest,levels] of labels){
+    const [u,v]=p.marks[k],g=svg('g',{'class':'pin','data-key':dest,'data-levels':levels,
+       display:levels.includes('0')?'inline':'none',tabindex:0,role:'button','aria-label':label},$('marks'));
+    const end=x+(x>u?-10:10);
+    svg('path',{d:'M'+u+' '+v+'L'+end+' '+(y-8),fill:'none',stroke:'#486e69','stroke-width':2.6},g);
+    svg('circle',{cx:u,cy:v,r:k==='orb'?14:8,fill:k==='orb'?'#d9a341':'#fffefa',stroke:k==='orb'?'#83592c':'#244e49','stroke-width':4},g);
+    svg('text',{x,y,'text-anchor':'middle'},g).textContent=label;
+    g.onclick=()=>{if($('planModal').open)$('planModal').close();select(dest,true)};
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}};
+  }
+  const filters=document.querySelectorAll('[data-floor]');
+  filters.forEach(b=>b.onclick=()=>{
+    filters.forEach(f=>setPressed(f,f===b));
+    const level=b.dataset.floor,cut=level!=='0';
+    document.querySelectorAll('[data-trail]').forEach(e=>e.classList.toggle('dim',cut&&e.dataset.trail!==level));
+    document.querySelectorAll('[data-door]').forEach(e=>e.setAttribute('display',e.dataset.door===level?'inline':'none'));
+    document.querySelectorAll('[data-levels]').forEach(e=>e.setAttribute('display',e.dataset.levels.includes(level)?'inline':'none'));
+    $('lower').hidden=level==='2';$('upper').hidden=level==='1';
+    for(const [k,g] of Object.entries(sections))g.setAttribute('display',k===level?'inline':'none');
+    $('plan').classList.toggle('cut',cut);
+    $('cutkey').hidden=!cut;
+    if(cut)$('cutstatus').textContent='存档水平切片 Y = '+p.sections[level].y+'，仅显示楼体与门廊轮廓内的方块。橙色圆点标记路线经过的门。放大后可左右滑动。';
+    if(modal.open)center(level);
+  });
+  const modal=$('planModal');
+  function center(level){
+    const box=$('planbox'),key=scenes[index].key;
+    const mid=level==='2'?560:(key==='MineCourt'||key==='MineLab')?215:455;
+    box.scrollLeft=box.scrollWidth*mid/900-box.clientWidth/2;
+  }
+  $('enlarge').onclick=()=>{
+    if(modal.open){modal.close();return}
+    $('maphome').style.minHeight=$('maphome').offsetHeight+'px';
+    modal.append($('mapcard'));$('enlarge').textContent='关闭 ×';
+    $('enlarge').setAttribute('aria-label','关闭放大图');
+    if(filters[0].getAttribute('aria-pressed')==='true')filters[['Mine218','Mine223'].includes(scenes[index].key)?2:1].click();
+    modal.showModal();
+    center([...filters].find(b=>b.getAttribute('aria-pressed')==='true').dataset.floor);
+  };
+  modal.onclose=()=>{
+    $('maphome').append($('mapcard'));$('maphome').style.minHeight='';
+    $('enlarge').textContent='放大 ↗';$('enlarge').setAttribute('aria-label','放大查看方块切片');
+    $('enlarge').focus({preventScroll:true});
+  };
+}
+function line(box,title,cmd){
+  const row=node('div','',box,'line'),titleBox=node('div',title,row);
+  const code=node('code',cmd,titleBox);
+  const btn=node('button','复制',row,'copy');btn.setAttribute('aria-label','复制 '+title+' 的命令');
+  btn.onclick=()=>copy(code);
+}
+function roads(){
+  const body=$('body');body.replaceChildren();
+  for(const item of r.roads){
+    const ok=item.risers===0;
+    if($('campus').value&&$('campus').value!==item.campus) continue;
+    if($('status').value&&$('status').value!==(ok?'pass':'review'))continue;
+    const tr=node('tr','',body);
+    for(const text of [item.campus,item.name,item.exact+' / '+item.samples,item.near+' / '+item.samples])node('td',text,tr);
+    node('td',ok?'无整格跃差':item.steps<0?'未连通':item.risers+' 处高差',tr,ok?'pass':'warn');
+  }
+  $('total').textContent=body.children.length+' 条';
+}
+const a=r.archive, trails=r.roads.filter(l=>l.risers===0).length;
+$('version').textContent=r.version+'  /  JAVA 26.3';
+$('clearance').textContent='从存档回读碰撞形状。按角色宽 0.6 格、高 1.8 格复查重点路线的 '+r.crossings.count+' 次跨格，最小净高 '+r.crossings.minHeadroom+' 格，最大单次升降 '+r.crossings.maxStep+' 格。';
+for(const [n,desc] of [[r.legs+' / '+r.legs,'重点分段无整格跃差'],[r.noJump+' / '+r.rooms,'室内相关路径无整格跃差'],[trails+' / '+r.roads.length,'窄带路线无整格跃差'],[fmt(r.doors),'可开关的门洞']]){
+  const box=node('div','',$('metrics'));node('strong',n,box);node('span',desc,box);
+}
+$('north').textContent='游戏里 Z 越小越靠北。雕像内芯的 Z 为 '+r.sketch.goldZ.join('、')+'，北门为 '+r.sketch.entranceZ+'。从出生点朝南看，雕像在门外约 10 米。';
+$('limits').textContent='共有 '+r.windows+' 组窗至少半面接土。采矿楼的 '+fmt(r.displays)+' 个展示件没有碰撞，拆掉附近方块后仍会保留。';
+$('roadNote').textContent='寻路范围离采样位置最多 1 米，标高差最多 0.75 米。中心落点的标高差最多 0.25 米。附近落点包括相邻一格。采样点有落脚处时，点与点之间仍可能需要绕行。';
+$('meta').textContent=r.world+'　·　'+fmt(r.chunks)+' 个区块　·　'+fmt(r.blocks)+' 个非空气方块　·　'+a.waypoints+' 个传送点　·　'+a.files+' 个文件';
+node('code',a.name+'　SHA-256  '+a.sha256,$('savehash'));
+for(const [title,cmd] of destinations)line($('destinations'),title,cmd);
+for(const i of r.issues)line($('issues'),i.name+' · '+i.risers+' 处',i.command);
+$('status').onchange=$('campus').onchange=roads;
+drawPlan();roads();
+function navigate(){
+  const key=location.hash.slice(1);
+  if(scenes.some(s=>s.key===key)){select(key);return}
+  if(['travel','checks','detail','roads','rooms'].includes(key)){
+    const el=$(key);
+    if(el.tagName==='DETAILS')el.open=true;
+    el.scrollIntoView();
+  }
+}
+window.addEventListener('hashchange',navigate);
+document.querySelector('a[href="#travel"]').onclick=()=>$('travel').open=true;
+const initial=location.hash.slice(1);
+select(scenes.some(s=>s.key===initial)?initial:scenes[0].key);
+if(['travel','checks','detail','roads','rooms'].includes(initial)){
+  history.replaceState(null,'','#'+initial);navigate();
+}
+</script>
+</body>
+</html>

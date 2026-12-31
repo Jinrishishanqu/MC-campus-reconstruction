@@ -13,6 +13,7 @@ from anvil import nbt, long, num
 from palette import TINT, SKY
 
 VERSION = 5023
+FOLDER = 'CSU-26.3-NorthGate'
 NAME = '中南大学 · 三校区｜采矿楼北门 26.3'
 SPAWN = 'MineFront'
 POINTS = {

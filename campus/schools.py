@@ -10,6 +10,8 @@ from geometry import Mesh,PALETTE,dirside,ring,rot
 from layout import GEOM
 import craft as c
 from fan import hall
+from interiors import teaching_plan as tp, teaching_rooms
+from interiors.core import passage
 
 PALETTE.update(sheetglass='779fb2',iceglass='86aeb3',bridgeframe='192f3b',
                retainer='76848b',louvers='4a565a',spandrel='b3b4a9',windowbar='c7d1ce',
@@ -68,6 +70,9 @@ def bridge(m,x,y,x2,y2,z,w,h,outrigger):
         end=(i+1)*length/n
         l.block(u,0,.179,w+.24,z-.47,z-.17,'bridgeframe')
         l.block(u,0,.145,w+.16,z+h-.158,z+h-.04,'iron')
+        if i%2==0:
+            l.block((u+end)/2,0,1.62,.36,z+h-.178,z+h-.102,'galv')
+            l.block((u+end)/2,0,1.58,.312,z+h-.207,z+h-.17,'striplight')
         for r in np.linspace(u,end,7,endpoint=False):
             l.block(r,0,.139,w-.03,z-.347,z-.252,'zinc')
         for s in (-1,1):
@@ -104,83 +109,86 @@ def bridge(m,x,y,x2,y2,z,w,h,outrigger):
 
 def walkways():
     m=Mesh(CORE,'A–B | 庭院跨廊',refs='T45–46 / T23 / T27',basis='图纸、影像拟合')
-    for x in (4.5,133.4):bridge(m,x,-431,x,-453,8.4,3.8,3.38,False)
+    for x,north,south in tp.AB:bridge(m,x,north+.18,x,south-.18,tp.BRIDGE,3.8,3.38,False)
     m.finish()
-    for i,x in [(1253896187,43.2),(1253896188,80.)]:
+    for i,(x,north,south) in zip((1253896187,1253896188),tp.BC):
         m=register(i,'B–C | '+('西' if x<60 else '东')+'玻璃桁架连廊',
                    CORE,'架空走廊',12.52,'设计图与桥下照片','T32–39 / T46 / OFFICIAL25-45',
                    '双连廊。桁架、两侧玻璃分缝、支座、栏杆、底板肋分别建模，桥面高度和节距为估计。')
-        bridge(m,x,-493.2,x,-542,8.45,3.97,3.72,True)
+        bridge(m,x,north+.2,x,south-.2,tp.BRIDGE,3.97,3.54,True)
         m.finish()
 
 
-def modern(m,p,n,h,kind,front=None):
-    """Recessed glazing, concrete bays, sills, vertical blades and roof lip."""
-    raised=4.22
-    step=(h-raised-.59)/(n-1)
+def modern(m,p,h,kind):
+    """Window reveals are perforations in a 32 cm skin. No solid core."""
     l=Local(m,0,0,0)
-    inward=p.buffer(-3.39,join_style=2,mitre_limit=1.81)
-    m.prism(inward,.02,raised,'shadeglass')
-    m.prism(p.buffer(.16,join_style=2),raised-.564,raised,'wall','stone')
-    m.prism(p.buffer(.28,join_style=2),h-.591,h,'coping','roof')
+    levels=tp.FLOORS[kind]
+    cuts=[tp.mouths(kind,n) for n in range(1,len(levels))]
+    skin=ring(p,.32)
+    roof=p.buffer(.28,join_style=2)
+    m.prism(roof.difference(tp.WELL) if kind=='B' else roof,levels[-1]-.23,h,'coping','roof')
     m.prism(ring(p,.281),h,h+.447,'tile','coping')
-    cavities=[]
+    nwin=0
+    voids=[[] for _ in cuts]
     with c.part(l,kind+' 座 · 窗格、竖肋与挑檐') as module:
-        for i,(x,y,a,d) in enumerate(dirside(p)):
+        for x,y,a,d in dirside(p):
             if d<2.31:continue
             t=Local(module.m,x,y,a)
-            # The bespoke screens occupy a separate open section of the envelope.
-            if front and front(x,y,a,d):continue
+            # Explicitly modelled north gate or open side of a courtyard.
+            if kind=='A' and abs(y+393.30)<.01 and d>47:continue
             count=max(1,round(d/4.25))
             span=(d-.22)/count
             t.block(d/2,-.076,d,.26,h+.417,h+.543,'zinc')
             t.block(d/2,-.158,d,.47,h-.496,h-.382,'lintel')
+            if kind=='B' and min(abs(y+464),abs(y+480))<.01 and d>45:continue
+            if kind=='C' and min(abs(y+543.63),abs(y+542.73))<.01 and d>60:continue
             for k in range(count):
                 u=.11+(k+.5)*span
-                if k%2==0 or (d>35 and i%3==0):
-                    at=.11+k*span+.31
-                    t.block(at,.344,.6,.715,-1.41,raised-.18,'tile')
-                    t.block(at,.35,.781,.9,-.31,.31,'base')
-                    t.block(at,.31,.82,.94,3.42,3.78,'concrete')
-                if not k%2:
-                    at=.11+k*span+.19
-                    t.block(at,-.16,.526,.721,raised-.72,h+.46,'tile')
-                    t.block(at,-.531,.054,.046,raised-.55,h+.3,'spandrel')
+                at=.11+k*span+.19
+                rib=Point(t.xyz(at,.05,0)[:2]).buffer(.44)
+                if k%2==0:
+                    if not cuts[0].intersects(rib):
+                        t.block(at,.344,.51,.715,-1.41,levels[1]-.18,'tile')
+                        t.block(at,.35,.685,.9,-.31,.31,'base')
+                        t.block(at,.31,.72,.94,3.42,3.78,'concrete')
+                    if not any(cut.intersects(rib) for cut in cuts[1:]):
+                        t.block(at,-.16,.526,.721,levels[1]-.40,h+.46,'tile')
+                        t.block(at,-.531,.054,.046,levels[1]-.35,h+.3,'spandrel')
                 if d<4:continue
                 w=span*.747
-                cavities.append(sh.Polygon([t.xyz(A,B,0)[:2] for A,B in [
-                    (u-w/2,-.031),(u+w/2,-.031),(u+w/2,.39),(u-w/2,.39)]]))
-                for j in range(n-1):
-                    z=raised+j*step
+                opening=sh.Polygon([t.xyz(A,B,0)[:2] for A,B in [
+                    (u-w/2,-.044),(u+w/2,-.044),(u+w/2,.395),(u-w/2,.395)]])
+                for j,(z,top) in enumerate(zip(levels,levels[1:])):
+                    if cuts[j].intersects(opening):continue
                     b=z+.721
-                    e=z+step-.558
-                    pane='glass' if (i+k+3*j)%5 else 'shadeglass'
+                    e=top-.558
+                    pane='sheetglass' if (k+3*j)%5 else 'iceglass'
                     t.block(u,.151,w,.053,b,e,pane)
                     for dx in (-.49,-.169,.169,.49):
                         t.block(u+dx*w,.101,.061,.135,b,e,'windowbar')
                     t.block(u,.092,w,.119,e-.644,e-.582,'windowbar')
                     t.block(u,-.064,w+.29,.54,b-.073,b+.053,'coping')
                     for h1 in (b+.117,b+.249):t.block(u,-.053,w,.084,h1,h1+.066,'galv')
-            if d<4:continue
-            for j in range(n-1):
-                z=raised+(j+1)*step
+                    voids[j].append(opening)
+                    nwin+=1
+            for z in levels[1:]:
                 t.block(d/2,-.17,d,.492,z-.553,z-.359,'wall')
                 if d>25:t.block(d/2,-.245,d,.62,z-.346,z-.261,'coping')
-            if d>48:
+            if d>48 and not any(cut.contains(Point(t.xyz(d-.25,0,0)[:2])) for cut in cuts):
                 c.downpipe(t,d-.25,0,h-.331)
-    section=p.difference(sh.union_all(cavities))
-    for j in range(n-1):
-        z=raised+j*step
-        m.prism(p,z,z+.721,'wall')
-        m.prism(section,z+.721,z+step-.558,'wall')
-        m.prism(p,z+step-.558,z+step,'wall')
-    m.props.update(sash_openings=len(cavities)*(n-1),sash_reveal_m=.39)
+    for j,(z,top) in enumerate(zip(levels,levels[1:])):
+        wall=skin.difference(cuts[j])
+        m.prism(wall,z if j else -.22,z+.721,'wall')
+        m.prism(wall.difference(sh.union_all(voids[j])),z+.721,top-.558,'wall')
+        m.prism(skin,top-.558,top-.237,'wall')
+    m.props.update(sash_openings=nwin,sash_reveal_m=.32)
+
 
 def north_gate(l):
     # OFFICIAL25-46: ten bays, two wider at centre, white double frame,
     # triplet diamonds to either side of the shorter entrance canopy.
     cuts=[-24,-19.46,-14.92,-10.38,-5.84,0,5.84,10.38,14.92,19.46,24]
-    levels=[.16,4.1,8.17,12.08,16.43]
+    levels=tp.FLOORS['A']
     for i,x in enumerate(cuts):
         l.block(x,.116,.53,.837,-.33,19.43,'tile')
         l.block(x,-.315,.079,.049,.38,19.27,'coping')
@@ -197,7 +205,6 @@ def north_gate(l):
             if j==0 and i in (4,5):continue
             if i in (4,5) and j!=3:
                 y=1.143
-                l.block(x,y+.316,w+.48,.457,z-.224,t-.03,'plaster')
             l.block(x,y,w+.487,.492,z-.07,z+.62,'tile')
             c.sash(l,x,y-.087,z+.61,w-.109,t-z-1.14,3,1,trim='windowbar',
                    pane='dayglass' if (i+j)%3 else 'tinted')
@@ -251,11 +258,14 @@ def north_gate(l):
         if abs(x)>2:l.beam((x,-1.348,3.7),(x,.92,5.36),.035,'galv')
     for v in (-1.51,-1.,1.09,3.86):l.block(0,v,11.67,.19,3.52,3.84,'metal')
     for x in (-4.85,-1.75,1.75,4.85):
-        c.door(l,x,4.896,.306,1.83 if abs(x)>3 else 3.06,2.96)
+        width=1.83 if abs(x)>3 else 3.06
+        passage(l,x,4.896,levels[0],width,2.96,leaf='sash')
+        c.sash(l,x,4.896,levels[0]+2.96,width,.43,2,1,trim='sash',pane='sheetglass')
         l.block(x,4.646,1.02,.103,2.36,2.62,'jade')
     l.block(0,-1.633,2.421,.16,3.15,3.62,'lineblack')
-    for i in range(6):
-        l.block((i-2.5)*.335,-1.722,.245,.02,3.26,3.47,'red')
+    l.sign('综合教学楼',-.31,-1.727,3.39,.31,'milk',spacing=1.09)
+    l.sign('A',.754,-1.727,3.39,.374,'lampgold')
+    l.sign('座',1.012,-1.727,3.39,.28,'lampgold')
     for x in (-2.78,-1.12,1.14,2.78):
         l.block(x,2.057,.214,1.06,.28,1.245,'pewter')
         l.block(x,2.057,.218,1.065,1.24,1.317,'iron')
@@ -280,7 +290,7 @@ def court(m):
     import understory
     l=Local(m,0,0,0)
     with c.part(l,'B 座 · 露天庭院与二层连桥') as p:
-        for x0,x1 in [(-8,39),(83,155)]:
+        for x0,x1 in tp.COURTS:
             center=(x0+x1)/2
             p.block(center,-472,x1-x0,16,-.24,.19,'paver')
             for x in np.arange(x0+4,x1-4,6.38):
@@ -290,28 +300,30 @@ def court(m):
                 for y in (-468.83,-475.17):
                     p.block(x,y,7.87,4.23,.143,.479,'stone')
                     p.block(x,y,7.68,4.02,.47,.503,'field')
-                if x>x0+6:plant('XX',x,-468.94,2.49,2.16)
+                if x>x0+6:plant('XX',x,-468.94,tp.BASE+.502,2.16)
                 for j in range(7):
                     y=-475+.69*sin(j)
                     u=x-3+j*.85
                     h=1.17+.29*sin(x+j*3.77)
-                    place('XX','bamboo',(u,y,2.5),j*2.41,(.772,.772,h),j%3,'planting',
+                    place('XX','bamboo',(u,y,tp.BASE+.502),j*2.41,(.772,.772,h),j%3,'planting',
                            parent_osm=m.props['osm'],refs='T26–31')
             for x in (x0+1.67,x1-1.91):
-                for z in (4.32,12.97,21.43):
+                for level in tp.COURT_LEVELS:
+                    z=tp.FLOORS['B'][level-1]
                     p.block(x,-472,2.61,16.1,z-.309,z,'stone')
                     for side in (-1,1):
                         railing(Local(p.m,x+side*1.28,-472,pi/2),0,0,z,16)
 
 
-def gallery(l,w,n):
+def gallery(l,w,n,kind):
     """Elevated open corridor above bicycle parking, as on T25–39."""
+    levels=tp.FLOORS[kind][1:-1]
     step=w/n
     for k in range(n):
         x=-w/2+step*(k+.5)
-        for z in (4.21,8.42,12.61,16.82,21.034):
+        for z in levels:
             l.block(x,1.57,step,3.45,z-.338,z,'concrete')
-            if z<21:railing(l,x,.34,z,step)
+            if z<levels[-1]:railing(l,x,.34,z,step)
             if 8<z<10:screen(l,x,-.064,z+.347,step-.19,3.039)
             for dx in (-.94,.94):
                 l.block(x+dx,.64,.061,2.11,z-.554,z-.487,'iron')
@@ -328,57 +340,46 @@ def gallery(l,w,n):
         if k%2==0:
             l.block(u,-.236,.588,.797,-.21,25.08,'tile')
             l.block(u,-.659,.138,.067,.34,24.77,'coping')
-            for z in (4.21,8.42,12.61,16.82,21.034):l.block(u,1.52,.466,4.23,z-.79,z-.281,'tile')
+            for z in levels:l.block(u,1.52,.466,4.23,z-.79,z-.281,'tile')
         else:l.block(u,.419,.42,.615,3.68,25.47,'wall')
 
 
 def teaching(ground):
-    for i,kind,n,h in [(382786880,'A',4,19.4),(382796822,'B',6,26.8),(382796818,'C',6,25.7)]:
-        p=GEOM[i].simplify(.16)
-        if kind=='A':p=p.intersection(box(-60,-437,198,-380))
-        if kind=='B':p=p.difference(sh.union_all([box(-8,-480,39,-464),box(83,-480,155,-464)]))
+    for kind,h in (('A',19.4),('B',26.8),('C',25.7)):
+        i=tp.OWNER[kind]
+        n=len(tp.FLOORS[kind])-1
+        p=tp.plate(GEOM[i].simplify(.16),kind)
         desc={'A':'照片定正立面十开间、门厅、雨棚及格栅，内退深度和侧面窗距估计。',
               'B':'据设计图保留两处庭院。庭院横梁、跨桥、树池与架空层按照片布置，方位局部存疑。',
               'C':'两侧长立面按校园航拍与连廊实景区分。格栅、走廊、中心门厅开间推测。'}
         refs=COMMON+(' / OFFICIAL25-46' if kind=='A' else ' / OFFICIAL25-45 / T36–39')
         m=register(i,'综合教学楼 '+kind+' 座',CORE,n,h,'平面图、剖面与实景拟合',refs,desc[kind],p)
+        m.props.update(base_m=tp.BASE,notes=desc[kind]+tp.NOTE)
         l=Local(m,0,0,0)
+        modern(m,p,17.53 if kind=='A' else h,kind)
+        teaching_rooms.build(l,kind,p)
         if kind=='A':
-            p=p.difference(box(35.9,-394.47,84.05,-370))
-            modern(m,p,n,h,kind,lambda x,y,a,d:abs(y+394.47)<.07)
             with c.part(l,'A 座 · 菱形遮阳屏、入口与门厅外框') as p0:
                 north_gate(Local(p0.m,60,-388.41,pi))
         elif kind=='B':
-            p=p.difference(sh.union_all([box(-12,-507,40,-493.74),box(83,-505,154,-491.6)]))
-            modern(m,p,n,h,kind)
             court(m)
             with c.part(l,'B 座 · 南廊与楼梯塔') as b:
                 for x,w,num,dy in [(14.,51.72,12,-497.09),(118.5,70.99,16,-494.99)]:
-                    gallery(Local(b.m,x,dy,0),w,num)
-                for x in (44,78):
-                    b.block(x,-494,5.6,4,0,h+1,'shade')
-                    for j in range(6):
-                        c.sash(b,x,-496.085,j*4.36+.441,4.75,3.81,4,2,trim='iron',pane='tinted')
+                    gallery(Local(b.m,x,dy,0),w,num,kind)
+                for x,_,_ in tp.BC:
+                    for s in (-1,1):
+                        b.block(x+s*2.54,-494,.42,4,0,h+1,'shade')
+                    for j,(z,top) in enumerate(zip(tp.FLOORS[kind],tp.FLOORS[kind][1:])):
+                        if j==2:
+                            b.block(x,-494,5.5,4.48,z-.22,z,'flooring')
+                        else:
+                            c.sash(b,x,-496.085,z+.441,4.75,top-z-.52,4,2,trim='iron',pane='tinted')
                     b.block(x,-494,6,4.7,h+1,h+1.42,'light')
         else:
-            p=p.difference(sh.union_all([box(-28,-543.63,38,-526),box(85,-542.73,158,-526)]))
-            modern(m,p,n,h,kind)
             with c.part(l,'C 座 · 北侧廊道、中央楼梯与双塔') as b:
-                gallery(Local(b.m,5,-540.3,pi),65.93,16)
-                gallery(Local(b.m,121.5,-539.41,pi),72.93,18)
-                b.block(62,-547,24,21,.17,h+.6,'wall')
-                b.block(62,-557.7,17,1,4,h-.75,'glass')
-                for x in (42.4,80.98):
-                    b.block(x,-548.39,4.71,19.36,.18,27.53,'metal')
-                    for z in np.arange(.6,24.71,4.39):
-                        c.sash(b,x,-558.079,z,3.38,4.28,3,3,trim='metal')
-                    b.block(x,-548.39,5.119,19.76,27.52,27.83,'light')
-                for j in range(5):
-                    z=4.21+j*4.11
-                    b.block(62,-558.11,16.77,1.444,z,z+.246,'tile')
-                    railing(b,62,-558.904,z+.24,16.56)
-                for x in range(54,72,3):b.block(x,-558.35,.32,.4,4,h,'tile')
-                b.block(62,-547,25,22,h+.5,h+1.3,'coping')
+                gallery(Local(b.m,5,-540.3,pi),65.93,16,kind)
+                gallery(Local(b.m,121.5,-539.41,pi),72.93,18,kind)
+                teaching_rooms.south_towers(b,h)
         m.finish()
     walkways()
     hall(ground)

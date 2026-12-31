@@ -346,8 +346,9 @@ def verify(folder):
     g=Model(folder/'CSU.glb')
     result=geometry(folder,g)
     result.update(sections(folder,g))
-    from interiors import audit
+    from interiors import audit,teaching_audit
     result['interior']=audit.verify(folder,g)
+    result['teaching']=teaching_audit.verify(g)
     blend=folder/'CSU.blend'
     with blend.open('rb') as f:result['blend_sha256']=hashlib.file_digest(f,'sha256').hexdigest()
     (folder/'verification.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n','utf8')

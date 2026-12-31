@@ -2,6 +2,12 @@
 
 主楼继续使用原始要素编号。房间、楼板、楼梯、吊顶和可复用家具保留独立网格。每个楼层构件含有 `role=inside`、`parent_osm`、`storey`、`part` 和 `ceiling`。地下层从 −1 开始，地面层为 1。构建后运行 [verify.py](../verify.py)，同目录生成 `interiors.json`，包含来源编号、建模依据、楼层、家具数及节点序号。节点序号只对应摘要相同的 GLB。
 
+## 潇湘综合教学楼
+
+[teaching_plan.py](teaching_plan.py) 保管三座直条楼的板面标高、走廊、门位和楼梯净洞。长度单位为米，平面轴向与校园东、北一致，高度相对教学区场地。模型和转换器共用这些参数。[teaching_rooms.py](teaching_rooms.py) 细分教室、讲台、吊顶和采光井。[teaching_views.py](teaching_views.py) 提供剖看和行人机位。
+
+调楼层时应一起检查外窗、走廊、庭院短桥和跨楼桥口。A、B、C 三层同高。B 座院内桥另设在二、四、六层。[teaching_audit.py](teaching_audit.py) 在导出的 GLB 中重新取面，检查双门通道、过道、半层平台、梯段和跨廊。讲台、双人桌均为共享原型。看 [工作记录](../工作记录.md) 中的 T45–47 与 P7-05 依据。房间分隔、标牌与席位为示意。
+
 ## 查阅与编辑
 
 1. 在 Blender 中展开室内和家具两个集合。选中主楼后，按其 osm 属性寻找对应的 parent_osm。按 storey 选择楼层。单独检查平面时隐藏 ceiling 标记和建筑外壳，保留这一层的楼板与扶手。

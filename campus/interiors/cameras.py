@@ -31,6 +31,8 @@ def presets(views,streets):
                 LIGHTS[name]=[(point(loc),power,size,color) for loc,power,size,color in lights]
         return cut,eye
 
+    from . import teaching_views
+    teaching_views.install(building)
     cut,eye=building(382863602,-353.10,1030.54,-83.7,12)
     cut('Auditorium',1,'麓南礼堂 · 观众席剖看',(0,1.4,4.3),73,65,52,.72)
     lamps=[((x,y,z),power,6.15,(1,.866,.734))
